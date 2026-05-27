@@ -12,7 +12,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 // login
 export async function POST(request: NextRequest) {
-  const session = await getIronSession<SessionData>(cookies(), sessionOptions);
+  const session = await getIronSession<SessionData>(await cookies(), sessionOptions);
 
   const {
     username = 'No username',
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
 
 // read session
 export async function GET() {
-  const session = await getIronSession<SessionData>(cookies(), sessionOptions);
+  const session = await getIronSession<SessionData>(await cookies(), sessionOptions);
 
   if (session.isLoggedIn !== true) {
     return NextResponse.json(defaultSession);
@@ -71,7 +71,7 @@ export async function GET() {
 
 // logout
 export async function DELETE() {
-  const session = await getIronSession<SessionData>(cookies(), sessionOptions);
+  const session = await getIronSession<SessionData>(await cookies(), sessionOptions);
   deleteTmpUserData();
 
   session.destroy();

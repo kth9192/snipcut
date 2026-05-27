@@ -1,9 +1,7 @@
-'use client';
+"use client";
 
-import { convertSliderFormat } from '@/shared/utils';
-import { randomInt, randomUUID } from 'crypto';
-import React, { useState } from 'react';
-import { Range, getTrackBackground } from 'react-range';
+import { convertSliderFormat } from "@/shared/utils";
+import { Range, getTrackBackground } from "react-range";
 
 interface InputRangeProps {
   max: number;
@@ -26,9 +24,9 @@ function Slider({ max, values, onChange }: InputRangeProps) {
             className="w-full flex h-[36px]"
             style={{
               ...props.style,
-              height: '36px',
-              display: 'flex',
-              width: '100%',
+              height: "36px",
+              display: "flex",
+              width: "100%",
             }}
           >
             <div
@@ -37,11 +35,11 @@ function Slider({ max, values, onChange }: InputRangeProps) {
               style={{
                 background: getTrackBackground({
                   values,
-                  colors: ['#ccc', '#eb9898', '#ccc'],
+                  colors: ["#ccc", "#eb9898", "#ccc"],
                   min: 0,
                   max: max,
                 }),
-                alignSelf: 'center',
+                alignSelf: "center",
               }}
             >
               {children}
@@ -56,7 +54,7 @@ function Slider({ max, values, onChange }: InputRangeProps) {
               style={{
                 ...props.style,
 
-                boxShadow: '0px 2px 6px #AAA',
+                boxShadow: "0px 2px 6px #AAA",
               }}
             >
               <span className="absolute mt-10 text-xs font-medium whitespace-nowrap">

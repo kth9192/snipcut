@@ -1,19 +1,19 @@
-'use client';
+"use client";
 
-import ClipList from '@/app/components/clipList';
-import Slider from '@/app/components/slider';
-import Player from '@/app/components/player';
-import Toast from '@/app/components/toast';
-import { createVideoResponse } from '@/app/interface/video';
-import { getVideoClipList, uploadVideoClip } from '@/libs/client/video';
-import { TimeRangeStore, videoStore } from '@/shared/store/globlaStore';
-import useAlert from '@/shared/store/hook/useAlert';
-import { CheckBadgeIcon, ScissorsIcon } from '@heroicons/react/24/outline';
-import classnames from 'classnames';
-import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
-import { useSWRConfig } from 'swr';
-import useSession from '@/app/useSession';
+import ClipList from "@/app/components/clipList";
+import Slider from "@/app/components/slider";
+import Player from "@/app/components/player";
+import Toast from "@/app/components/toast";
+import { createVideoResponse } from "@/app/interface/video";
+import { getVideoClipList, uploadVideoClip } from "@/libs/client/video";
+import { TimeRangeStore, videoStore } from "@/shared/store/globalStore";
+import useAlert from "@/shared/store/hook/useAlert";
+import { CheckBadgeIcon, ScissorsIcon } from "@heroicons/react/24/outline";
+import classnames from "classnames";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+import { useSWRConfig } from "swr";
+import useSession from "@/app/useSession";
 
 export default function Home() {
   const { mutate } = useSWRConfig();
@@ -33,7 +33,7 @@ export default function Home() {
 
   const [hasMounted, setHasMounted] = useState(false);
 
-  const [name, setName] = useState('');
+  const [name, setName] = useState("");
 
   const {
     rangeMin,
@@ -63,14 +63,14 @@ export default function Home() {
   };
 
   const handleVideoClipping = async () => {
-    const res = await uploadVideoClip(
+    await uploadVideoClip(
       createVideoResponse({
         name: name,
         startAt: currentMin,
         endAt: currentMax,
         videoUrl: videoUrl,
       }),
-    ).then((res) => mutate('getvideoClipList'));
+    ).then(() => mutate("getvideoClipList"));
   };
 
   useEffect(() => {
@@ -86,8 +86,8 @@ export default function Home() {
       <div className="flex flex-col w-full max-w-[1600px] justify-center items-center">
         <span className="flex flex-col items-center mt-[40px]">
           <Image
-            src={'/youtube-logo.png'}
-            alt={'logo'}
+            src={"/youtube-logo.png"}
+            alt={"logo"}
             width={64}
             height={64}
           />
@@ -102,10 +102,10 @@ export default function Home() {
         </h2>
         <div
           className={classnames(
-            'flex w-full xl:w-[900px] gap-2 py-1.5  border-b-2',
-            typeof document !== 'undefined' &&
+            "flex w-full xl:w-[900px] gap-2 py-1.5  border-b-2",
+            typeof document !== "undefined" &&
               searchInput.current === document.activeElement &&
-              'border-red-500',
+              "border-red-500",
           )}
         >
           <input
@@ -115,7 +115,7 @@ export default function Home() {
             placeholder="주소를 입력해 보세요!"
             onKeyDown={(event) => {
               event.stopPropagation();
-              event.key === 'Enter' && handleVideoSet();
+              event.key === "Enter" && handleVideoSet();
             }}
           />
           <button
@@ -130,13 +130,13 @@ export default function Home() {
         <div className="flex flex-col items-center gap-4 mt-40">
           <h1
             className={classnames(
-              'w-full truncate text-center',
+              "w-full truncate text-center",
               title
-                ? 'font-bold text-black text-xl'
-                : 'font-medium text-gray-400',
+                ? "font-bold text-black text-xl"
+                : "font-medium text-gray-400",
             )}
           >
-            {title || '원하는 시간을 지정하고 영상을 저장해보세요'}
+            {title || "원하는 시간을 지정하고 영상을 저장해보세요"}
           </h1>
           {videoUrl ? (
             hasMounted && (
@@ -174,7 +174,7 @@ export default function Home() {
                     setName(event.currentTarget.value);
                   }}
                   onKeyDown={(event) => {
-                    event.key === 'Enter' && setName(event.currentTarget.value);
+                    event.key === "Enter" && setName(event.currentTarget.value);
                   }}
                 />
                 <button

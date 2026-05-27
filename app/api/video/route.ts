@@ -5,8 +5,8 @@ import { getIronSession } from 'iron-session';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
-export async function GET(req: NextRequest, res: NextResponse) {
-  const session = await getIronSession<SessionData>(cookies(), sessionOptions);
+export async function GET(req: NextRequest) {
+  const session = await getIronSession<SessionData>(await cookies(), sessionOptions);
 
   // const token = getToken({
   //   req,
@@ -31,8 +31,8 @@ export async function GET(req: NextRequest, res: NextResponse) {
   }
 }
 
-export async function POST(req: NextRequest, res: NextResponse) {
-  const session = await getIronSession<SessionData>(cookies(), sessionOptions);
+export async function POST(req: NextRequest) {
+  const session = await getIronSession<SessionData>(await cookies(), sessionOptions);
 
   console.log('userid', session?.userId);
 

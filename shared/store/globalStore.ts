@@ -1,6 +1,6 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
-interface SystemState {
+interface GlobalState {
   toastVisible: boolean;
   setToastVisible: (isShow: boolean) => void;
 }
@@ -40,7 +40,7 @@ const initialTimeRange = {
   rangeMax: 0,
 };
 
-export const systemStore = create<SystemState>((set) => ({
+export const globalStore = create<GlobalState>((set) => ({
   toastVisible: false,
   setToastVisible: (isShow: boolean) =>
     set((state) => ({ toastVisible: isShow })),
@@ -50,8 +50,8 @@ export const videoStore = create<VideoState>((set) => ({
   videoId: undefined,
   currentMin: 0,
   currentMax: 0,
-  videoUrl: '',
-  title: '',
+  videoUrl: "",
+  title: "",
   setVideoId: (id: number) => set((state) => ({ videoId: id })),
   setCurrentMin: (min: number) => set((state) => ({ currentMin: min })),
   setCurrentMax: (max: number) => set((state) => ({ currentMax: max })),

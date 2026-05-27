@@ -4,14 +4,18 @@ import { getIronSession } from 'iron-session';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
-export async function DELETE(req: NextRequest, res: NextResponse) {
-  const session = await getIronSession<SessionData>(cookies(), sessionOptions);
+export async function DELETE(
+  _req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const session = await getIronSession<SessionData>(await cookies(), sessionOptions);
+  const { id } = await params;
 
   try {
     if (session) {
-      const deleteRes = await client.video.deleteMany({
+      await client.video.deleteMany({
         where: {
-          id: Number(req.nextUrl.pathname.split('/').at(-1)),
+          id: Number(id),
         },
       });
 

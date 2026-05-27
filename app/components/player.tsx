@@ -1,6 +1,6 @@
-import { TimeRangeStore, videoStore } from '@/shared/store/globlaStore';
-import { useEffect, useRef } from 'react';
-import ReactPlayer from 'react-player';
+import { TimeRangeStore, videoStore } from "@/shared/store/globalStore";
+import { useEffect, useRef } from "react";
+import ReactPlayer from "react-player";
 
 interface PlayerProps {
   videoUrl: string;
@@ -27,7 +27,7 @@ const Player = ({ videoUrl, currentMin, currentMax }: PlayerProps) => {
     setRangeMin(currentMin);
     setRangeMax(currentMax);
     setFullLeng(playerRef.current?.getDuration() ?? 0);
-  }, [videoUrl, playerRef.current]);
+  }, [videoUrl]);
 
   return (
     <div className="aspect-video relative pt-[56.25%] ">
@@ -50,36 +50,36 @@ const Player = ({ videoUrl, currentMin, currentMax }: PlayerProps) => {
         loop
         controls={true}
         onReady={() => {
-          console.log('onstart', currentMin, currentMax);
+          console.log("onstart", currentMin, currentMax);
 
           const url = new URL(videoUrl);
           const searchParams = url.searchParams;
 
           console.log(
-            'onstart t',
-            searchParams.get('t'),
-            parseInt(searchParams.get('t')!),
+            "onstart t",
+            searchParams.get("t"),
+            parseInt(searchParams.get("t")!),
             playerRef.current?.getDuration(),
 
             currentMin,
             currentMax,
           );
 
-          if (searchParams.get('t')) {
+          if (searchParams.get("t")) {
             if (playerRef.current) {
-              setCurrentMin(parseInt(searchParams.get('t')!));
+              setCurrentMin(parseInt(searchParams.get("t")!));
               !videoId && setCurrentMax(playerRef.current?.getDuration());
               setFullLeng(playerRef.current?.getDuration() ?? 0);
             }
-          } else if (searchParams.get('start') || searchParams.get('end')) {
-            setCurrentMin(Number(searchParams.get('start')) ?? 0);
+          } else if (searchParams.get("start") || searchParams.get("end")) {
+            setCurrentMin(Number(searchParams.get("start")) ?? 0);
             setCurrentMax(
-              Number(searchParams.get('end')) ??
+              Number(searchParams.get("end")) ??
                 playerRef.current?.getDuration(),
             );
             setFullLeng(playerRef.current?.getDuration() ?? 0);
 
-            playerRef.current?.seekTo(Number(searchParams.get('start')) ?? 0);
+            playerRef.current?.seekTo(Number(searchParams.get("start")) ?? 0);
           } else {
             setFullLeng(playerRef.current?.getDuration() ?? 0);
 
@@ -87,7 +87,7 @@ const Player = ({ videoUrl, currentMin, currentMax }: PlayerProps) => {
             setCurrentMax(
               currentMax > 0
                 ? currentMax
-                : playerRef.current?.getDuration() ?? 0,
+                : (playerRef.current?.getDuration() ?? 0),
             );
 
             //   setRangeMin(currentMin ?? 0);
@@ -95,7 +95,7 @@ const Player = ({ videoUrl, currentMin, currentMax }: PlayerProps) => {
             //   setRangeMax(
             //     currentMax > 0 ? currentMax : playerRef.current?.getDuration() ?? 0,
             //   );
-            console.log('test', playerRef.current?.getDuration(), currentMax);
+            console.log("test", playerRef.current?.getDuration(), currentMax);
           }
         }}
       />

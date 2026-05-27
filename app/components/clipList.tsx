@@ -1,14 +1,14 @@
-import { Video } from '@/app/interface/video';
-import { getVideoClipList, removeVideoClip } from '@/libs/client/video';
-import { systemStore, videoStore } from '@/shared/store/globlaStore';
-import { convertIndicatorFormat } from '@/shared/utils';
+import { Video } from "@/app/interface/video";
+import { getVideoClipList, removeVideoClip } from "@/libs/client/video";
+import { globalStore, videoStore } from "@/shared/store/globalStore";
+import { convertIndicatorFormat } from "@/shared/utils";
 import {
   TrashIcon,
   PlayIcon,
   ClipboardDocumentIcon,
-} from '@heroicons/react/24/outline';
-import React from 'react';
-import ClipLoader from 'react-spinners/ClipLoader';
+} from "@heroicons/react/24/outline";
+import React from "react";
+import ClipLoader from "react-spinners/ClipLoader";
 
 function ClipList() {
   const {
@@ -30,7 +30,7 @@ function ClipList() {
     reset: resetVideoState,
   } = videoStore((state) => state);
 
-  const { toastVisible, setToastVisible } = systemStore((state) => state);
+  const { toastVisible, setToastVisible } = globalStore((state) => state);
 
   const handleVideoChange = (
     url: string,

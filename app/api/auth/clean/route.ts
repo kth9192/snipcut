@@ -4,8 +4,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { SessionData, sessionOptions } from '@/libs/server/auth';
 
-export async function DELETE(req: NextRequest, res: NextResponse) {
-  const session = await getIronSession<SessionData>(cookies(), sessionOptions);
+export async function DELETE(req: NextRequest) {
+  const session = await getIronSession<SessionData>(await cookies(), sessionOptions);
 
   console.log(session);
 

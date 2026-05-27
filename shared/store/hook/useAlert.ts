@@ -1,5 +1,5 @@
-import { systemStore } from '@/shared/store/globlaStore';
-import React, { useState, useEffect } from 'react';
+import { globalStore } from "@/shared/store/globalStore";
+import React, { useState, useEffect } from "react";
 
 // interface useAlertProps {
 
@@ -8,7 +8,7 @@ import React, { useState, useEffect } from 'react';
 function useAlert() {
   const [visible, setVisible] = useState(false);
 
-  const { toastVisible, setToastVisible } = systemStore((state) => state);
+  const { toastVisible, setToastVisible } = globalStore((state) => state);
 
   useEffect(() => {
     setVisible(toastVisible);
@@ -23,7 +23,7 @@ function useAlert() {
   }, [visible]);
 
   useEffect(() => {
-    console.log('visible', visible);
+    console.log("visible", visible);
   }, [visible]);
 
   return { visible };

@@ -14,34 +14,42 @@
     "@neondatabase/serverless": "^0.9.0",
     "@prisma/adapter-neon": "^5.10.2",
     "@prisma/client": "^5.2.0",
-    "@types/node": "20.4.5",
-    "@types/react": "18.2.64",
-    "@types/react-dom": "18.2.21",
-    "autoprefixer": "10.4.14",
+    "@types/react": "19.2.15",
+    "@types/react-dom": "19.2.3",
     "axios": "^1.4.0",
     "bufferutil": "^4.0.8",
     "classnames": "^2.3.2",
     "eslint": "8.45.0",
-    "eslint-config-next": "14.1.3",
     "iron-session": "^8.0.1",
-    "next": "14.1.3",
+    "next": "16.2.6",
     "next-auth": "^4.24.7",
     "postcss": "8.4.27",
-    "react": "18.2.0",
-    "react-dom": "18.2.0",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
     "react-player": "^2.12.0",
     "react-range": "^1.8.14",
     "react-spinners": "^0.13.8",
     "swr": "^2.2.4",
-    "tailwindcss": "3.3.3",
-    "typescript": "5.1.6",
     "ws": "^8.16.0",
     "zustand": "^4.4.4"
   },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "sharp",
+      "prisma",
+      "@prisma/client"
+    ]
+  },
   "devDependencies": {
-    "@tailwindcss/forms": "^0.5.4",
+    "@tailwindcss/forms": "^0.5.11",
+    "@tailwindcss/postcss": "^4.3.0",
+    "@types/node": "25.9.1",
     "@types/ws": "^8.5.10",
+    "babel-plugin-react-compiler": "^1.0.0",
+    "eslint-config-next": "16.2.6",
     "prisma": "^5.10.2",
-    "sass": "^1.64.1"
+    "sass": "^1.64.1",
+    "tailwindcss": "^4.3.0",
+    "typescript": "6.0.3"
   }
 }
