@@ -17,6 +17,7 @@
 | Phase 5 — 문서 현행화 | ✅ 완료 | 2026-05-27 |
 | Phase 6 — better-auth | ✅ 완료 | 2026-05-27 |
 | Phase 7 — API 코드 품질 | ✅ 완료 (Phase 6 흡수) | 2026-05-27 |
+| Phase 6 리뷰 수정 | 🔄 대기 | — |
 
 ---
 
@@ -96,6 +97,24 @@
 ## Phase 5 — 문서 현행화 ✅
 
 - [x] T5-1 CLAUDE.md 사용기술 버전 현행화 (구조 트리는 사용자가 이미 제거)
+
+---
+
+## Phase 6 리뷰 수정 🔄
+
+### 🔴 버그 / 보안
+- [ ] `app/api/video/[id]/route.ts` — `deleteMany` 조건에 `userId: session.user.id` 추가 (소유권 검증 없음)
+- [ ] `app/components/header.tsx` — `redirect` → `useRouter().push` 로 교체 (클라이언트 컴포넌트에서 `redirect` 사용 불가)
+
+### 🟡 잠재적 문제
+- [ ] `app/useSession.ts` — `logout` 순서 검토: `deleteTmpUserData` → `signOut` 시 세션이 cascade 삭제된 후 `signOut` 에러 가능. DB 연결 후 실제 동작 확인 필요
+- [ ] `libs/server/auth.ts` — 배포 환경에 `BETTER_AUTH_SECRET` 반드시 세팅 (없으면 재시작마다 세션 무효화)
+
+### 🔵 소소한 정리
+- [ ] `app/useSession.ts` — 사용처 없는 `defaultSession` export 제거
+- [ ] `app/api/video/route.ts` — `console.log(createVideo)` 제거
+- [ ] `app/api/video/[id]/route.ts` — `deleteMany` → `delete` 로 변경 (id는 unique PK)
+- [ ] `app/api/auth/clean/route.ts` — 응답 body `{ status: 200 }` → `{ success: true }` 로 변경
 
 ---
 
