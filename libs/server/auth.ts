@@ -1,25 +1,13 @@
-import { SessionOptions } from 'iron-session';
+import { betterAuth } from 'better-auth';
+import { prismaAdapter } from 'better-auth/adapters/prisma';
+import { anonymous } from 'better-auth/plugins';
+import client from './client';
 
-export interface SessionData {
-  username: string;
-  email: string;
-  userId: string;
-  isLoggedIn: boolean;
-}
-
-export const defaultSession: SessionData = {
-  username: '',
-  email: '',
-  userId: '',
-  isLoggedIn: false,
-};
-
-export const sessionOptions: SessionOptions = {
-  cookieName: 'auth-cookie',
-  cookieOptions: {
-    // secure only works in `https` environments
-    // if your localhost is not on `https`, then use: `secure: process.env.NODE_ENV === "production"`
-    secure: process.env.NODE_ENV === 'production',
-  },
-  password: process.env.SESSION_SECRET as string,
-};
+export const auth = betterAuth({
+  database: prismaAdapter(client, {
+    provider: 'postgresql',
+  }),
+  plugins: [anonymous()],
+  secret: process.env.BETTER_AUTH_SECRET,
+  baseURL: process.env.BETTER_AUTH_URL,
+});

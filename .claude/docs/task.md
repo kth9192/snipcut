@@ -15,6 +15,8 @@
 | Phase 3 — Next.js 16 + React 19 | ✅ 완료 | 2026-05-27 |
 | Phase 4 — 기술 부채 | ✅ 완료 | 2026-05-27 |
 | Phase 5 — 문서 현행화 | ✅ 완료 | 2026-05-27 |
+| Phase 6 — better-auth | ✅ 완료 | 2026-05-27 |
+| Phase 7 — API 코드 품질 | ✅ 완료 (Phase 6 흡수) | 2026-05-27 |
 
 ---
 
@@ -94,3 +96,43 @@
 ## Phase 5 — 문서 현행화 ✅
 
 - [x] T5-1 CLAUDE.md 사용기술 버전 현행화 (구조 트리는 사용자가 이미 제거)
+
+---
+
+## Phase 7 — API 코드 품질 ✅ (Phase 6 흡수)
+
+Phase 6 파일 재작성 과정에서 일괄 처리됨.
+
+| 항목 | 처리 방식 |
+|------|-----------|
+| `next-auth` 패키지 제거 | T6-1에서 `pnpm remove next-auth` |
+| `session/route.ts` password 파싱 | T6-12에서 파일 삭제 |
+| `clean/route.ts` 중복 if | T6-11에서 파일 재작성 |
+| `video/route.ts` 주석 getToken | T6-9에서 파일 재작성 |
+
+---
+
+## Phase 6 — iron-session → better-auth ✅
+
+- [x] T6-1 `better-auth@1.6.11` 설치, `iron-session` / `next-auth` 제거
+- [x] T6-2 `prisma/schema.prisma` — better-auth 스키마로 교체 (User/Session/Account/Verification + Video 관계 재연결)
+- [x] T6-3 `prisma generate` ✓ (DB push는 DATABASE_URL 설정 후 별도 진행)
+- [x] T6-4 `libs/server/auth.ts` — better-auth 인스턴스 (anonymous 플러그인 + Prisma 어댑터)
+- [x] T6-5 `app/api/auth/[...all]/route.ts` — better-auth 핸들러 (신규)
+- [x] T6-6 `libs/client/authClient.ts` — better-auth 클라이언트 (신규)
+- [x] T6-7 `app/useSession.ts` — better-auth 훅 래퍼로 재작성
+- [x] T6-8 `app/components/header.tsx` — `signIn.anonymous()` / `signOut()` 로 변경
+- [x] T6-9 `app/api/video/route.ts` — `auth.api.getSession` 으로 교체
+- [x] T6-10 `app/api/video/[id]/route.ts` — `auth.api.getSession` 으로 교체
+- [x] T6-11 `app/api/auth/clean/route.ts` — `auth.api.getSession` 기반 재작성
+- [x] T6-12 `app/api/session/route.ts` — 삭제
+- [x] T6-13 `.env.local` — `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` 추가
+- [x] T6-14 빌드 ✓ 성공 (경고 없음)
+
+**실행 결과**
+- `next build` ✓ 클린 빌드
+- `User.id` Int → String(UUID)로 변경, `Video.userId` → `User.id` 참조
+- `User.email` nullable (`String?`) — 익명 유저 다중 생성 허용
+- `/api/session` 삭제 → `/api/auth/[...all]` better-auth 핸들러로 대체
+- `clean` 라우트: User 삭제 시 Prisma Cascade로 Video 자동 삭제
+- ⚠️ `prisma db push` 미완료 — DATABASE_URL 세팅 후 실행 필요

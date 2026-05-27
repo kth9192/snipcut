@@ -1,39 +1,23 @@
+import { auth } from '@/libs/server/auth';
 import client from '@/libs/server/client';
-import { getIronSession } from 'iron-session';
-import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { SessionData, sessionOptions } from '@/libs/server/auth';
+import { headers } from 'next/headers';
+import { NextResponse } from 'next/server';
 
-export async function DELETE(req: NextRequest) {
-  const session = await getIronSession<SessionData>(await cookies(), sessionOptions);
+export async function DELETE() {
+  const session = await auth.api.getSession({ headers: await headers() });
 
-  console.log(session);
+  if (!session?.user) {
+    return NextResponse.json({ result: 'session not exist' }, { status: 401 });
+  }
 
   try {
-    if (session && session.username) {
-      if (session.username) {
-        const cleanVideo = await client.video.deleteMany({
-          where: { userId: session.userId },
-        });
+    await client.user.delete({
+      where: { id: session.user.id },
+    });
 
-        console.log('cleanVideo', cleanVideo);
-      }
-
-      if (session.email) {
-        const cleanTmpUser = await client.user.delete({
-          where: { userId: session.userId },
-        });
-
-        console.log('cleanTmpUser', cleanTmpUser);
-      }
-
-      return NextResponse.json({ status: 200 });
-    } else {
-      return NextResponse.json({ result: 'session not exist' });
-    }
+    return NextResponse.json({ status: 200 });
   } catch (error) {
     console.error(error);
-
     throw error;
   }
 }
