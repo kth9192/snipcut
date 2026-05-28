@@ -125,3 +125,112 @@ model Video {
 | `react-spinners` | peerDeps React 18까지만 선언 (런타임 이상 없음) |
 | `app/components/player.tsx` | 구간 루프 버그 — Phase 8에서 수정 예정 |
 | DB | `prisma db push` 미실행 — DATABASE_URL 설정 후 필요 |
+
+---
+
+## Bulletproof React 구조 리팩토링 분석
+
+> 분석 시점: 2026-05-28
+
+### 현재 구조의 문제점
+
+| 문제 | 위치 | 설명 |
+|------|------|------|
+| 도메인 혼재 | `app/components/` | auth(header), video(player, slider, clipList)가 한 폴더에 뒤섞임 |
+| 로직 집중 | `app/page.tsx` | URL 파싱, 클립 저장, 상태 참조가 모두 한 파일에 집중 |
+| 스토어 혼재 | `shared/store/globalStore.ts` | 서로 다른 도메인(system, video, timeRange) 스토어가 한 파일에 공존 |
+| 타입 위치 부적절 | `app/interface/video.ts` | App Router 라우팅 폴더 내부에 타입이 위치 |
+| 네이밍 불일치 | `libs/` | Bulletproof 표준 명칭은 `lib/` (단수) |
+
+### 제안 구조
+
+```
+src/
+├─ app/                           # Next.js App Router (라우팅만)
+│  ├─ api/
+│  │  ├─ auth/[...all]/route.ts
+│  │  ├─ auth/clean/route.ts
+│  │  └─ video/route.ts + [id]/route.ts
+│  ├─ layout.tsx
+│  ├─ page.tsx                    # 컴포넌트 조합만, 비즈니스 로직 제거
+│  ├─ providers.tsx               # swrProvider 통합
+│  ├─ globals.css
+│  ├─ favicon.ico
+│  └─ loading.tsx
+│
+├─ features/
+│  ├─ auth/                       # 인증 피처
+│  │  ├─ api/
+│  │  │  ├─ authClient.ts         # better-auth 클라이언트
+│  │  │  └─ user.ts               # deleteTmpUserData
+│  │  ├─ components/
+│  │  │  └─ Header.tsx
+│  │  └─ hooks/
+│  │     └─ useSession.ts
+│  │
+│  └─ video/                      # 영상 클리핑 피처
+│     ├─ api/
+│     │  └─ video.ts              # uploadVideoClip, getVideoClipList, removeVideoClip
+│     ├─ components/
+│     │  ├─ Player.tsx
+│     │  ├─ Slider.tsx
+│     │  └─ ClipList.tsx
+│     ├─ stores/
+│     │  ├─ videoStore.ts         # videoUrl, videoId, title, currentMin, currentMax
+│     │  └─ timeRangeStore.ts     # rangeMin, rangeMax, fullLeng
+│     └─ types/
+│        └─ video.ts              # Video, VideoRequest 인터페이스
+│
+├─ components/                    # 앱 전역 공유 컴포넌트
+│  └─ Toast.tsx
+│
+├─ lib/                           # 외부 라이브러리 설정 (server-only 포함)
+│  ├─ auth.ts                     # better-auth 서버 인스턴스
+│  ├─ db.ts                       # Prisma + NeonDB 클라이언트
+│  └─ axios.ts                    # Axios 인스턴스 (baseURL: /api)
+│
+├─ stores/                        # 앱 전역 상태
+│  └─ systemStore.ts              # toastVisible
+│
+├─ hooks/                         # 앱 전역 공유 훅
+│  └─ useAlert.ts
+│
+├─ types/                         # 앱 전역 공유 타입
+│  └─ next-auth.d.ts
+│
+└─ utils/                         # 앱 전역 유틸
+   └─ utils.ts                    # formatTime
+```
+
+### 파일 이동 매핑
+
+| 현재 위치 | 이동 위치 | 비고 |
+|-----------|-----------|------|
+| `app/components/header.tsx` | `src/features/auth/components/Header.tsx` | |
+| `app/useSession.ts` | `src/features/auth/hooks/useSession.ts` | |
+| `libs/client/authClient.ts` | `src/features/auth/api/authClient.ts` | |
+| `libs/client/user.ts` | `src/features/auth/api/user.ts` | |
+| `app/components/player.tsx` | `src/features/video/components/Player.tsx` | |
+| `app/components/slider.tsx` | `src/features/video/components/Slider.tsx` | |
+| `app/components/clipList.tsx` | `src/features/video/components/ClipList.tsx` | |
+| `libs/client/video.ts` | `src/features/video/api/video.ts` | |
+| `app/interface/video.ts` | `src/features/video/types/video.ts` | |
+| `shared/store/globalStore.ts` (videoStore, TimeRangeStore) | `src/features/video/stores/` | 파일 분리 |
+| `shared/store/globalStore.ts` (globalStore) | `src/stores/systemStore.ts` | |
+| `shared/store/hook/useAlert.ts` | `src/hooks/useAlert.ts` | |
+| `app/components/toast.tsx` | `src/components/Toast.tsx` | |
+| `shared/instance.ts` | `src/lib/axios.ts` | |
+| `shared/utils.ts` | `src/utils/utils.ts` | |
+| `libs/server/auth.ts` | `src/lib/auth.ts` | |
+| `libs/server/client.ts` | `src/lib/db.ts` | |
+| `app/swrProvider.tsx` | `src/app/providers.tsx` | |
+| `types/next-auth.d.ts` | `src/types/next-auth.d.ts` | |
+
+### 핵심 결정사항
+
+1. **`src/` 도입**: Next.js는 `src/app/` 구조를 공식 지원. 현재 루트의 `app/`을 `src/app/`으로 이동.
+2. **피처 식별**: `auth`(인증)와 `video`(영상 클리핑) 두 피처로 분리. 두 피처는 서로 import 금지.
+3. **globalStore 분해**: 도메인별로 3개 파일로 분리 (systemStore, videoStore, timeRangeStore).
+4. **`libs/` → `lib/`**: Bulletproof 표준 명칭으로 변경, client/server 폴더 구분 제거.
+5. **`page.tsx` 역할 축소**: 비즈니스 로직을 features로 이동, page는 컴포넌트 조합만.
+6. **tsconfig paths 업데이트 필요**: `@/` alias가 `src/`를 바라보도록 수정.

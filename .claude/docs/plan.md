@@ -36,6 +36,61 @@
 
 ---
 
+### Phase 9 — Bulletproof React 구조 리팩토링
+
+**목표**: feature 기반 폴더 구조 도입으로 도메인 경계 명확화
+
+**최종 구조**:
+```
+src/
+├─ app/                    # Next.js App Router (라우팅·레이아웃만)
+│  ├─ api/
+│  ├─ layout.tsx / page.tsx / globals.css / favicon.ico / loading.tsx
+│  └─ providers.tsx        # swrProvider 통합
+├─ features/
+│  ├─ auth/
+│  │  ├─ api/              # authClient.ts, user.ts
+│  │  ├─ components/       # Header.tsx
+│  │  └─ hooks/            # useSession.ts
+│  └─ video/
+│     ├─ api/              # video.ts
+│     ├─ components/       # Player.tsx, Slider.tsx, ClipList.tsx
+│     ├─ stores/           # videoStore.ts, timeRangeStore.ts
+│     └─ types/            # video.ts
+├─ components/             # Toast.tsx
+├─ lib/                    # auth.ts, db.ts, axios.ts
+├─ stores/                 # systemStore.ts
+├─ hooks/                  # useAlert.ts
+├─ types/                  # next-auth.d.ts
+└─ utils/                  # utils.ts
+```
+
+**작업 단계**:
+
+| 단계 | 내용 |
+|------|------|
+| 1 | `src/` 도입 + `app/` → `src/app/` 이동 + tsconfig `paths` 수정 |
+| 2 | `src/lib/` 구성 (`libs/server/` 이동, `shared/instance.ts` 이동) |
+| 3 | `src/stores/`, `src/hooks/`, `src/utils/`, `src/types/`, `src/components/` 구성 (globalStore 분해 포함) |
+| 4 | `src/features/auth/` 구성 |
+| 5 | `src/features/video/` 구성 |
+| 6 | `src/app/page.tsx` import 경로 일괄 수정 |
+| 7 | 기존 폴더(`libs/`, `shared/`, `types/`) 삭제 |
+
+**tsconfig 변경**:
+```json
+// 현재
+"paths": { "@/*": ["./*"] }
+// 변경
+"paths": { "@/*": ["./src/*"] }
+```
+
+**리스크**:
+- `src/app/` 이동 시 Next.js가 즉시 인식 — 단계 1 완료 후 빌드 확인 필수
+- `globalStore.ts` 분해 시 import 참조 누락 주의
+
+---
+
 ## 리스크 잔존 항목
 
 | 항목 | 상태 |
