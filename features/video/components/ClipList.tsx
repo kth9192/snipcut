@@ -10,6 +10,7 @@ import {
 } from "@heroicons/react/24/outline";
 import React from "react";
 import ClipLoader from "react-spinners/ClipLoader";
+import { Button } from "@/components/ui/button";
 
 function ClipList() {
   const {
@@ -57,17 +58,18 @@ function ClipList() {
                 key={video.id}
                 className="flex w-96 justify-between items-center border border-none bg-white rounded-lg p-2 "
               >
-                <div
+                <Button
+                  variant={"ghost"}
                   className="flex items-center gap-1 cursor-pointer pl-2"
                   onClick={() => loadClip(video)}
                 >
-                  <PlayIcon className="w-5 h-5" />
+                  <PlayIcon className="size-5" />
                   <div className="w-18.75 font-bold truncate ">{`${video.name}`}</div>
 
                   <div className="ml-4">{`${convertIndicatorFormat(
                     video.startAt,
                   )} ~ ${convertIndicatorFormat(video.endAt)}`}</div>
-                </div>
+                </Button>
 
                 <div className="flex gap-4 font-light text-sm ">
                   <button

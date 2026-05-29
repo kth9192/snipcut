@@ -24,10 +24,17 @@ export default function Home() {
 
   const searchInput = useRef<HTMLInputElement>(null);
   const [isFocused, setIsFocused] = useState(false);
-  const [name, setName] = useState("");
+  const nameRef = useRef<string>("");
 
-  const { fullLeng, currentMin, currentMax, videoUrl, title, setCurrentMin, setCurrentMax } =
-    videoStore((state) => state);
+  const {
+    fullLeng,
+    currentMin,
+    currentMax,
+    videoUrl,
+    title,
+    setCurrentMin,
+    setCurrentMax,
+  } = videoStore((state) => state);
 
   return (
     <main className="flex flex-col items-center min-h-screen p-2 lg:p-24 ">
@@ -57,6 +64,7 @@ export default function Home() {
           <input
             ref={searchInput}
             type="text"
+            aria-label="주소를 입력해 보세요!"
             className="w-full h-12 bg-transparent border-none mr-3 px-2 leading-tight focus:outline-none focus:ring-0"
             placeholder="주소를 입력해 보세요!"
             onFocus={() => setIsFocused(true)}
@@ -71,7 +79,9 @@ export default function Home() {
           <button
             type="button"
             className="h-10 whitespace-nowrap bg-white border border-[#3EA6FF] rounded-lg px-4 text-[#3EA6FF] hover:text-white hover:bg-[#3EA6FF] transition ease-in-out"
-            onClick={() => searchInput.current && setVideo(searchInput.current.value)}
+            onClick={() =>
+              searchInput.current && setVideo(searchInput.current.value)
+            }
           >
             영상 가져오기
           </button>
@@ -99,7 +109,7 @@ export default function Home() {
             <div className="w-[384px] aspect-video bg-white border border-gray-200 " />
           )}
           <div className="flex items-center w-full gap-4 my-6">
-            <ScissorsIcon className="w-6 h-6" />
+            <ScissorsIcon className="size-6" />
             <Slider
               max={fullLeng}
               values={[currentMin, currentMax]}
@@ -118,16 +128,18 @@ export default function Home() {
                   placeholder="이름"
                   className="rounded border border-[#E9E9EA] w-96 shadow-sm p-2 mb-4"
                   onInput={(event) => {
-                    setName(event.currentTarget.value);
+                    nameRef.current = event.currentTarget.value;
                   }}
                   onKeyDown={(event) => {
-                    event.key === "Enter" && setName(event.currentTarget.value);
+                    if (event.key === "Enter") {
+                      nameRef.current = event.currentTarget.value;
+                    }
                   }}
                 />
                 <button
                   className="flex justify-center items-center w-fit h-10 px-3 py-2 mb-4
           border bg-white border-green-500 rounded-lg text-green-500 hover:border-transparent hover:bg-green-500 hover:text-white transition-all"
-                  onClick={() => saveClip(name)}
+                  onClick={() => saveClip(nameRef.current)}
                 >
                   저장 <ScissorsIcon className="w-4" />
                 </button>

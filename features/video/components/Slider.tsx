@@ -50,7 +50,7 @@ function Slider({ max, values, onChange }: InputRangeProps) {
           return (
             <div
               {...props}
-              className="flex justify-center items-center w-5 h-5 bg-red-500 rounded-full"
+              className="flex justify-center items-center size-5 bg-red-500 rounded-full"
               style={{
                 ...props.style,
 

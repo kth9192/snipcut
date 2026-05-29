@@ -5,15 +5,16 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { usePathname } from "next/navigation";
 import useSession from "@/hooks/useSession";
+import { Button } from "@/components/ui/button";
 
 function Header() {
   const [isPending, startTransition] = useTransition();
   const { session, isLoading, login, logout } = useSession();
   const pathname = usePathname();
-  const router = useRouter();
+  const { push } = useRouter();
 
   const moveToHome = () => {
-    router.push("/");
+    push("/");
   };
 
   const handleLogin = () => {
@@ -30,9 +31,9 @@ function Header() {
 
   return !pathname.includes("signin") ? (
     <header className="flex justify-between items-center w-full h-16 shadow bg-white px-4 lg:px-8">
-      <div className="cursor-pointer" onClick={moveToHome}>
+      <Button variant={"ghost"} className="cursor-pointer" onClick={moveToHome}>
         <Image src={"/cut.png"} alt={"logo"} width={100} height={100} />
-      </div>
+      </Button>
 
       {session.isLoggedIn ? (
         <button
