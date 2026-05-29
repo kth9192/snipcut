@@ -1,20 +1,16 @@
 import { systemStore } from "@/stores/systemStore";
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 
 function useAlert() {
-  const [visible, setVisible] = useState(false);
   const { toastVisible, setToastVisible } = systemStore((state) => state);
 
   useEffect(() => {
-    setVisible(toastVisible);
-  }, [toastVisible]);
-
-  useEffect(() => {
+    if (!toastVisible) return;
     const timer = setTimeout(() => setToastVisible(false), 1500);
     return () => clearTimeout(timer);
-  }, [visible]);
+  }, [toastVisible, setToastVisible]);
 
-  return { visible };
+  return { visible: toastVisible };
 }
 
 export default useAlert;

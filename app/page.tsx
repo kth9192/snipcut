@@ -1,8 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import ClipList from "@/features/video/components/ClipList";
 import Slider from "@/features/video/components/Slider";
-import Player from "@/features/video/components/Player";
 import Toast from "@/components/Toast";
 import { createVideoResponse } from "@/features/video/types/video";
 import { uploadVideoClip } from "@/features/video/api/video";
@@ -12,9 +12,13 @@ import useAlert from "@/hooks/useAlert";
 import { CheckBadgeIcon, ScissorsIcon } from "@heroicons/react/24/outline";
 import classnames from "classnames";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useSWRConfig } from "swr";
 import useSession from "@/features/auth/hooks/useSession";
+
+const Player = dynamic(() => import("@/features/video/components/Player"), {
+  ssr: false,
+});
 
 export default function Home() {
   const { mutate } = useSWRConfig();
@@ -23,8 +27,7 @@ export default function Home() {
 
   const searchInput = useRef<HTMLInputElement>(null);
 
-  const [hasMounted, setHasMounted] = useState(false);
-
+  const [isFocused, setIsFocused] = useState(false);
   const [name, setName] = useState("");
 
   const {
@@ -60,10 +63,6 @@ export default function Home() {
     ).then(() => mutate("getvideoClipList"));
   };
 
-  useEffect(() => {
-    setHasMounted(true);
-  }, []);
-
   return (
     <main className="flex flex-col items-center min-h-screen p-2 lg:p-24 ">
       <div className="flex flex-col w-full max-w-[1600px] justify-center items-center">
@@ -86,9 +85,7 @@ export default function Home() {
         <div
           className={classnames(
             "flex w-full xl:w-[900px] gap-2 py-1.5  border-b-2",
-            typeof document !== "undefined" &&
-              searchInput.current === document.activeElement &&
-              "border-red-500",
+            isFocused && "border-red-500",
           )}
         >
           <input
@@ -96,6 +93,8 @@ export default function Home() {
             type="text"
             className="w-full h-[48px] bg-transparent border-none mr-3 px-2 leading-tight focus:outline-none focus:ring-0"
             placeholder="주소를 입력해 보세요!"
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
             onKeyDown={(event) => {
               event.stopPropagation();
               event.key === "Enter" && handleVideoSet();
@@ -122,13 +121,11 @@ export default function Home() {
             {title || "원하는 시간을 지정하고 영상을 저장해보세요"}
           </h1>
           {videoUrl ? (
-            hasMounted && (
-              <Player
-                videoUrl={videoUrl}
-                currentMin={currentMin}
-                currentMax={currentMax}
-              />
-            )
+            <Player
+              videoUrl={videoUrl}
+              currentMin={currentMin}
+              currentMax={currentMax}
+            />
           ) : (
             <div className="w-[384px] aspect-video bg-white border-[1px] border-gray-200 " />
           )}

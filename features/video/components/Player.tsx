@@ -27,7 +27,7 @@ const Player = ({ videoUrl, currentMin, currentMax }: PlayerProps) => {
   useEffect(() => {
     setRangeMin(currentMin);
     setRangeMax(currentMax);
-  }, [videoUrl]);
+  }, [videoUrl]); // videoUrl 변경 시에만 range 초기화 (의도적 deps 축소)
 
   return (
     <div className="aspect-video relative pt-[56.25%] ">

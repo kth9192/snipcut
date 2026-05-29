@@ -18,7 +18,7 @@ export const uploadVideoClip = async (
   );
 };
 
-export const getVideoClipList = () => {
+export const useVideoClipList = () => {
   const { data, error, isLoading, isValidating, mutate } = useSWR<{
     data: Video[];
   }>('getvideoClipList', clipListFetcher);

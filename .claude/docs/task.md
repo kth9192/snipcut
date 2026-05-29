@@ -20,6 +20,7 @@
 | Phase 6 리뷰 수정 | ✅ 완료 | 2026-05-29 |
 | Phase 8 — react-player 리팩토링 | ✅ 완료 | 2026-05-28 |
 | Phase 9 — Bulletproof React 구조 | ✅ 완료 | 2026-05-29 |
+| Phase 10 — React Compiler + ESLint | ✅ 완료 | 2026-05-29 |
 
 ---
 
@@ -168,6 +169,27 @@
 - [x] `app/page.tsx` — 주석 코드 2곳 제거, `console.log` 제거
 - [x] `libs/` 빈 폴더 삭제
 - [x] `pnpm build` ✓
+
+---
+
+## Phase 10 — React Compiler + ESLint ✅
+
+- [x] T10-1 `babel-plugin-react-compiler` 제거 (SWC 방식 중복)
+- [x] T10-2 `eslint-plugin-react-compiler@19.1.0-rc.2` 추가
+- [x] T10-3 `eslint@9` 업그레이드 + `@eslint/eslintrc` 추가 (flat config 필수)
+- [x] T10-4 `.eslintrc.json` 삭제, `eslint.config.mjs` 생성 (flat config)
+- [x] T10-5 `react-compiler/react-compiler: error` 활성화
+- [x] T10-6 `features/auth ↔ features/video` 크로스 임포트 금지 규칙 추가
+- [x] T10-7 기존 코드 위반 수정:
+  - `features/video/api/video.ts` — `getVideoClipList` → `useVideoClipList` (hooks 규칙)
+  - `features/video/components/ClipList.tsx` — import + 호출 갱신
+  - `hooks/useAlert.ts` — 중간 `visible` state 제거, 단일 effect로 단순화
+  - `app/page.tsx` — `hasMounted` → `next/dynamic + ssr:false`, ref-during-render → `isFocused` state
+  - `eslint.config.mjs` — 익명 export → named const
+
+**실행 결과**
+- `eslint .` → 0 errors, 1 warning (`Player.tsx` exhaustive-deps 의도적 패턴)
+- `react-compiler` 규칙: 기존 코드 전체 통과 (최적화 정상 적용)
 
 ---
 

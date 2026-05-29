@@ -17,6 +17,7 @@
 | Phase 8 | react-player 리팩토링 | `loop` prop 제거, `onDuration` 기반 duration 취득, `onProgress` 구간 루프, react-player@2.16.1 |
 | Phase 9 | Bulletproof React 구조 | feature 기반 폴더 구조, `lib/` `features/` `stores/` `hooks/` `utils/` `components/` 분리, `libs/` `shared/` 삭제 |
 | Phase 6 리뷰 수정 | 버그/보안/정리 | `delete` + userId 소유권 검증, `defaultSession` 제거, `console.log` 제거, 응답 body 통일 |
+| Phase 10 | React Compiler + ESLint | `babel-plugin-react-compiler` 제거, `eslint-plugin-react-compiler` 추가, flat config 전환, feature 크로스 임포트 금지 |
 
 ---
 

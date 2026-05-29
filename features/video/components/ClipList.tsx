@@ -1,5 +1,5 @@
 import { Video } from "@/features/video/types/video";
-import { getVideoClipList, removeVideoClip } from "@/features/video/api/video";
+import { useVideoClipList, removeVideoClip } from "@/features/video/api/video";
 import { systemStore } from "@/stores/systemStore";
 import { videoStore } from "@/features/video/stores/videoStore";
 import { convertIndicatorFormat } from "@/utils/utils";
@@ -18,7 +18,7 @@ function ClipList() {
     mutate: mutateVideoClips,
     isLoading: videoClipsLoading,
     isValidating: videoValidating,
-  } = getVideoClipList();
+  } = useVideoClipList();
 
   const {
     currentMin,
