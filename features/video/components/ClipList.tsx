@@ -1,3 +1,5 @@
+"use client";
+
 import { Video } from "@/features/video/types/video";
 import { useVideoClipList, removeVideoClip } from "@/features/video/api/video";
 import { useVideoControl } from "@/features/video/hooks/useVideoControl";
