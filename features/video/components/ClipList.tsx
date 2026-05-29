@@ -1,7 +1,7 @@
 import { Video } from "@/features/video/types/video";
 import { useVideoClipList, removeVideoClip } from "@/features/video/api/video";
+import { useVideoControl } from "@/features/video/hooks/useVideoControl";
 import { systemStore } from "@/stores/systemStore";
-import { videoStore } from "@/features/video/stores/videoStore";
 import { convertIndicatorFormat } from "@/utils/utils";
 import {
   TrashIcon,
@@ -14,38 +14,13 @@ import ClipLoader from "react-spinners/ClipLoader";
 function ClipList() {
   const {
     data: videoClipList,
-    error,
     mutate: mutateVideoClips,
     isLoading: videoClipsLoading,
     isValidating: videoValidating,
   } = useVideoClipList();
 
-  const {
-    currentMin,
-    currentMax,
-    setCurrentMin,
-    setCurrentMax,
-    setVideoId,
-    setVideoUrl,
-    setVideoTitle,
-    reset: resetVideoState,
-  } = videoStore((state) => state);
-
+  const { loadClip } = useVideoControl();
   const { setToastVisible } = systemStore((state) => state);
-
-  const handleVideoChange = (
-    url: string,
-    startAt: number,
-    endAt: number,
-    id: number,
-    name: string,
-  ) => {
-    setVideoUrl(url);
-    setCurrentMin(startAt);
-    setCurrentMax(endAt);
-    setVideoId(id);
-    setVideoTitle(name);
-  };
 
   const handleCopyVideoLink = async (coppedLink: string) => {
     try {
@@ -80,22 +55,14 @@ function ClipList() {
             videoClipList.map((video) => (
               <li
                 key={video.id}
-                className="flex w-96 justify-between items-center border-[1px] border-none bg-white rounded-lg p-2 "
+                className="flex w-96 justify-between items-center border border-none bg-white rounded-lg p-2 "
               >
                 <div
                   className="flex items-center gap-1 cursor-pointer pl-2"
-                  onClick={() =>
-                    handleVideoChange(
-                      video.videoUrl,
-                      video.startAt,
-                      video.endAt,
-                      video.id,
-                      video.name,
-                    )
-                  }
+                  onClick={() => loadClip(video)}
                 >
                   <PlayIcon className="w-5 h-5" />
-                  <div className="w-[75px] font-bold truncate ">{`${video.name}`}</div>
+                  <div className="w-18.75 font-bold truncate ">{`${video.name}`}</div>
 
                   <div className="ml-4">{`${convertIndicatorFormat(
                     video.startAt,

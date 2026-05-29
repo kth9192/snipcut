@@ -19,3 +19,4 @@
 | Phase 8 — react-player 리팩토링 | ✅ | 2026-05-28 |
 | Phase 9 — Bulletproof React 구조 | ✅ | 2026-05-29 |
 | Phase 10 — React Compiler + ESLint | ✅ | 2026-05-29 |
+| Phase 12 — 단방향 데이터 흐름 정리 | ✅ | 2026-05-29 |

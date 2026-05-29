@@ -18,7 +18,7 @@ export async function GET() {
     return NextResponse.json({ data: videoList });
   } catch (error) {
     console.error(error);
-    throw error;
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   try {
     const tmp: { data: VideoRequest } = await req.json();
 
-    const createVideo = await client.video.create({
+    await client.video.create({
       data: {
         name: tmp.data.name,
         startAt: tmp.data.startAt,
@@ -46,6 +46,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({});
   } catch (error) {
-    throw error;
+    console.error(error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

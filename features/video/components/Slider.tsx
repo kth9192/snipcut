@@ -11,7 +11,7 @@ interface InputRangeProps {
 
 function Slider({ max, values, onChange }: InputRangeProps) {
   return (
-    <div className="flex flex-wrap justify-center items-center w-full h-[32px]">
+    <div className="flex flex-wrap justify-center items-center w-full h-8">
       <Range
         min={max ? 0 : -1}
         max={max}
@@ -21,7 +21,7 @@ function Slider({ max, values, onChange }: InputRangeProps) {
           <div
             onMouseDown={props.onMouseDown}
             onTouchStart={props.onTouchStart}
-            className="w-full flex h-[36px]"
+            className="w-full flex h-9"
             style={{
               ...props.style,
               height: "36px",
@@ -31,7 +31,7 @@ function Slider({ max, values, onChange }: InputRangeProps) {
           >
             <div
               ref={props.ref}
-              className="w-full h-[5px] rounded-[4px]"
+              className="w-full h-1.25 rounded-sm"
               style={{
                 background: getTrackBackground({
                   values,
@@ -50,7 +50,7 @@ function Slider({ max, values, onChange }: InputRangeProps) {
           return (
             <div
               {...props}
-              className="flex justify-center items-center w-[20px] h-[20px] bg-red-500 rounded-full"
+              className="flex justify-center items-center w-5 h-5 bg-red-500 rounded-full"
               style={{
                 ...props.style,
 

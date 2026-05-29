@@ -1,6 +1,6 @@
 # 코드베이스 현황
 
-> 마지막 업데이트: 2026-05-29 (Phase 10 완료 기준)
+> 마지막 업데이트: 2026-05-29 (Phase 12 완료 기준)
 
 ---
 
@@ -70,32 +70,31 @@ app/
 ├─ swrProvider.tsx
 ├─ loading.tsx
 ├─ layout.tsx
-└─ page.tsx                   # 컴포넌트 조합, 비즈니스 로직 없음
+└─ page.tsx                   # UI 상태(name, isFocused, ref)만 유지, 비즈니스 로직 없음
 
 features/
 ├─ auth/
 │  ├─ api/
-│  │  ├─ authClient.ts        # better-auth 클라이언트 (signIn.anonymous, signOut)
-│  │  └─ user.ts              # deleteTmpUserData()
-│  ├─ components/
-│  │  └─ Header.tsx           # 로그인/로그아웃 버튼
-│  └─ hooks/
-│     └─ useSession.ts        # better-auth 훅 래퍼 (CompatSession)
+│  │  └─ user.ts              # deleteTmpUserData() — 로그아웃 시 익명 계정 삭제
+│  └─ components/
+│     └─ Header.tsx           # 로그인/로그아웃 버튼
 └─ video/
    ├─ api/
    │  └─ video.ts             # uploadVideoClip(), useVideoClipList() (SWR), removeVideoClip()
    ├─ components/
-   │  ├─ Player.tsx           # ReactPlayer 래퍼 (구간 반복)
+   │  ├─ Player.tsx           # ReactPlayer 래퍼 (구간 반복) — 순수 UI, store 참조 없음
    │  ├─ Slider.tsx           # react-range 기반 시간 범위 선택
    │  └─ ClipList.tsx         # 저장 클립 목록 (재생/복사/삭제)
+   ├─ hooks/
+   │  └─ useVideoControl.ts   # setVideo(url), handleDuration(dur), loadClip(clip), saveClip(name)
    ├─ stores/
-   │  ├─ videoStore.ts        # videoUrl, videoId, title, currentMin, currentMax
-   │  └─ timeRangeStore.ts    # rangeMin, rangeMax, fullLeng
+   │  └─ videoStore.ts        # videoUrl, videoId, title, currentMin, currentMax, fullLeng
    └─ types/
       └─ video.ts             # Video, VideoRequest 타입
 
 lib/
 ├─ auth.ts                    # better-auth 서버 인스턴스 (anonymous + Prisma 어댑터)
+├─ authClient.ts              # better-auth 클라이언트 인스턴스 (auth.ts의 클라이언트 대칭)
 ├─ db.ts                      # Prisma + NeonDB 클라이언트
 └─ axios.ts                   # Axios 인스턴스 (baseURL: /api)
 
@@ -103,7 +102,8 @@ stores/
 └─ systemStore.ts             # toastVisible
 
 hooks/
-└─ useAlert.ts                # Toast 1.5초 타이머
+├─ useAlert.ts                # Toast 1.5초 타이머
+└─ useSession.ts              # 세션 상태 훅 — 서비스 전체 공유 (CompatSession)
 
 components/
 └─ Toast.tsx                  # 복사 완료 알림
@@ -161,8 +161,7 @@ model Video {
 | 스토어 | 주요 상태 |
 |--------|-----------|
 | `systemStore` | `toastVisible` |
-| `videoStore` | `videoUrl`, `videoId`, `title`, `currentMin`, `currentMax` |
-| `timeRangeStore` | `rangeMin`, `rangeMax`, `fullLeng` |
+| `videoStore` | `videoUrl`, `videoId`, `title`, `currentMin`, `currentMax`, `fullLeng` |
 
 ---
 

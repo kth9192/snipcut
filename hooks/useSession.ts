@@ -1,4 +1,4 @@
-import { authClient } from '@/features/auth/api/authClient';
+import { authClient } from '@/lib/authClient';
 import { deleteTmpUserData } from '@/features/auth/api/user';
 
 export interface CompatSession {
