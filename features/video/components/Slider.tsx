@@ -1,6 +1,6 @@
 "use client";
 
-import { convertSliderFormat } from "@/shared/utils";
+import { convertSliderFormat } from "@/utils/utils";
 import { Range, getTrackBackground } from "react-range";
 
 interface InputRangeProps {

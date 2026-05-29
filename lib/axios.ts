@@ -1,4 +1,4 @@
-import axios, { AxiosError } from 'axios';
+import axios from 'axios';
 
 export const instance = axios.create({
   baseURL: `/api`,
@@ -6,7 +6,6 @@ export const instance = axios.create({
   headers: {},
 });
 
-// instance.defaults.withCredentials = true;
 instance.defaults.headers.common.Accept = 'application/json';
 
 instance.interceptors.request.use(

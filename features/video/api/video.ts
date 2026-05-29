@@ -1,9 +1,9 @@
-import instance from '@/shared/instance';
-import { Video, VideoRequest } from '@/app/interface/video';
+import instance from '@/lib/axios';
+import { Video, VideoRequest } from '@/features/video/types/video';
 import { AxiosResponse } from 'axios';
 import useSWR from 'swr';
 
-const clipListFetcher = async (url: string) =>
+const clipListFetcher = async () =>
   await instance.get('/video').then((res) => res.data);
 
 export const uploadVideoClip = async (

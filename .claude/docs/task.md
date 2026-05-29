@@ -17,7 +17,9 @@
 | Phase 5 — 문서 현행화 | ✅ 완료 | 2026-05-27 |
 | Phase 6 — better-auth | ✅ 완료 | 2026-05-27 |
 | Phase 7 — API 코드 품질 | ✅ 완료 (Phase 6 흡수) | 2026-05-27 |
-| Phase 6 리뷰 수정 | 🔄 대기 | — |
+| Phase 6 리뷰 수정 | ✅ 완료 | 2026-05-29 |
+| Phase 8 — react-player 리팩토링 | ✅ 완료 | 2026-05-28 |
+| Phase 9 — Bulletproof React 구조 | ✅ 완료 | 2026-05-29 |
 
 ---
 
@@ -100,21 +102,90 @@
 
 ---
 
-## Phase 6 리뷰 수정 🔄
+## Phase 8 — react-player 리팩토링 ✅
+
+- [x] T8-1 `package.json` react-player `^2.12.0` → `^2.16.1`
+- [x] T8-2 `pnpm install` 실행 (react-player@2.16.1 설치 확인)
+- [x] T8-3 `player.tsx` — `rangeMax` 미사용 변수 제거
+- [x] T8-4 `player.tsx` — `videoUrl` useEffect에서 `getDuration()` 제거
+- [x] T8-5 `player.tsx` — `loop` prop 및 `end` playerVar 제거
+- [x] T8-6 `player.tsx` — `onReady` → `onDuration` 콜백으로 교체
+- [x] T8-7 `player.tsx` — `onProgress`에서 구간 루프 구현 (`currentMax > 0 && playedSeconds >= currentMax` → `seekTo(currentMin)`)
+- [x] T8-8 `player.tsx` — console.log 5개 및 주석 코드 제거
+- [x] T8-9 `pnpm build` ✓ 성공
+
+**실행 결과**
+- `next build` ✓ 클린 빌드 (TypeScript 오류 없음)
+- 구간 루프: `loop` prop + YouTube `end` playerVar 조합 제거 → `onProgress` 기반 seekTo 방식으로 교체
+- duration 취득: `onReady`의 `getDuration()` (항상 0 반환) → `onDuration` 콜백으로 정확한 값 취득
+- Better Auth 경고는 `.env.local` 미로드 빌드 환경에서 발생하는 기존 사항, Phase 8 무관
+
+---
+
+## Phase 9 — Bulletproof React 구조 리팩토링 🔄
+
+> `src/` 없이 루트에서 바로 feature 구조 적용 (tsconfig paths 변경 없음)
+
+### 단위 A ✅
+- [x] `lib/db.ts` 생성 (`libs/server/client.ts` 이동)
+- [x] `lib/auth.ts` 생성 (`libs/server/auth.ts` 이동, 내부 import `./db` 수정)
+- [x] `lib/axios.ts` 생성 (`shared/instance.ts` 이동, 주석 코드 제거)
+- [x] import 경로 수정 — `@/libs/server/auth` → `@/lib/auth` (4개 파일), `@/libs/server/client` → `@/lib/db` (3개 파일), `@/shared/instance` → `@/lib/axios` (2개 파일)
+- [x] 미사용 import 제거 (`user.ts`: useSWR, React / `video.ts`: url 파라미터)
+- [x] `libs/server/`, `shared/instance.ts` 삭제
+- [x] `pnpm build` ✓
+### 단위 B ✅
+- [x] `stores/systemStore.ts` 생성 (globalStore에서 분리)
+- [x] `features/video/stores/videoStore.ts` 생성
+- [x] `features/video/stores/timeRangeStore.ts` 생성
+- [x] `hooks/useAlert.ts` 생성 (`@/stores/systemStore` import, console.log 제거)
+- [x] `utils/utils.ts` 생성
+- [x] `components/Toast.tsx` 생성
+- [x] import 경로 수정 — player.tsx, slider.tsx, clipList.tsx, page.tsx
+- [x] `shared/store/`, `shared/utils.ts`, `app/components/toast.tsx` 삭제
+- [x] `pnpm build` ✓
+### 단위 C ✅
+- [x] `features/auth/api/authClient.ts` 생성
+- [x] `features/auth/api/user.ts` 생성
+- [x] `features/auth/hooks/useSession.ts` 생성 (import 경로 수정)
+- [x] `features/auth/components/Header.tsx` 생성 (`redirect` → `useRouter().push` 버그 수정 포함)
+- [x] `app/layout.tsx` Header import 경로 수정
+- [x] `app/page.tsx` useSession import 경로 수정
+- [x] 구 파일 삭제 (`libs/client/authClient.ts`, `libs/client/user.ts`, `app/components/header.tsx`, `app/useSession.ts`)
+- [x] `pnpm build` ✓
+### 단위 D ✅
+- [x] `features/video/types/video.ts` 생성 (`app/interface/video.ts` 이동)
+- [x] `features/video/api/video.ts` 생성 (`libs/client/video.ts` 이동, import 경로 수정)
+- [x] `features/video/components/Player.tsx` 생성
+- [x] `features/video/components/Slider.tsx` 생성
+- [x] `features/video/components/ClipList.tsx` 생성 (import 경로 수정)
+- [x] `app/page.tsx` import 경로 수정 (5개)
+- [x] `app/api/video/route.ts` import 경로 수정
+- [x] 구 파일 삭제 (`app/components/player.tsx`, `slider.tsx`, `clipList.tsx`, `libs/client/video.ts`, `app/interface/video.ts`)
+- [x] `pnpm build` ✓
+### 단위 E ✅
+- [x] `app/page.tsx` — 미사용 변수 제거 (`isLoading`, `login`, `logout`, `getVideoClipList()` 호출 전체, `rangeMin/Max`, `setRangeMin/Max`, `setFullLeng`)
+- [x] `app/page.tsx` — 주석 코드 2곳 제거, `console.log` 제거
+- [x] `libs/` 빈 폴더 삭제
+- [x] `pnpm build` ✓
+
+---
+
+## Phase 6 리뷰 수정 ✅
 
 ### 🔴 버그 / 보안
-- [ ] `app/api/video/[id]/route.ts` — `deleteMany` 조건에 `userId: session.user.id` 추가 (소유권 검증 없음)
-- [ ] `app/components/header.tsx` — `redirect` → `useRouter().push` 로 교체 (클라이언트 컴포넌트에서 `redirect` 사용 불가)
+- [x] `api/video/[id]/route.ts` — `deleteMany` → `delete` + `userId: session.user.id` 소유권 검증 추가
+- [x] `features/auth/components/Header.tsx` — `redirect` → `useRouter().push` (단위 C에서 처리)
 
-### 🟡 잠재적 문제
-- [ ] `app/useSession.ts` — `logout` 순서 검토: `deleteTmpUserData` → `signOut` 시 세션이 cascade 삭제된 후 `signOut` 에러 가능. DB 연결 후 실제 동작 확인 필요
-- [ ] `libs/server/auth.ts` — 배포 환경에 `BETTER_AUTH_SECRET` 반드시 세팅 (없으면 재시작마다 세션 무효화)
+### 🟡 잠재적 문제 (보류)
+- [ ] `features/auth/hooks/useSession.ts` — `logout` 순서: `deleteTmpUserData` → `signOut` 시 cascade 삭제 후 `signOut` 에러 가능. **DB 연결 후 실제 동작 확인 필요**
+- [ ] 배포 환경 `BETTER_AUTH_SECRET` 세팅 필수 (없으면 재시작마다 세션 무효화)
 
 ### 🔵 소소한 정리
-- [ ] `app/useSession.ts` — 사용처 없는 `defaultSession` export 제거
-- [ ] `app/api/video/route.ts` — `console.log(createVideo)` 제거
-- [ ] `app/api/video/[id]/route.ts` — `deleteMany` → `delete` 로 변경 (id는 unique PK)
-- [ ] `app/api/auth/clean/route.ts` — 응답 body `{ status: 200 }` → `{ success: true }` 로 변경
+- [x] `features/auth/hooks/useSession.ts` — `defaultSession` export 제거
+- [x] `api/video/route.ts` — `console.log(createVideo)` 제거
+- [x] `api/auth/clean/route.ts` — 응답 body `{ status: 200 }` → `{ success: true }`
+- [x] `pnpm build` ✓
 
 ---
 

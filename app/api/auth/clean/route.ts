@@ -1,5 +1,5 @@
-import { auth } from '@/libs/server/auth';
-import client from '@/libs/server/client';
+import { auth } from '@/lib/auth';
+import client from '@/lib/db';
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
@@ -15,7 +15,7 @@ export async function DELETE() {
       where: { id: session.user.id },
     });
 
-    return NextResponse.json({ status: 200 });
+    return NextResponse.json({ success: true });
   } catch (error) {
     console.error(error);
     throw error;

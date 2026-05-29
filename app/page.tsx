@@ -1,47 +1,34 @@
 "use client";
 
-import ClipList from "@/app/components/clipList";
-import Slider from "@/app/components/slider";
-import Player from "@/app/components/player";
-import Toast from "@/app/components/toast";
-import { createVideoResponse } from "@/app/interface/video";
-import { getVideoClipList, uploadVideoClip } from "@/libs/client/video";
-import { TimeRangeStore, videoStore } from "@/shared/store/globalStore";
-import useAlert from "@/shared/store/hook/useAlert";
+import ClipList from "@/features/video/components/ClipList";
+import Slider from "@/features/video/components/Slider";
+import Player from "@/features/video/components/Player";
+import Toast from "@/components/Toast";
+import { createVideoResponse } from "@/features/video/types/video";
+import { uploadVideoClip } from "@/features/video/api/video";
+import { TimeRangeStore } from "@/features/video/stores/timeRangeStore";
+import { videoStore } from "@/features/video/stores/videoStore";
+import useAlert from "@/hooks/useAlert";
 import { CheckBadgeIcon, ScissorsIcon } from "@heroicons/react/24/outline";
 import classnames from "classnames";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useSWRConfig } from "swr";
-import useSession from "@/app/useSession";
+import useSession from "@/features/auth/hooks/useSession";
 
 export default function Home() {
   const { mutate } = useSWRConfig();
   const { visible } = useAlert();
-  const { session, isLoading, login, logout } = useSession();
-
-  const {
-    data: videoClipList,
-    error,
-    mutate: mutateVideoClips,
-    isLoading: videoClipsLoading,
-  } = getVideoClipList();
+  const { session } = useSession();
 
   const searchInput = useRef<HTMLInputElement>(null);
-
-  // const playerRef = useRef<ReactPlayer>(null);
 
   const [hasMounted, setHasMounted] = useState(false);
 
   const [name, setName] = useState("");
 
   const {
-    rangeMin,
-    rangeMax,
-    setRangeMin,
-    setRangeMax,
     fullLeng,
-    setFullLeng,
     reset: resetTimeRange,
   } = TimeRangeStore((state) => state);
 
@@ -76,10 +63,6 @@ export default function Home() {
   useEffect(() => {
     setHasMounted(true);
   }, []);
-
-  // useEffect(() => {
-  //   playerRef.current?.seekTo(currentMin);
-  // }, [currentMin]);
 
   return (
     <main className="flex flex-col items-center min-h-screen p-2 lg:p-24 ">
@@ -155,8 +138,6 @@ export default function Home() {
               max={fullLeng}
               values={[currentMin, currentMax]}
               onChange={(value) => {
-                console.log(value);
-
                 setCurrentMin(value[0]);
                 setCurrentMax(value[1]);
               }}

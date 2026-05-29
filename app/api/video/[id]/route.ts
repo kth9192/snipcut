@@ -1,5 +1,5 @@
-import { auth } from '@/libs/server/auth';
-import client from '@/libs/server/client';
+import { auth } from '@/lib/auth';
+import client from '@/lib/db';
 import { headers } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -15,10 +15,10 @@ export async function DELETE(
   }
 
   try {
-    await client.video.deleteMany({
-      where: { id: Number(id) },
+    await client.video.delete({
+      where: { id: Number(id), userId: session.user.id },
     });
-    return NextResponse.json({ status: 200 });
+    return NextResponse.json({ success: true });
   } catch (error) {
     throw error;
   }

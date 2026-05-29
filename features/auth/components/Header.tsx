@@ -2,17 +2,18 @@
 
 import React, { useTransition } from 'react';
 import Image from 'next/image';
-import { redirect } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { usePathname } from 'next/navigation';
-import useSession from '@/app/useSession';
+import useSession from '@/features/auth/hooks/useSession';
 
 function Header() {
   const [isPending, startTransition] = useTransition();
   const { session, isLoading, login, logout } = useSession();
   const pathname = usePathname();
+  const router = useRouter();
 
   const moveToHome = () => {
-    redirect('/');
+    router.push('/');
   };
 
   const handleLogin = () => {

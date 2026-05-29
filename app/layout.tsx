@@ -2,7 +2,7 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import classnames from "classnames";
-import Header from "@/app/components/header";
+import Header from "@/features/auth/components/Header";
 import { SWRProvider } from "@/app/swrProvider";
 
 const inter = Inter({ subsets: ["latin"] });

@@ -1,7 +1,7 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { anonymous } from 'better-auth/plugins';
-import client from './client';
+import client from './db';
 
 export const auth = betterAuth({
   database: prismaAdapter(client, {

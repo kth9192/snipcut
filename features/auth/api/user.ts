@@ -1,6 +1,4 @@
-import useSWR from 'swr';
-import React from 'react';
-import instance from '@/shared/instance';
+import instance from '@/lib/axios';
 
 export const deleteTmpUserData = async () => {
   const res = await instance.delete('/auth/clean').catch((err) => {

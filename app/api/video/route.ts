@@ -1,6 +1,6 @@
-import { VideoRequest } from '@/app/interface/video';
-import { auth } from '@/libs/server/auth';
-import client from '@/libs/server/client';
+import { VideoRequest } from '@/features/video/types/video';
+import { auth } from '@/lib/auth';
+import client from '@/lib/db';
 import { headers } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -44,7 +44,6 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    console.log(createVideo);
     return NextResponse.json({});
   } catch (error) {
     throw error;

@@ -1,5 +1,5 @@
-import { authClient } from '@/libs/client/authClient';
-import { deleteTmpUserData } from '@/libs/client/user';
+import { authClient } from '@/features/auth/api/authClient';
+import { deleteTmpUserData } from '@/features/auth/api/user';
 
 export interface CompatSession {
   isLoggedIn: boolean;
@@ -7,13 +7,6 @@ export interface CompatSession {
   email: string;
   username: string;
 }
-
-export const defaultSession: CompatSession = {
-  isLoggedIn: false,
-  userId: '',
-  email: '',
-  username: '',
-};
 
 export default function useSession() {
   const { data, isPending: isLoading } = authClient.useSession();

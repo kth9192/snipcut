@@ -1,7 +1,8 @@
-import { Video } from "@/app/interface/video";
-import { getVideoClipList, removeVideoClip } from "@/libs/client/video";
-import { globalStore, videoStore } from "@/shared/store/globalStore";
-import { convertIndicatorFormat } from "@/shared/utils";
+import { Video } from "@/features/video/types/video";
+import { getVideoClipList, removeVideoClip } from "@/features/video/api/video";
+import { systemStore } from "@/stores/systemStore";
+import { videoStore } from "@/features/video/stores/videoStore";
+import { convertIndicatorFormat } from "@/utils/utils";
 import {
   TrashIcon,
   PlayIcon,
@@ -30,7 +31,7 @@ function ClipList() {
     reset: resetVideoState,
   } = videoStore((state) => state);
 
-  const { toastVisible, setToastVisible } = globalStore((state) => state);
+  const { setToastVisible } = systemStore((state) => state);
 
   const handleVideoChange = (
     url: string,
