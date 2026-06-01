@@ -89,28 +89,50 @@ features/
    │  └─ useVideoControl.ts   # setVideo(url), handleDuration(dur), loadClip(clip), saveClip(name)
    ├─ stores/
    │  └─ videoStore.ts        # videoUrl, videoId, title, currentMin, currentMax, fullLeng
-   └─ types/
-      └─ video.ts             # Video, VideoRequest 타입
+   ├─ types/
+   │  └─ video.ts             # Video, VideoRequest 타입
+   └─ utils/
+      └─ time.ts              # convertSliderFormat, convertIndicatorFormat, minuteTickFormatter
 
 lib/
 ├─ auth.ts                    # better-auth 서버 인스턴스 (anonymous + Prisma 어댑터)
 ├─ authClient.ts              # better-auth 클라이언트 인스턴스 (auth.ts의 클라이언트 대칭)
 ├─ db.ts                      # Prisma + NeonDB 클라이언트
-└─ axios.ts                   # Axios 인스턴스 (baseURL: /api)
+├─ axios.ts                   # Axios 인스턴스 (baseURL: /api)
+└─ utils.ts                   # cn() — shadcn 전용, components.json 고정 경로
 
 stores/
 └─ systemStore.ts             # toastVisible
 
 hooks/
 ├─ useAlert.ts                # Toast 1.5초 타이머
-└─ useSession.ts              # 세션 상태 훅 — 서비스 전체 공유 (CompatSession)
+└─ useSession.ts              # 세션 상태 훅 — 서비스 전체 공유
 
 components/
+├─ ui/                        # shadcn 자동 생성 컴포넌트
 └─ Toast.tsx                  # 복사 완료 알림
-
-utils/
-└─ utils.ts                   # formatTime
 ```
+
+---
+
+## 폴더 배치 기준
+
+| 폴더 | 들어오는 것 | 들어오지 않는 것 |
+|------|------------|-----------------|
+| `app/` | 라우트 정의(`page.tsx`, `layout.tsx`), API route handlers, Next.js 전용 파일 | 비즈니스 로직, 스토어 직접 참조 |
+| `features/{feature}/api/` | 서버 fetch 함수, SWR 훅 | API route handler 자체 |
+| `features/{feature}/components/` | 해당 피처에서만 쓰는 UI 컴포넌트 | 다른 피처를 import하는 컴포넌트 |
+| `features/{feature}/hooks/` | 해당 피처 전용 비즈니스 로직 훅 | 앱 전역에서 쓰이는 훅 |
+| `features/{feature}/stores/` | 해당 피처 전용 Zustand 스토어 | 앱 전역 상태 |
+| `features/{feature}/types/` | 해당 피처 전용 인터페이스·타입 | 여러 피처가 공유하는 타입 |
+| `features/{feature}/utils/` | 해당 피처 안에서만 쓰는 순수 함수 | 다른 피처·앱 전반에서 쓰이는 함수 |
+| `components/` | 피처에 속하지 않는 앱 전체 공유 UI | 피처 전용 컴포넌트 |
+| `components/ui/` | shadcn CLI가 생성하는 기본 컴포넌트 | 직접 작성한 비즈니스 컴포넌트 |
+| `hooks/` | 여러 피처에서 공유되는 훅 | 특정 피처에서만 쓰는 훅 |
+| `lib/` | 외부 라이브러리 설정·인스턴스(auth, db, axios), `cn()` | 비즈니스 로직, 앱 전용 유틸 |
+| `stores/` | 앱 전역 Zustand 스토어 | 피처 전용 스토어 |
+| `types/` | 여러 피처가 공유하는 타입·인터페이스 | 피처 전용 타입 |
+| `prisma/` | DB 스키마, 마이그레이션 | — |
 
 ---
 

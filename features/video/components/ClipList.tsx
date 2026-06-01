@@ -4,7 +4,7 @@ import { Video } from "@/features/video/types/video";
 import { useVideoClipList, removeVideoClip } from "@/features/video/api/video";
 import { useVideoControl } from "@/features/video/hooks/useVideoControl";
 import { systemStore } from "@/stores/systemStore";
-import { convertIndicatorFormat } from "@/utils/utils";
+import { convertIndicatorFormat } from "@/features/video/utils/time";
 import {
   TrashIcon,
   PlayIcon,

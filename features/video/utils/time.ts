@@ -61,7 +61,7 @@ const zeroFormatter = (time: number) => {
 
 export const generateRandomNumber = (length: number) => {
   let result = '';
-  const characters = '0123456789'; // 사용할 문자셋
+  const characters = '0123456789';
 
   for (var i = 0; i < length; i++) {
     var randomIndex = Math.floor(Math.random() * characters.length);
