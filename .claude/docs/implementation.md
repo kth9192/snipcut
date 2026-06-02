@@ -33,14 +33,39 @@
 
 ```prisma
 model Video {
-  // ...기존 필드
+  // ...기존 필드 (videoUrl은 표시·정확한 타임스탬프용으로 유지)
   isPublic Boolean @default(false)   // 공유 공개 여부
+  videoId  String?                   // canonical 11자 YouTube ID (집계 키) — A-0b에서 백필
   @@index([isPublic])                // /explore 피드 조회용
+  @@index([videoId])                 // Direction M 집계(GROUP BY) 및 중복 제거용
 }
 ```
 
 - `prisma migrate dev` (또는 `db push`) 1회
 - **cascade는 그대로 둔다.** 공개 클립 durable은 "삭제 안 함"이 아니라 "공개 클립 보유 유저를 TTL 대상에서 제외"로 달성(A-3) → 스키마 변경 불필요.
+- `videoId`는 nullable로 추가 후 백필(A-0b) → 백필 완료 뒤 NOT NULL 승격은 선택(M 본구현 시).
+
+---
+
+### A-0b. `videoId` 정규화 — Direction M 선행 전제 (`utils/youtube.ts`)
+
+> 전략 근거: `planner.md` Direction M — "데이터 인프라 + 정직한 시드". 같은 영상 집계를 위해 URL을 canonical ID로 통일. M의 UI와 무관하게 **지금** 데이터 위생상 넣는다.
+
+**문제**: 현재 `videoUrl`을 통째로 저장 → 아래가 전부 다른 문자열로 쌓여 "같은 영상"으로 안 묶인다.
+```
+youtu.be/X
+youtube.com/watch?v=X&t=10s
+youtube.com/watch?v=X&list=...&si=...
+youtube.com/embed/X · youtube.com/shorts/X · music.youtube.com/watch?v=X
+```
+
+**작업**:
+- `extractVideoId(url: string): string | null` 유틸 — 위 형태(watch·youtu.be·embed·shorts·music, `t`/`list`/`si` 파라미터 포함)를 11자 ID로 정규화. 매칭 실패 시 `null`.
+- 클립 생성 경로(`POST /api/video`)에서 저장 시 `videoId` 채움.
+- **백필**: 기존 행에 대해 `videoUrl` → `extractVideoId` 일괄 갱신 스크립트 1회 실행.
+- 단위 테스트: 위 URL 변형들이 같은 ID로 수렴하는지 검증.
+
+**주의**: `videoUrl`은 제거하지 않는다(임베드 표시·정확한 시작 타임스탬프 보존). `videoId`는 *집계 키*로만 추가.
 
 ---
 
@@ -111,7 +136,9 @@ model Video {
 ### 구현 순서
 
 ```
-A-0 (스키마: isPublic)
+A-0 (스키마: isPublic + videoId)
+  ↓
+A-0b (videoId 정규화 유틸 + 백필)   ← Direction M 선행 전제, 데이터 위생
   ↓
 A-1 (로그아웃 삭제 제거) + A-2 (탈퇴 버튼) + A-3 (TTL cron)   ← 기조 재설계 묶음
   ↓
@@ -130,7 +157,8 @@ A-8 (/privacy)
 
 ### 체크리스트
 
-- [ ] A-0: `Video.isPublic` + index 마이그레이션
+- [ ] A-0: `Video.isPublic` + `videoId` + index 마이그레이션
+- [ ] A-0b: `extractVideoId` 유틸 + `POST /api/video` 적용 + 기존 행 백필 + 테스트
 - [ ] A-1: `useSession.ts` 로그아웃에서 삭제 호출 제거
 - [ ] A-2: Header 탈퇴 버튼 + 확인 다이얼로그 (`/api/auth/clean` 재사용)
 - [ ] A-3: `/api/cron/cleanup` + `vercel.json` + `CRON_SECRET`
