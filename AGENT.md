@@ -40,7 +40,7 @@
 ## 사용기술
 
 - Next.js 16 / React 19 / TypeScript 6
-- Tailwind CSS 4 / iron-session
+- Tailwind CSS 4 / better-auth
 - Zustand / SWR / axios
 - Prisma / NeonDB (PostgreSQL serverless)
 - react-player / react-range

@@ -35,7 +35,7 @@ function Slider({ max, values, onChange }: InputRangeProps) {
               style={{
                 background: getTrackBackground({
                   values,
-                  colors: ["#ccc", "#eb9898", "#ccc"],
+                  colors: ["#dadad3", "#e60023", "#dadad3"], // hairline, primary, hairline — JS API, CSS vars not supported
                   min: 0,
                   max: max,
                 }),
@@ -46,19 +46,19 @@ function Slider({ max, values, onChange }: InputRangeProps) {
             </div>
           </div>
         )}
-        renderThumb={({ props, isDragged }) => {
+        renderThumb={({ props: { key, ...thumbProps } }) => {
           return (
             <div
-              {...props}
-              className="flex justify-center items-center size-5 bg-red-500 rounded-full"
+              key={key}
+              {...thumbProps}
+              className="flex justify-center items-center size-5 bg-primary rounded-full"
               style={{
-                ...props.style,
-
+                ...thumbProps.style,
                 boxShadow: "0px 2px 6px #AAA",
               }}
             >
               <span className="absolute mt-10 text-xs font-medium whitespace-nowrap">
-                {convertSliderFormat(values[props.key])}
+                {convertSliderFormat(values[key as number])}
               </span>
             </div>
           );

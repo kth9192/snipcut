@@ -1,14 +1,17 @@
 import nextConfig from "eslint-config-next/core-web-vitals";
 import reactCompilerPlugin from "eslint-plugin-react-compiler";
+import reactHooks from "eslint-plugin-react-hooks";
 
 const config = [
   ...nextConfig,
   {
     plugins: {
       "react-compiler": reactCompilerPlugin,
+      "react-hooks": reactHooks,
     },
     rules: {
       "react-compiler/react-compiler": "error",
+      ...reactHooks.configs.recommended.rules,
     },
   },
   {

@@ -1,5 +1,5 @@
-import { authClient } from '@/lib/authClient';
-import { deleteTmpUserData } from '@/features/auth/api/user';
+import { authClient } from "@/lib/authClient";
+import { deleteTmpUserData } from "@/features/auth/api/user";
 
 export interface CompatSession {
   isLoggedIn: boolean;
@@ -13,9 +13,9 @@ export default function useSession() {
 
   const session: CompatSession = {
     isLoggedIn: !!data?.user,
-    userId: data?.user?.id ?? '',
-    email: data?.user?.email ?? '',
-    username: data?.user?.name ?? '',
+    userId: data?.user?.id ?? "",
+    email: data?.user?.email ?? "",
+    username: data?.user?.name ?? "",
   };
 
   const login = () => authClient.signIn.anonymous();

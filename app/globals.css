@@ -9,15 +9,6 @@ html{
     min-width:100vw;
 }
 
-.input-range__track--active{
-    background:#ff0000 !important;
-}
-
-.input-range__slider,.input-range__slider-container{
-    background: #ff0000 !important;
-    border:none  !important;
-}
-
 @theme inline {
     --font-heading:var(--font-sans);
     --font-sans:var(--font-sans);
@@ -62,30 +53,30 @@ html{
 }
 
 :root {
-    --background:oklch(1 0 0);
-    --foreground:oklch(0.145 0 0);
-    --card:oklch(1 0 0);
-    --card-foreground:oklch(0.145 0 0);
+    --background:oklch(0.988 0.003 96);
+    --foreground:oklch(0 0 0);
+    --card:oklch(0.973 0.004 96);
+    --card-foreground:oklch(0 0 0);
     --popover:oklch(1 0 0);
     --popover-foreground:oklch(0.145 0 0);
-    --primary:oklch(0.205 0 0);
-    --primary-foreground:oklch(0.985 0 0);
-    --secondary:oklch(0.97 0 0);
-    --secondary-foreground:oklch(0.205 0 0);
-    --muted:oklch(0.97 0 0);
-    --muted-foreground:oklch(0.556 0 0);
+    --primary:oklch(0.577 0.241 26);
+    --primary-foreground:oklch(1 0 0);
+    --secondary:oklch(0.908 0.004 96);
+    --secondary-foreground:oklch(0 0 0);
+    --muted:oklch(0.973 0.004 96);
+    --muted-foreground:oklch(0.437 0.010 96);
     --accent:oklch(0.97 0 0);
     --accent-foreground:oklch(0.205 0 0);
     --destructive:oklch(0.577 0.245 27.325);
-    --border:oklch(0.922 0 0);
-    --input:oklch(0.922 0 0);
-    --ring:oklch(0.708 0 0);
+    --border:oklch(0.869 0.007 96);
+    --input:oklch(0.869 0.007 96);
+    --ring:oklch(0.543 0.202 269);
     --chart-1:oklch(0.87 0 0);
     --chart-2:oklch(0.556 0 0);
     --chart-3:oklch(0.439 0 0);
     --chart-4:oklch(0.371 0 0);
     --chart-5:oklch(0.269 0 0);
-    --radius:0.625rem;
+    --radius:1rem;
     --sidebar:oklch(0.985 0 0);
     --sidebar-foreground:oklch(0.145 0 0);
     --sidebar-primary:oklch(0.205 0 0);
