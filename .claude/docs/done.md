@@ -1,6 +1,6 @@
 # 완료 이력
 
-> 현대화 작업 완료 기록 — 현재 진행 작업은 `plan.md` / `task.md` 참조
+> 현대화 작업 완료 기록 — 현재 진행 작업은 `implementation.md` / `task.md` 참조
 
 ---
 
@@ -20,6 +20,7 @@
 | Phase 9 | Bulletproof React 구조 | 2026-05-29 | feature 기반 폴더 구조, `lib/` `features/` `stores/` `hooks/` `utils/` `components/` 분리 |
 | Phase 10 | React Compiler + ESLint | 2026-05-29 | `babel-plugin-react-compiler` 제거, `eslint-plugin-react-compiler` 추가, flat config 전환, feature 크로스 임포트 금지 |
 | Phase 12 | 단방향 데이터 흐름 정리 | 2026-05-29 | `timeRangeStore` 삭제 → `videoStore` 통합, Player store import 제거 → `onDurationChange` prop, ClipList `handleVideoChange` → `useVideoControl.loadClip` |
+| Phase D | 디자인 시스템 구현 | 2026-06-02 | globals.css CSS 변수 Pinterest 팔레트로 교체, `--radius` 1rem, dead code 삭제. Header/page.tsx/clipList.tsx plain button → `<Button>` variant 전환. Slider 썸 `bg-primary`, track colors `#e60023`/`#dadad3` |
 
 ---
 

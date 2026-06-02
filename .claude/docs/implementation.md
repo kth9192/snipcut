@@ -10,7 +10,135 @@
 |------|------|
 | `react-spinners` React 19 peerDep 경고 | 런타임 이상 없음, 공식 업데이트 대기 |
 | `prisma db push` 미실행 | DATABASE_URL 설정 후 실행 필요 |
-| `logout` 순서 (`deleteTmpUserData` → `signOut`) | cascade 삭제 후 signOut 에러 가능 — DB 연결 후 확인 필요 |
+| `logout` 순서 (`deleteTmpUserData` → `signOut`) | cascade 삭제 후 signOut 에러 가능 — **Phase A-1에서 로그아웃 삭제 제거로 해소 예정** |
+
+---
+
+## Phase A — 공유 클립 페이지 + 기조 재설계
+
+> 전략 근거: `planner.md` Direction A + 운영 기조 결정(2026-06-02)
+> **핵심**: A는 라우트 추가가 아니라 "익명 휘발 정책 재설계"가 본체다. 공유 URL이 살아있으려면 로그아웃 삭제를 TTL 정리로 바꾸고 공개 클립을 보존해야 한다.
+
+### 선결정 항목 (구현 전 확정 필요)
+
+| 항목 | 기본값 제안 | 비고 |
+|------|------------|------|
+| TTL 기간 N | **30일 비활성** | 너무 짧으면 공유 직후 사라짐, 길면 용량 누적 |
+| /explore 정렬 | **최신순(createAt desc)** | 인기순은 `playCount` 필요(Phase I 연계) — 후속 |
+| 비활성 판정 기준 | **최신 세션 `updatedAt` < now − N일** | `User`에 컬럼 추가 없이 better-auth `Session` 활용 |
+
+---
+
+### A-0. DB 스키마 변경 (`prisma/schema.prisma`)
+
+```prisma
+model Video {
+  // ...기존 필드
+  isPublic Boolean @default(false)   // 공유 공개 여부
+  @@index([isPublic])                // /explore 피드 조회용
+}
+```
+
+- `prisma migrate dev` (또는 `db push`) 1회
+- **cascade는 그대로 둔다.** 공개 클립 durable은 "삭제 안 함"이 아니라 "공개 클립 보유 유저를 TTL 대상에서 제외"로 달성(A-3) → 스키마 변경 불필요.
+
+---
+
+### A-1. 휘발 정책 전환 (`hooks/useSession.ts`)
+
+- 로그아웃 플로우에서 `deleteTmpUserData()` 호출 **제거** → `signOut()`만 수행.
+- 데이터는 세션이 끊겨도 보존(TTL이 정리). **잔존 리스크(logout 순서 에러) 동시 해소.**
+
+---
+
+### A-2. 명시적 회원탈퇴 (`features/auth/components/Header.tsx`)
+
+- "내 데이터 삭제하고 탈퇴" 버튼 + 확인 다이얼로그.
+- 기존 `/api/auth/clean`(`deleteTmpUserData`) **그대로 재사용** → 호출 후 `signOut`.
+- 즉 기존 "로그아웃=삭제"를 "탈퇴=삭제 / 로그아웃=세션 종료"로 분리.
+
+---
+
+### A-3. TTL 정리 cron (`app/api/cron/cleanup/route.ts` + `vercel.json`)
+
+```
+삭제 대상 = isAnonymous=true
+          AND 보유 Video 중 isPublic=true 없음   ← 공개 클립 durable 보장
+          AND 최신 Session.updatedAt < now − 30일  ← 비활성
+```
+
+- Vercel Cron으로 1일 1회 호출, `CRON_SECRET` 헤더로 보호.
+- 공개 클립을 가진 익명 계정은 정리에서 제외되어 공유 URL이 유지됨.
+
+---
+
+### A-4. 클립 GET API (`app/api/video/[id]/route.ts`)
+
+- 현재 `DELETE`만 존재 → **`GET` 추가**: `isPublic=true`이거나 요청자가 소유자인 클립만 반환. 아니면 404.
+- `/explore`용 목록: `app/api/video/public/route.ts` `GET` 신규 — `isPublic=true` 최신순 + 페이지네이션, 인증 불필요.
+
+---
+
+### A-5. 공개/비공개 토글 + 공유 링크 (`features/video/components/clipList.tsx`)
+
+- 클립별 공개/비공개 토글 → `PATCH /api/video/[id]` (`isPublic` 갱신).
+- **링크 복사 수정**: 현재 복사 링크는 메인 앱이 열림 → 실제 `/clip/[id]` URL을 복사하도록 변경.
+
+---
+
+### A-6. `/clip/[id]` 공유 페이지 (`app/clip/[id]/page.tsx`)
+
+- 서버 컴포넌트에서 prisma로 클립 직접 조회(공개 아니면 404).
+- `generateMetadata`로 OG 태그(제목·썸네일) 자동 처리 → SNS 미리보기.
+- 해당 구간 자동 재생 — 기존 `features/video/components/Player.tsx`(순수 UI) 재사용.
+
+---
+
+### A-7. `/explore` 갤러리 (`app/explore/page.tsx`)
+
+- 공개 클립 피드. Pinterest 스타일 그리드(최근 디자인과 결 일치), 스켈레톤 로딩, 썸네일 표시.
+- `A-4`의 `/api/video/public` 소비, 최신순 + 페이지네이션.
+
+---
+
+### A-8. 개인정보처리방침 (`app/privacy/page.tsx`)
+
+- 정적 페이지. 내용: 익명 운영(이메일·실명 미수집), 수집 항목(세션 IP/UA, 저장 클립), 공개 클립 보존, 보관기간(30일 비활성 정리), 파기(탈퇴 버튼), 제3자 제공 없음, 문의 `kth9193@gmail.com`.
+- 푸터에 링크 노출.
+
+---
+
+### 구현 순서
+
+```
+A-0 (스키마: isPublic)
+  ↓
+A-1 (로그아웃 삭제 제거) + A-2 (탈퇴 버튼) + A-3 (TTL cron)   ← 기조 재설계 묶음
+  ↓
+A-4 (GET API) + A-5 (토글/링크)
+  ↓
+A-6 (/clip/[id]) → A-7 (/explore)
+  ↓
+A-8 (/privacy)
+```
+
+### 변경 금지 / 주의
+
+- `Player.tsx`는 순수 UI 유지 — `/clip/[id]`에서도 store 의존 주입 없이 props로만 사용.
+- cascade(`onDelete: Cascade`)는 유지 — durable은 TTL 쿼리 필터로 달성.
+- 스타일은 디자인 시스템 계층 준수(하드코딩 hex 금지) — 기존 규칙 동일.
+
+### 체크리스트
+
+- [ ] A-0: `Video.isPublic` + index 마이그레이션
+- [ ] A-1: `useSession.ts` 로그아웃에서 삭제 호출 제거
+- [ ] A-2: Header 탈퇴 버튼 + 확인 다이얼로그 (`/api/auth/clean` 재사용)
+- [ ] A-3: `/api/cron/cleanup` + `vercel.json` + `CRON_SECRET`
+- [ ] A-4: `GET /api/video/[id]` + `GET /api/video/public`
+- [ ] A-5: 공개 토글 `PATCH` + 링크 복사를 `/clip/[id]`로 수정
+- [ ] A-6: `/clip/[id]` + `generateMetadata` OG
+- [ ] A-7: `/explore` 갤러리(스켈레톤·페이지네이션)
+- [ ] A-8: `/privacy` 정적 페이지 + 푸터 링크
 
 ---
 
