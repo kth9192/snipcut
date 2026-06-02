@@ -31,8 +31,9 @@
 
 ## 참조문서(/docs)
 
+- product.md - 제품 기획 문서 (방향·범위·의사결정)
 - research.md - 코드베이스 지식 컨텍스트
-- plan.md - 상세 구현 계획 문서
+- plan.md - 상세 구현 계획 (Phase·선결정·체크리스트)
 - task.md - 수행 업무 추적 문서
 - done.md - 완료 업무 아카이빙(완료로 인한 task.md에서 추적 중단된 업무)
 - rules.md - 작업 규칙 및 회고 (plan.md 작성 전 반드시 참조)

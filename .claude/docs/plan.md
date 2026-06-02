@@ -8,25 +8,25 @@
 
 ## 리스크 잔존 항목
 
-| 항목 | 상태 |
-|------|------|
-| `react-spinners` React 19 peerDep 경고 | 런타임 이상 없음, 공식 업데이트 대기 |
-| `prisma db push` 미실행 | DATABASE_URL 설정 후 실행 필요 |
+| 항목                                            | 상태                                                                                 |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `react-spinners` React 19 peerDep 경고          | 런타임 이상 없음, 공식 업데이트 대기                                                 |
+| `prisma db push` 미실행                         | DATABASE_URL 설정 후 실행 필요                                                       |
 | `logout` 순서 (`deleteTmpUserData` → `signOut`) | cascade 삭제 후 signOut 에러 가능 — **Phase A-1에서 로그아웃 삭제 제거로 해소 예정** |
 
 ---
 
 ## Phase A — 공유 클립 페이지 + 기조 재설계
 
-> 전략 근거: `planner.md` Direction A + 운영 기조 결정(2026-06-02)
+> 전략 근거: `product.md` Direction A + 운영 기조 결정(2026-06-02)
 > **핵심**: A는 라우트 추가가 아니라 "익명 휘발 정책 재설계"가 본체다. 공유 URL이 살아있으려면 로그아웃 삭제를 TTL 정리로 바꾸고 공개 클립을 보존해야 한다.
 
 ### 선결정 항목 (구현 전 확정 필요)
 
-| 항목 | 기본값 제안 | 비고 |
-|------|------------|------|
-| TTL 기간 N | **30일 비활성** | 너무 짧으면 공유 직후 사라짐, 길면 용량 누적 |
-| /explore 정렬 | **최신순(createAt desc)** | 인기순은 `playCount` 필요(Phase I 연계) — 후속 |
+| 항목             | 기본값 제안                           | 비고                                               |
+| ---------------- | ------------------------------------- | -------------------------------------------------- |
+| TTL 기간 N       | **30일 비활성**                       | 너무 짧으면 공유 직후 사라짐, 길면 용량 누적       |
+| /explore 정렬    | **최신순(createAt desc)**             | 인기순은 `playCount` 필요(Phase I 연계) — 후속     |
 | 비활성 판정 기준 | **최신 세션 `updatedAt` < now − N일** | `User`에 컬럼 추가 없이 better-auth `Session` 활용 |
 
 ---
@@ -51,9 +51,10 @@ model Video {
 
 ### A-0b. `videoId` 정규화 — Direction M 선행 전제 (`utils/youtube.ts`)
 
-> 전략 근거: `planner.md` Direction M — "데이터 인프라 + 정직한 시드". 같은 영상 집계를 위해 URL을 canonical ID로 통일. M의 UI와 무관하게 **지금** 데이터 위생상 넣는다.
+> 전략 근거: `product.md` Direction M — "데이터 인프라 + 정직한 시드". 같은 영상 집계를 위해 URL을 canonical ID로 통일. M의 UI와 무관하게 **지금** 데이터 위생상 넣는다.
 
 **문제**: 현재 `videoUrl`을 통째로 저장 → 아래가 전부 다른 문자열로 쌓여 "같은 영상"으로 안 묶인다.
+
 ```
 youtu.be/X
 youtube.com/watch?v=X&t=10s
@@ -62,6 +63,7 @@ youtube.com/embed/X · youtube.com/shorts/X · music.youtube.com/watch?v=X
 ```
 
 **작업**:
+
 - `extractVideoId(url: string): string | null` 유틸 — 위 형태(watch·youtu.be·embed·shorts·music, `t`/`list`/`si` 파라미터 포함)를 11자 ID로 정규화. 매칭 실패 시 `null`.
 - 클립 생성 경로(`POST /api/video`)에서 저장 시 `videoId` 채움.
 - **백필**: 기존 행에 대해 `videoUrl` → `extractVideoId` 일괄 갱신 스크립트 1회 실행.
