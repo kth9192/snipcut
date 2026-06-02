@@ -1,6 +1,6 @@
 # 코드베이스 현황
 
-> 마지막 업데이트: 2026-05-29 (Phase 12 완료 기준)
+> 마지막 업데이트: 2026-06-02 (디자인 개선 완료 기준)
 
 ---
 
@@ -67,6 +67,7 @@ app/
 │  └─ video/
 │     ├─ route.ts             # GET(목록) POST(저장)
 │     └─ [id]/route.ts        # DELETE(삭제)
+├─ globals.css                # CSS 변수 (:root), @theme inline 브리지, @layer base
 ├─ swrProvider.tsx
 ├─ loading.tsx
 ├─ layout.tsx
@@ -184,6 +185,21 @@ model Video {
 |--------|-----------|
 | `systemStore` | `toastVisible` |
 | `videoStore` | `videoUrl`, `videoId`, `title`, `currentMin`, `currentMax`, `fullLeng` |
+
+---
+
+## 스타일 시스템
+
+shadcn 3계층 구조를 준수한다.
+
+```
+globals.css :root { --primary: ... }          ← 1단계: CSS 변수 (유일한 색 정의 위치)
+@theme inline { --color-primary: var(--primary) }  ← Tailwind 브리지
+Tailwind class: bg-primary / text-primary     ← 2단계: 시맨틱 클래스
+shadcn variant: <Button variant="default">    ← 3단계: 컴포넌트 변형
+```
+
+색 변경은 반드시 1단계(`:root` CSS 변수)에서만. 하드코딩 hex·비시스템 Tailwind 클래스 금지.
 
 ---
 

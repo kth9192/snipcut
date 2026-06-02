@@ -1,7 +1,7 @@
 ---
 name: planner
 description: 새 기능이나 작업에 대한 기획 및 설계를 담당하는 에이전트. 구현 전 요구사항 분석, 아키텍처 설계, 작업 분해를 수행함.
-model: claude-opus-4-5
+model: opus
 tools:
   - Read
   - Glob
