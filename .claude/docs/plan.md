@@ -6,6 +6,20 @@
 
 ---
 
+## 현재 범위 (2026-06-10) — "최소 데모 먼저"
+
+> 결정: 스파인 전체가 아니라 **A + J만 먼저 출하**해 "공유되는 클립 앱"을 빠르게 띄운다. 차별점인 M(집계)·N(검색·AI)은 데모 배포 후 다시 결정 → 그때 분해한다(지금 미분해).
+
+| 범위               | 내용                          | 비고                       |
+| ------------------ | ----------------------------- | -------------------------- |
+| **Phase A**        | 공유 클립 페이지 + 기조 재설계 | 분해 완료, 바로 실행       |
+| **Phase J**        | 키보드 단축키                 | 분해 완료, A 직후          |
+| M·N·I·H·F·C(풀)    | **보류**                      | A·J 출하 후 재결정         |
+
+**주의**: Phase A의 **A-0b(`videoId` 정규화)는 본래 M 선행 작업**이다. 비용이 작고(유틸 1개+백필) 나중 재백필을 피하므로 **유지 권장**하지만, 진짜 최소만 원하면 A-0b만 떼어 M과 함께 미룰 수 있다.
+
+---
+
 ## 리스크 잔존 항목
 
 | 항목                                            | 상태                                                                                 |
@@ -171,3 +185,49 @@ A-8 (/privacy)
 - [ ] A-6: `/clip/[id]` + `generateMetadata` OG
 - [ ] A-7: `/explore` 갤러리(스켈레톤·페이지네이션)
 - [ ] A-8: `/privacy` 정적 페이지 + 푸터 링크
+
+---
+
+## Phase J — 키보드 퍼스트 인터랙션
+
+> 전략 근거: `product.md` Direction J. **DB 변경 없음.** `react-hotkeys-hook` + 도움말 모달 1개. 난이도 ★.
+
+### 단축키 매핑
+
+| 키        | 동작                       | 연결 지점                              |
+| --------- | -------------------------- | -------------------------------------- |
+| `Space`   | 재생 / 정지                | `Player.tsx` 재생 상태 토글            |
+| `[` / `]` | 현재 시점을 구간 시작 / 끝 | `videoStore.currentMin` / `currentMax` |
+| `S`       | 현재 구간 클립 저장        | `useVideoControl.saveClip(name)`       |
+| `1`–`9`   | n번째 저장 클립 로드       | `useVideoControl.loadClip(clip)`       |
+| `?`       | 단축키 도움말 모달         | J-2                                    |
+
+### J-0. 의존성
+
+- `pnpm add react-hotkeys-hook`.
+
+### J-1. 단축키 훅 배선 (`features/video/hooks/useKeyboardShortcuts.ts` 신규)
+
+- `useHotkeys`로 위 매핑을 기존 `useVideoControl`/`videoStore`에 연결.
+- 입력 필드(제목 input 등) 포커스 시 단축키 비활성 — `enableOnFormTags` off 유지.
+- **재생/정지 주의**: 현재 `Player.tsx`는 순수 UI(store 미참조). `Space` 토글을 위해 `playing` 상태를 page/store 한 곳에만 최소 추가하고 Player에 prop으로 주입.
+
+### J-2. 도움말 모달 (`features/video/components/ShortcutHelp.tsx` 신규)
+
+- `?` 입력 시 단축키 목록 모달. shadcn `Dialog` 재사용, 디자인 시스템 계층 준수.
+
+### J-3. (선택) 사용자 커스텀 바인딩 — 보류
+
+- 기본값 고정으로 먼저 출하. localStorage 커스터마이즈는 데모엔 불필요 → 과도 구현 지양, 후속.
+
+### 구현 순서
+
+```
+J-0 (설치) → J-1 (훅·배선, playing 상태 최소 추가) → J-2 (도움말 모달)
+```
+
+### 체크리스트
+
+- [ ] J-0: `react-hotkeys-hook` 설치
+- [ ] J-1: `useKeyboardShortcuts` + `playing` 상태 최소 추가 + 폼 포커스 가드
+- [ ] J-2: `ShortcutHelp` 모달 (`?`)
