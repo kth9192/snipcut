@@ -10,7 +10,7 @@
 
 > 결정: 스파인 전체가 아니라 **A + J만 먼저 출하**해 "공유되는 클립 앱"을 빠르게 띄운다. 차별점인 M(집계)·N(검색·AI)은 데모 배포 후 다시 결정 → 그때 분해한다(지금 미분해).
 >
-> **갱신(2026-06-17)**: A/J 착수 전 **Phase U(의존성 업그레이드)를 선행**한다. 근거: 포트폴리오=최신 스택 어필 + 지금 스키마 작업이 Prisma 버전과 무관해 재작업 없음. 상세는 아래 Phase U.
+> **갱신(2026-06-17)**: **Phase U(의존성 업그레이드) 완료** — zustand 5·react-player 3·Prisma 7·react-spinners 0.17 (eslint 10만 보류). 상세 `done.md`. → 이제 **A-0부터 기능 재개**.
 
 | 범위               | 내용                          | 비고                       |
 | ------------------ | ----------------------------- | -------------------------- |
@@ -26,73 +26,14 @@
 
 | 항목                                            | 상태                                                                                 |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `react-spinners` React 19 peerDep 경고          | 런타임 이상 없음, 공식 업데이트 대기                                                 |
-| `prisma db push` 미실행                         | DATABASE_URL 설정 후 실행 필요                                                       |
+| eslint 9→10 보류                                | `eslint-plugin-react`가 eslint 10 비호환(`context.getFilename` 제거) — 상류 지원 시 U-4 재개 |
 | `logout` 순서 (`deleteTmpUserData` → `signOut`) | cascade 삭제 후 signOut 에러 가능 — **Phase A-1에서 로그아웃 삭제 제거로 해소 예정** |
 
 ---
 
-## Phase U — 의존성 업그레이드 (A/J 선행)
+## Phase U — 의존성 업그레이드 ✅ 완료 (2026-06-17)
 
-> 결정(2026-06-17): 기능 전에 메이저 업그레이드 먼저. 규칙: `rules.md` R1(상위→하위 계층 순서)·R2(불확실 호환성은 진입 전 확인).
-> 현황: 프레임워크(next/react/ts)는 이미 최신 메이저 → 패치만. 메이저 점프는 전부 라이브러리.
-
-### U-0. 안전한 마이너/패치 일괄 + 베이스라인
-
-- next 16.2.9, react/react-dom 19.2.7, @types/*, tailwind 4.3.1, postcss, axios 1.18, radix-ui 1.6, shadcn 4.11, lucide 1.18, better-auth 1.6.19, eslint-config-next 16.2.9.
-- 검증: `pnpm build` + `pnpm lint` + dev 부팅. **이후 단계의 회귀 기준선.**
-
-### U-1. zustand 4→5 (저위험)
-
-- 대상: `videoStore.ts`, `systemStore.ts` (둘 다 단순 set, 셀렉터 동등성 미사용 → 안전).
-- v5 TS 권장 형태 `create<T>()(...)` 커리드로 전환(필요 시). named import는 이미 충족.
-- 검증: 구간 조정/저장/로드.
-
-### U-2. react-player 2→3 (UI 고위험 — `player.tsx` 재작성)
-
-- v3 변경점: `url`→`src`, `config.youtube.playerVars` 구조 변경, `onProgress`/`onDuration` 페이로드·`ref`/`seekTo` API 변경.
-- 대상: `player.tsx` 전면 수정 — 구간 루프·duration 취득(`done.md` Phase 8 로직) 재이식.
-- **진입 전 확인(R2)**: v3 정확한 API(`src`/`seekTo`/`onProgress` 시그니처).
-- 검증: 실제 재생·구간 반복·시작 타임스탬프 (`/run` 또는 `/verify`).
-
-### U-3. Prisma 5→7 스택 (백엔드 고위험 — 설정 재구성)
-
-- 묶음: `prisma`·`@prisma/client`·`@prisma/adapter-neon` 7, `@neondatabase/serverless` 1 (상호 결합 → 한 번에).
-- 작업: `prisma.config.ts` 신규(datasource `url` 이전), `driverAdapters` preview 제거(GA), `lib/db.ts` 어댑터 생성 API 갱신, generator output 변경 대응.
-- **진입 전 확인(R2)**: ① `@prisma/adapter-neon@7` 생성자 시그니처 ② better-auth 1.6.x ↔ Prisma 7 client 호환 ③ generated client import 경로.
-- 검증: `prisma validate` + `db push` + 익명 로그인 + 클립 CRUD. **(에디터 빨간 줄도 여기서 해소.)**
-
-### U-4. eslint 9→10 (도구, 후순위)
-
-- `eslint-plugin-react-hooks`/`react-compiler`의 eslint 10 peer 지원 확인 후.
-- 검증: `pnpm lint`.
-
-### U-5. react-spinners 0.13→0.17 (리스크 항목 해소)
-
-- 리스크 표의 "React 19 peerDep 경고" 항목 정리.
-- 검증: 스피너 표시.
-
-### 구현 순서
-
-```
-U-0 → U-1 → U-2 → U-3 → (U-4, U-5)
-각 단계 독립 커밋·검증 후 다음 (R2: 회귀 시 원인 국소화)
-```
-
-### 변경 금지 / 주의
-
-- 한 커밋에 몰지 말 것 — 단계별 분리.
-- `player.tsx` 순수 UI 원칙 유지(props만).
-- U 완료 후 A-0부터 기능 재개.
-
-### 체크리스트
-
-- [ ] U-0: 마이너/패치 일괄 + build/lint/dev 베이스라인
-- [ ] U-1: zustand 5 (스토어 2개)
-- [ ] U-2: react-player 3 (`player.tsx` 재작성) + 재생 검증
-- [ ] U-3: Prisma 7 스택 + `prisma.config.ts` + auth/CRUD 검증
-- [ ] U-4: eslint 10 (플러그인 호환 확인)
-- [ ] U-5: react-spinners 0.17
+> U-0(패치)·U-1(zustand 5)·U-2(react-player 3)·U-3(Prisma 7)·U-5(react-spinners 0.17) 완료. **U-4(eslint 10) 보류** — `eslint-plugin-react`가 eslint 10 미지원. 세부·교훈은 `done.md` 참조.
 
 ---
 

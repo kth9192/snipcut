@@ -21,6 +21,7 @@
 | Phase 10 | React Compiler + ESLint | 2026-05-29 | `babel-plugin-react-compiler` 제거, `eslint-plugin-react-compiler` 추가, flat config 전환, feature 크로스 임포트 금지 |
 | Phase 12 | 단방향 데이터 흐름 정리 | 2026-05-29 | `timeRangeStore` 삭제 → `videoStore` 통합, Player store import 제거 → `onDurationChange` prop, ClipList `handleVideoChange` → `useVideoControl.loadClip` |
 | Phase D | 디자인 시스템 구현 | 2026-06-02 | globals.css CSS 변수 Pinterest 팔레트로 교체, `--radius` 1rem, dead code 삭제. Header/page.tsx/clipList.tsx plain button → `<Button>` variant 전환. Slider 썸 `bg-primary`, track colors `#e60023`/`#dadad3` |
+| Phase U | 의존성 업그레이드 | 2026-06-17 | next/react 패치, zustand 5, react-player 3, Prisma 7, react-spinners 0.17. eslint 10 보류. 커밋 `c3a586f`~`9ddc097` (세부 아래) |
 
 ---
 
@@ -49,3 +50,18 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 ```
 
 **스토어**: `videoStore` 단일 진실 공급원, `systemStore` (toast)
+
+---
+
+## Phase U — 의존성 업그레이드 (세부, 2026-06-17)
+
+| 단계 | 결과 |
+|------|------|
+| U-0 | 마이너/패치 일괄 (next 16.2.9, react 19.2.7, better-auth 1.6.19 등 within-major) |
+| U-1 | zustand 4→5: `create<T>()(...)` 커리드 형태 전환 |
+| U-2 | react-player 2→3: `player.tsx` 재작성 (`url`→`src`, ref=`HTMLVideoElement`). `youtube-video-element`의 `timeupdate`가 비신뢰적 → **`currentTime` 폴링(250ms)**으로 시작점 seek + 구간 반복. `next.config` `allowedDevOrigins: ['*.trycloudflare.com']` 추가 (localhost YouTube 봇월 → 터널 검증) |
+| U-3 | Prisma 5→7: `prisma.config.ts`(`defineConfig` + Node `loadEnvFile`), `PrismaNeon({ connectionString })`, `prisma-client-js`가 v7에서도 `@prisma/client` 경로 유지. DB 옛 구조(better-auth 테이블 없음) → 동의 후 **`db push --force-reset`**, A-0 컬럼(`isPublic`/`videoId`/인덱스) 함께 반영 |
+| U-4 | eslint 9→10: **보류** — `eslint-plugin-react@7.37.5`가 eslint 10 비호환(`context.getFilename` 제거). 상류 지원 시 재개 |
+| U-5 | react-spinners 0.13→0.17: React 19 peerDep 경고 해소 |
+
+> 관련 메모: [[youtube-embed-localhost-botwall]] (localhost 봇월 → 터널 테스트)
