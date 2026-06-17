@@ -16,13 +16,15 @@
 - **핵심 교훈**: youtube-video-element의 `timeupdate`(YT `onVideoProgress` 의존)가 비신뢰적 → 이벤트 대신 **`currentTime` 직접 폴링(250ms)**으로 시작점 seek + 구간 반복 구현.
 - 터널 테스트 위해 `next.config.ts`에 `allowedDevOrigins: ['*.trycloudflare.com']` 추가. → 메모 [[youtube-embed-localhost-botwall]]
 
-### U-3. Prisma 5→7 스택
-- [ ] (진입 전) adapter-neon@7 생성자 · better-auth↔Prisma7 호환 · client import 경로 확인
-- [ ] `pnpm add prisma@7 @prisma/client@7 @prisma/adapter-neon@7 @neondatabase/serverless@1`
-- [ ] `prisma.config.ts` 신규 (datasource url 이전), schema `url`/`driverAdapters` 정리
-- [ ] `lib/db.ts` 어댑터 생성 API 갱신
-- [ ] 검증: `prisma validate` + `db push` + 익명 로그인 + 클립 CRUD
-- ⚠️ 잠복 드리프트: schema에 A-0 컬럼(isPublic/videoId) 있으나 client 미재생성. generate 시 db push 필요.
+### ✅ U-3. Prisma 5→7 스택 — 검증 완료, 커밋 진행
+
+- prisma 7.8.0 스택 설치. `@prisma/adapter-neon` 7: `new PrismaNeon({ connectionString })`.
+- `schema.prisma`: datasource `url`·`driverAdapters` preview 제거.
+- `prisma.config.ts` 신규: `defineConfig({ datasource:{ url: env() } })` + Node 22 `process.loadEnvFile()` (v7는 .env 자동 로드 안 함).
+- `prisma-client-js`가 v7에서도 `@prisma/client` 경로로 생성 → **import 경로 변경 불필요**.
+- **DB 사전 드리프트 발견**: NeonDB가 리뉴얼 이전 옛 구조(better-auth 테이블 없음, User 정수 id+userId)였음 → 사용자 동의 후 **`db push --force-reset`** (Prisma 7 AI 안전장치: PRISMA_USER_CONSENT 환경변수 필요).
+- A-0 컬럼(isPublic/videoId/인덱스)도 이 push로 DB 반영됨. **A-0 나머지(extractVideoId·백필·API·UI)는 추후.**
+- 검증: 익명 로그인 + 클립 생성/조회 API 전부 200, 새 컬럼 SELECT 정상, P1010 없음.
 
 ### U-4. eslint 9→10
 - [ ] 플러그인(react-hooks/compiler) eslint 10 peer 확인 → `pnpm add -D eslint@10` → `pnpm lint`
