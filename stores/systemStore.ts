@@ -5,7 +5,7 @@ interface SystemState {
   setToastVisible: (isShow: boolean) => void;
 }
 
-export const systemStore = create<SystemState>((set) => ({
+export const systemStore = create<SystemState>()((set) => ({
   toastVisible: false,
   setToastVisible: (isShow: boolean) => set({ toastVisible: isShow }),
 }));
