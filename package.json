@@ -31,7 +31,7 @@
     "react-dom": "19.2.7",
     "react-player": "^3.4.0",
     "react-range": "^1.8.14",
-    "react-spinners": "^0.13.8",
+    "react-spinners": "^0.17.0",
     "shadcn": "^4.11.0",
     "swr": "^2.2.4",
     "tailwind-merge": "^3.6.0",
