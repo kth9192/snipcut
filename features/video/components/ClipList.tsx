@@ -9,7 +9,6 @@ import {
   PlayIcon,
   ClipboardDocumentIcon,
 } from "@heroicons/react/24/outline";
-import ClipLoader from "react-spinners/ClipLoader";
 import { Button } from "@/components/ui/button";
 
 function ClipList() {
@@ -46,7 +45,7 @@ function ClipList() {
     <>
       {videoClipsLoading || videoValidating ? (
         <div className="font-bold">
-          <ClipLoader color="currentColor" className="text-primary" />
+          <div className="size-9 animate-spin rounded-full border-4 border-secondary border-t-primary" />
         </div>
       ) : videoClipList && videoClipList.length > 0 ? (
         <ol className="flex flex-col gap-4">

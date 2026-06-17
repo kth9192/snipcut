@@ -1,17 +1,16 @@
 import nextConfig from "eslint-config-next/core-web-vitals";
-import reactCompilerPlugin from "eslint-plugin-react-compiler";
 import reactHooks from "eslint-plugin-react-hooks";
 
 const config = [
   ...nextConfig,
   {
     plugins: {
-      "react-compiler": reactCompilerPlugin,
       "react-hooks": reactHooks,
     },
+    // react-hooks v7 recommended-latest가 React Compiler 진단 룰을 모두 포함
+    // (별도 eslint-plugin-react-compiler 불필요)
     rules: {
-      "react-compiler/react-compiler": "error",
-      ...reactHooks.configs.recommended.rules,
+      ...reactHooks.configs["recommended-latest"].rules,
     },
   },
   {
