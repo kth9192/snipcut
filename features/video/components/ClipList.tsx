@@ -1,7 +1,12 @@
 "use client";
 
-import { useVideoClipList, removeVideoClip } from "@/features/video/api/video";
+import {
+  useVideoClipList,
+  removeVideoClip,
+  VIDEO_CLIP_LIST_KEY,
+} from "@/features/video/api/video";
 import { useVideoControl } from "@/features/video/hooks/useVideoControl";
+import { useQueryClient } from "@tanstack/react-query";
 import { systemStore } from "@/stores/systemStore";
 import { convertIndicatorFormat } from "@/features/video/utils/time";
 import {
@@ -14,11 +19,11 @@ import { Button } from "@/components/ui/button";
 function ClipList() {
   const {
     data: videoClipList,
-    mutate: mutateVideoClips,
     isLoading: videoClipsLoading,
-    isValidating: videoValidating,
+    isFetching: videoValidating,
   } = useVideoClipList();
 
+  const queryClient = useQueryClient();
   const { loadClip } = useVideoControl();
   const { setToastVisible } = systemStore((state) => state);
 
@@ -37,7 +42,7 @@ function ClipList() {
       : [];
 
     await removeVideoClip(id).then(() => {
-      mutateVideoClips({ data: tmp });
+      queryClient.setQueryData(VIDEO_CLIP_LIST_KEY, { data: tmp });
     });
   };
 
@@ -76,7 +81,7 @@ function ClipList() {
                     onClick={(event) => {
                       event.stopPropagation();
                       handleCopyVideoLink(
-                        `${video.videoUrl}?t=${video.startAt}`,
+                        `${window.location.origin}/clip/${video.id}`,
                       );
                     }}
                   >

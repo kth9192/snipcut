@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Geist } from "next/font/google";
 import classnames from "classnames";
 import Header from "@/features/auth/components/Header";
-import { SWRProvider } from "@/app/swrProvider";
+import { QueryProvider } from "@/app/queryProvider";
 import { cn } from "@/lib/utils";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
@@ -31,10 +31,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={cn("font-sans", geist.variable)}>
       <body className={classnames(inter.className, "bg-[#F3F5F8]")}>
-        <SWRProvider>
+        <QueryProvider>
           <Header />
           {children}
-        </SWRProvider>
+        </QueryProvider>
       </body>
     </html>
   );

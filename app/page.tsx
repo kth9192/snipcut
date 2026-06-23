@@ -137,7 +137,10 @@ export default function Home() {
                     }
                   }}
                 />
-                <Button className="mb-4 gap-1" onClick={() => saveClip(nameRef.current)}>
+                <Button
+                  className="mb-4 gap-1"
+                  onClick={() => saveClip(nameRef.current)}
+                >
                   저장 <ScissorsIcon className="w-4" />
                 </Button>
               </div>

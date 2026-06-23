@@ -1,6 +1,7 @@
 import { VideoRequest } from '@/features/video/types/video';
 import { auth } from '@/lib/auth';
 import client from '@/lib/db';
+import { extractVideoId } from '@/lib/youtube';
 import { headers } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -38,6 +39,7 @@ export async function POST(req: NextRequest) {
         startAt: tmp.data.startAt,
         endAt: tmp.data.endAt,
         videoUrl: tmp.data.videoUrl,
+        videoId: extractVideoId(tmp.data.videoUrl),
         user: {
           connect: { id: session.user.id },
         },

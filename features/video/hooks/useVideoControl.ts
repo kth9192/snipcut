@@ -1,10 +1,10 @@
-import { uploadVideoClip } from "@/features/video/api/video";
+import { uploadVideoClip, VIDEO_CLIP_LIST_KEY } from "@/features/video/api/video";
 import { videoStore } from "@/features/video/stores/videoStore";
 import { Video, createVideoResponse } from "@/features/video/types/video";
-import { useSWRConfig } from "swr";
+import { useQueryClient } from "@tanstack/react-query";
 
 export function useVideoControl() {
-  const { mutate } = useSWRConfig();
+  const queryClient = useQueryClient();
 
   const {
     currentMin,
@@ -55,7 +55,7 @@ export function useVideoControl() {
     await uploadVideoClip(
       createVideoResponse({ name, startAt: currentMin, endAt: currentMax, videoUrl }),
     );
-    mutate("getvideoClipList");
+    queryClient.invalidateQueries({ queryKey: VIDEO_CLIP_LIST_KEY });
   };
 
   return { setVideo, handleDuration, loadClip, saveClip };
