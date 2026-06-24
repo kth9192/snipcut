@@ -6,190 +6,97 @@
 
 ---
 
-## 현재 범위 (2026-06-10) — "최소 데모 먼저"
+## 현재 범위 — "최소 데모 먼저"
 
-> 결정: 스파인 전체가 아니라 **A + J만 먼저 출하**해 "공유되는 클립 앱"을 빠르게 띄운다. 차별점인 M(집계)·N(검색·AI)은 데모 배포 후 다시 결정 → 그때 분해한다(지금 미분해).
+> 결정(2026-06-10): 스파인 전체가 아니라 **A + J만 먼저 출하**해 "공유되는 클립 앱"을 빠르게 띄운다. 차별점 M(집계)·N(검색·AI)은 데모 배포 후 재결정.
 >
-> **갱신(2026-06-17)**: **Phase U(의존성 업그레이드) 완료** — zustand 5·react-player 3·Prisma 7·react-spinners 0.17 (eslint 10만 보류). 상세 `done.md`. → 이제 **A-0부터 기능 재개**.
+> **갱신(2026-06-17)**: Phase U(의존성 업그레이드) 완료 → `done.md`.
+> **갱신(2026-06-23)**: **Phase A 백엔드/코어 완료**(A-0~A-4 + A-5 링크복사) → `done.md`. **남은 건 프론트 4건**: A-5 공개 토글 UI · A-6 `/clip/[id]` · A-7 `/explore` · A-8 `/privacy`.
 
-| 범위            | 내용                           | 비고                 |
-| --------------- | ------------------------------ | -------------------- |
-| **Phase A**     | 공유 클립 페이지 + 기조 재설계 | 분해 완료, 바로 실행 |
-| **Phase J**     | 키보드 단축키                  | 분해 완료, A 직후    |
-| M·N·I·H·F·C(풀) | **보류**                       | A·J 출하 후 재결정   |
-
-**주의**: Phase A의 **A-0b(`videoId` 정규화)는 본래 M 선행 작업**이다. 비용이 작고(유틸 1개+백필) 나중 재백필을 피하므로 **유지 권장**하지만, 진짜 최소만 원하면 A-0b만 떼어 M과 함께 미룰 수 있다.
+| 범위            | 내용                           | 비고                         |
+| --------------- | ------------------------------ | ---------------------------- |
+| **Phase A**     | 공유 클립 페이지 + 기조 재설계 | 백엔드 완료, **프론트 잔여** |
+| **Phase J**     | 키보드 단축키                  | 분해 완료, A 직후            |
+| M·N·I·H·F·C(풀) | **보류**                       | A·J 출하 후 재결정           |
 
 ---
 
 ## 리스크 잔존 항목
 
-| 항목                                            | 상태                                                                                         |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| eslint 9→10 보류                                | `eslint-plugin-react`가 eslint 10 비호환(`context.getFilename` 제거) — 상류 지원 시 U-4 재개 |
-| `logout` 순서 (`deleteTmpUserData` → `signOut`) | cascade 삭제 후 signOut 에러 가능 — **Phase A-1에서 로그아웃 삭제 제거로 해소 예정**         |
+| 항목             | 상태                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| eslint 9→10 보류 | `eslint-plugin-react`가 eslint 10 비호환(`context.getFilename` 제거) — 상류 지원 시 U-4 재개 |
+
+> logout 순서 리스크는 A-1(로그아웃=세션종료 전환)으로 해소됨.
 
 ---
 
-## Phase U — 의존성 업그레이드 ✅ 완료 (2026-06-17)
+## Phase A — 남은 프론트 작업
 
-> U-0(패치)·U-1(zustand 5)·U-2(react-player 3)·U-3(Prisma 7)·U-5(react-spinners 0.17) 완료. **U-4(eslint 10) 보류** — `eslint-plugin-react`가 eslint 10 미지원. 세부·교훈은 `done.md` 참조.
+> 백엔드(A-0~A-4 · A-5 링크복사) 완료 → `done.md`. 아래만 잔여.
+> **선결정 확정값**: TTL 30일 비활성 · `/explore` 최신순(`id desc`) · 비활성 판정 = 최신 `Session.updatedAt`.
 
----
+### 선결정 (구현)
 
-## Phase A — 공유 클립 페이지 + 기조 재설계
+| 항목            | 채택안                       | 이유                          |
+| --------------- | ---------------------------- | ----------------------------- |
+| 토글 UI         | 아이콘 `Button`              | Switch 프리미티브/의존성 불필요(KISS) |
+| 비공개 링크복사 | disabled                     | 비공개는 `/clip/[id]` 404     |
+| /explore 페이징 | "더 보기" 버튼               | 무한스크롤 과함(YAGNI)        |
+| 썸네일          | next/image + `i.ytimg.com`   | OG·그리드 공용                |
 
-> 전략 근거: `product.md` Direction A + 운영 기조 결정(2026-06-02)
-> **핵심**: A는 라우트 추가가 아니라 "익명 휘발 정책 재설계"가 본체다. 공유 URL이 살아있으려면 로그아웃 삭제를 TTL 정리로 바꾸고 공개 클립을 보존해야 한다.
+### A-0c. 공통 선행 ✅ 완료 → `done.md`
 
-### 선결정 항목 (구현 전 확정 필요)
+> 타입 확장 · `extractVideoId` nocookie 수정 · `thumbnailUrl` 헬퍼 · next/image `i.ytimg.com` 완료.
+> **범위 제약(유지)**: 플레이리스트/비유튜브 = 범위 외 → `videoId` nullable, 폴백은 **호출 컴포넌트 책임**(A-6 OG 비움 / A-7 카드 플레이스박스). 상세 `done.md` · memory.
 
-| 항목             | 기본값 제안                           | 비고                                               |
-| ---------------- | ------------------------------------- | -------------------------------------------------- |
-| TTL 기간 N       | **30일 비활성**                       | 너무 짧으면 공유 직후 사라짐, 길면 용량 누적       |
-| /explore 정렬    | **최신순(createAt desc)**             | 인기순은 `playCount` 필요(Phase I 연계) — 후속     |
-| 비활성 판정 기준 | **최신 세션 `updatedAt` < now − N일** | `User`에 컬럼 추가 없이 better-auth `Session` 활용 |
+### A-5. 공개/비공개 토글 UI ✅ 완료 → `done.md`
 
----
-
-### A-0. DB 스키마 변경 (`prisma/schema.prisma`)
-
-```prisma
-model Video {
-  // ...기존 필드 (videoUrl은 표시·정확한 타임스탬프용으로 유지)
-  isPublic Boolean @default(false)   // 공유 공개 여부
-  videoId  String?                   // canonical 11자 YouTube ID (집계 키) — A-0b에서 백필
-  @@index([isPublic])                // /explore 피드 조회용
-  @@index([videoId])                 // Direction M 집계(GROUP BY) 및 중복 제거용
-}
-```
-
-- `prisma migrate dev` (또는 `db push`) 1회
-- **cascade는 그대로 둔다.** 공개 클립 durable은 "삭제 안 함"이 아니라 "공개 클립 보유 유저를 TTL 대상에서 제외"로 달성(A-3) → 스키마 변경 불필요.
-- `videoId`는 nullable로 추가 후 백필(A-0b) → 백필 완료 뒤 NOT NULL 승격은 선택(M 본구현 시).
-
----
-
-### A-0b. `videoId` 정규화 — Direction M 선행 전제 (`utils/youtube.ts`)
-
-> 전략 근거: `product.md` Direction M — "데이터 인프라 + 정직한 시드". 같은 영상 집계를 위해 URL을 canonical ID로 통일. M의 UI와 무관하게 **지금** 데이터 위생상 넣는다.
-
-**문제**: 현재 `videoUrl`을 통째로 저장 → 아래가 전부 다른 문자열로 쌓여 "같은 영상"으로 안 묶인다.
-
-```
-youtu.be/X
-youtube.com/watch?v=X&t=10s
-youtube.com/watch?v=X&list=...&si=...
-youtube.com/embed/X · youtube.com/shorts/X · music.youtube.com/watch?v=X
-```
-
-**작업**:
-
-- `extractVideoId(url: string): string | null` 유틸 — 위 형태(watch·youtu.be·embed·shorts·music, `t`/`list`/`si` 파라미터 포함)를 11자 ID로 정규화. 매칭 실패 시 `null`.
-- 클립 생성 경로(`POST /api/video`)에서 저장 시 `videoId` 채움.
-- **백필**: 기존 행에 대해 `videoUrl` → `extractVideoId` 일괄 갱신 스크립트 1회 실행.
-- 단위 테스트: 위 URL 변형들이 같은 ID로 수렴하는지 검증.
-
-**주의**: `videoUrl`은 제거하지 않는다(임베드 표시·정확한 시작 타임스탬프 보존). `videoId`는 *집계 키*로만 추가.
-
----
-
-### A-1. 휘발 정책 전환 (`hooks/useSession.ts`)
-
-- 로그아웃 플로우에서 `deleteTmpUserData()` 호출 **제거** → `signOut()`만 수행.
-- 데이터는 세션이 끊겨도 보존(TTL이 정리). **잔존 리스크(logout 순서 에러) 동시 해소.**
-
----
-
-### A-2. 명시적 회원탈퇴 (`features/auth/components/Header.tsx`)
-
-- "내 데이터 삭제하고 탈퇴" 버튼 + 확인 다이얼로그.
-- 기존 `/api/auth/clean`(`deleteTmpUserData`) **그대로 재사용** → 호출 후 `signOut`.
-- 즉 기존 "로그아웃=삭제"를 "탈퇴=삭제 / 로그아웃=세션 종료"로 분리.
-
----
-
-### A-3. TTL 정리 cron (`app/api/cron/cleanup/route.ts` + `vercel.json`)
-
-```
-삭제 대상 = isAnonymous=true
-          AND 보유 Video 중 isPublic=true 없음   ← 공개 클립 durable 보장
-          AND 최신 Session.updatedAt < now − 30일  ← 비활성
-```
-
-- Vercel Cron으로 1일 1회 호출, `CRON_SECRET` 헤더로 보호.
-- 공개 클립을 가진 익명 계정은 정리에서 제외되어 공유 URL이 유지됨.
-
----
-
-### A-4. 클립 GET API (`app/api/video/[id]/route.ts`)
-
-- 현재 `DELETE`만 존재 → **`GET` 추가**: `isPublic=true`인 클립만 반환. 아니면 404.
-- `/explore`용 목록: `app/api/video/public/route.ts` `GET` 신규 — `isPublic=true` 최신순 + 페이지네이션, 인증 불필요.
-
----
-
-### A-5. 공개/비공개 토글 + 공유 링크 (`features/video/components/clipList.tsx`)
-
-- 클립별 공개/비공개 토글 → `PATCH /api/video/[id]` (`isPublic` 갱신).
-- **링크 복사 수정**: 현재 복사 링크는 메인 앱이 열림 → 실제 `/clip/[id]` URL을 복사하도록 변경.
-
----
+- clipList → `Clip` 컴포넌트 분리. 삭제·공개토글을 `useMutation`+`invalidateQueries`(인라인)로.
+- 공개 토글 = `Switch`(`checked={isPublic}` 제어). **아이콘 Button(Globe/Lock) 대신 Switch 채택.**
+- **링크 복사 = publish-on-share**: 비공개면 복사 버튼이 `toggleClipPublic(id,true)` 먼저 호출(`mutate` per-call `onSuccess`) → 공개 전환 후 복사. (기존 "비공개 시 disabled" 안을 대체.)
+- 목록 스피너는 `isLoading`만(refetch 깜빡임 제거). 잔여(소): 토글 자체엔 토스트 없음(복사만).
 
 ### A-6. `/clip/[id]` 공유 페이지 (`app/clip/[id]/page.tsx`)
 
-- 서버 컴포넌트에서 prisma로 클립 직접 조회(공개 아니면 404).
-- `generateMetadata`로 OG 태그(제목·썸네일) 자동 처리 → SNS 미리보기.
-- 해당 구간 자동 재생 — 기존 `features/video/components/Player.tsx`(순수 UI) 재사용.
-
----
+- 서버 컴포넌트: `client.video.findFirst({ where: { id, isPublic: true } })` → 없으면 `notFound()`. 중복 조회는 `react`의 `cache()`로 dedup(메타+페이지).
+- `generateMetadata`로 OG(제목=`name`·이미지=`thumbnailUrl`) → SNS 미리보기. `layout.tsx`에 `metadataBase` 추가.
+- 재생: Player가 `ssr:false`+클라 훅이라 **클라 래퍼**(`clipViewer.tsx`) 신설 — `startAt`/`endAt`→`currentMin`/`currentMax`, `onDurationChange` no-op. **Player 무수정**(props만).
+- **레이아웃 deferral**: 공유 받은 로그아웃 방문자는 현재 루트 `Header` 그대로 노출 — 정상 작동(미관만, 버그 아님). 인증 앱과 분리한 `(public)` 라우트 그룹(가벼운 퍼블릭 헤더)은 **A-7(/explore) 들어올 때** 함께 도입. 지금은 YAGNI.
 
 ### A-7. `/explore` 갤러리 (`app/explore/page.tsx`)
 
-- 공개 클립 피드. Pinterest 스타일 그리드(최근 디자인과 결 일치), 스켈레톤 로딩, 썸네일 표시.
-- `A-4`의 `/api/video/public` 소비, 최신순 + 페이지네이션.
+- `useInfiniteQuery`로 `GET /api/video/public`(커서·최신순) 소비. 카드 → `/clip/[id]` 링크.
+- 반응형 그리드 + 썸네일, 바닐라 `animate-pulse` 스켈레톤, **"더 보기" 버튼**.
 
----
+### A-8. 개인정보처리방침 (`app/privacy/page.tsx`) + 푸터 (`layout.tsx`)
 
-### A-8. 개인정보처리방침 (`app/privacy/page.tsx`)
+- 정적 페이지: 익명 운영(이메일·실명 미수집), 수집 항목(세션 IP/UA·저장 클립), 공개 클립 보존, 보관기간(30일 비활성 정리), 파기(탈퇴 버튼), 제3자 제공 없음, 문의 `kth9193@gmail.com`.
+- **푸터 신설**(현재 없음): `layout.tsx`에 미니 푸터 → `/privacy`·`/explore` 링크.
 
-- 정적 페이지. 내용: 익명 운영(이메일·실명 미수집), 수집 항목(세션 IP/UA, 저장 클립), 공개 클립 보존, 보관기간(30일 비활성 정리), 파기(탈퇴 버튼), 제3자 제공 없음, 문의 `kth9193@gmail.com`.
-- 푸터에 링크 노출.
-
----
-
-### 구현 순서
+### 구현 순서 (잔여)
 
 ```
-A-0 (스키마: isPublic + videoId)
-  ↓
-A-0b (videoId 정규화 유틸 + 백필)   ← Direction M 선행 전제, 데이터 위생
-  ↓
-A-1 (로그아웃 삭제 제거) + A-2 (탈퇴 버튼) + A-3 (TTL cron)   ← 기조 재설계 묶음
-  ↓
-A-4 (GET API) + A-5 (토글/링크)
-  ↓
-A-6 (/clip/[id]) → A-7 (/explore)
-  ↓
-A-8 (/privacy)
+A-0c 공통 → A-5 토글 UI → A-6 (/clip/[id]) → A-7 (/explore) → A-8 (/privacy + 푸터)
 ```
 
 ### 변경 금지 / 주의
 
-- `Player.tsx`는 순수 UI 유지 — `/clip/[id]`에서도 store 의존 주입 없이 props로만 사용.
-- cascade(`onDelete: Cascade`)는 유지 — durable은 TTL 쿼리 필터로 달성.
-- 스타일은 디자인 시스템 계층 준수(하드코딩 hex 금지) — 기존 규칙 동일.
+- `Player.tsx`는 순수 UI 유지 — `/clip/[id]`에서도 store 주입 없이 props로만.
+- cascade(`onDelete: Cascade`) 유지 — durable은 TTL 쿼리 필터로 달성.
+- 스타일은 디자인 시스템 계층 준수(하드코딩 hex 금지).
 
 ### 체크리스트
 
-- [ ] A-0: `Video.isPublic` + `videoId` + index 마이그레이션
-- [ ] A-0b: `extractVideoId` 유틸 + `POST /api/video` 적용 + 기존 행 백필 + 테스트
-- [ ] A-1: `useSession.ts` 로그아웃에서 삭제 호출 제거
-- [ ] A-2: Header 탈퇴 버튼 + 확인 다이얼로그 (`/api/auth/clean` 재사용)
-- [ ] A-3: `/api/cron/cleanup` + `vercel.json` + `CRON_SECRET`
-- [ ] A-4: `GET /api/video/[id]` + `GET /api/video/public`
-- [ ] A-5: 공개 토글 `PATCH` + 링크 복사를 `/clip/[id]`로 수정
-- [ ] A-6: `/clip/[id]` + `generateMetadata` OG
+- [x] A-0: `Video.isPublic` + `videoId` + index
+- [x] A-0b: `extractVideoId` 유틸 + `POST` 적용 + 백필 스크립트 + 테스트
+- [x] A-1: 로그아웃에서 삭제 제거 (`signOut`만)
+- [x] A-2: Header 탈퇴 버튼 + 확인 다이얼로그
+- [x] A-3: `/api/cron/cleanup` + `vercel.json` + `CRON_SECRET`
+- [x] A-4: `GET /api/video/[id]` + `PATCH` + `GET /api/video/public`
+- [x] A-0c: `Video` 타입 확장 + nocookie 수정 + `thumbnailUrl` 헬퍼 + next/image `i.ytimg.com`
+- [x] A-5: 공개 토글 UI(Switch) + 공유=publish-on-share
+- [x] A-6: `/clip/[id]` + `generateMetadata` OG (cache dedup)
 - [ ] A-7: `/explore` 갤러리(스켈레톤·페이지네이션)
 - [ ] A-8: `/privacy` 정적 페이지 + 푸터 링크
 

@@ -24,7 +24,10 @@ export function extractVideoId(input: string): string | null {
 
   const host = url.hostname.replace(/^www\./, "");
   const isYouTubeHost =
-    host === "youtu.be" || host === "youtube.com" || host.endsWith(".youtube.com");
+    host === "youtu.be" ||
+    host === "youtube.com" ||
+    host === "youtube-nocookie.com" ||
+    host.endsWith(".youtube.com");
   if (!isYouTubeHost) return null;
 
   let candidate: string | null = null;
@@ -51,3 +54,9 @@ export function extractVideoId(input: string): string | null {
 
   return candidate && VIDEO_ID_RE.test(candidate) ? candidate : null;
 }
+
+export const thumbnailUrl = (videoId: string | null) => {
+  if (videoId) {
+    return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+  }
+};

@@ -33,5 +33,7 @@ export const removeVideoClip = async (id: number): Promise<AxiosResponse> => {
   return await instance.delete(`/video/${id}`);
 };
 
-export const toggleClipPublic = async (id: number, isPublic: boolean) =>
-  instance.patch(`/video/${id}`, { isPublic });
+export const toggleClipPublic = async (
+  id: number,
+  isPublic: boolean,
+): Promise<AxiosResponse> => await instance.patch(`/video/${id}`, { isPublic });

@@ -22,6 +22,7 @@
 | Phase 12 | 단방향 데이터 흐름 정리 | 2026-05-29 | `timeRangeStore` 삭제 → `videoStore` 통합, Player store import 제거 → `onDurationChange` prop, ClipList `handleVideoChange` → `useVideoControl.loadClip` |
 | Phase D | 디자인 시스템 구현 | 2026-06-02 | globals.css CSS 변수 Pinterest 팔레트로 교체, `--radius` 1rem, dead code 삭제. Header/page.tsx/clipList.tsx plain button → `<Button>` variant 전환. Slider 썸 `bg-primary`, track colors `#e60023`/`#dadad3` |
 | Phase U | 의존성 업그레이드 | 2026-06-17 | next/react 패치, zustand 5, react-player 3, Prisma 7, react-spinners 0.17. eslint 10 보류. 커밋 `c3a586f`~`9ddc097` (세부 아래) |
+| Phase A (백엔드/코어) | 공유 클립 인프라 + 휘발 정책 재설계 | 2026-06-23 | isPublic·videoId 스키마+인덱스, extractVideoId 정규화·백필·테스트, 로그아웃=세션종료/탈퇴 분리, TTL cron, 클립 GET·PATCH·public 목록 API (세부 아래) |
 
 ---
 
@@ -65,3 +66,35 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 | U-5 | react-spinners 0.13→0.17: React 19 peerDep 경고 해소 |
 
 > 관련 메모: [[youtube-embed-localhost-botwall]] (localhost 봇월 → 터널 테스트)
+
+---
+
+## Phase A — 백엔드/코어 (세부, 확인 2026-06-23)
+
+> 문서 갱신 없이 이미 구현돼 있던 분을 코드 확인 후 이관. 남은 프론트(A-7·A-8)는 `plan.md`.
+
+| 단계 | 결과 | 위치 |
+|------|------|------|
+| A-0 | `isPublic`·`videoId`·인덱스 (U-3 force-reset 시 함께 반영) | `prisma/schema.prisma` |
+| A-0b | `extractVideoId` 유틸 + `POST`에서 `videoId` 채움 + 백필 스크립트 + vitest 4건 통과 | `lib/youtube.ts`, `app/api/video/route.ts`, `scripts/backfill-videoid.ts`, `test/youtube.test.ts` |
+| A-1 | 로그아웃 = `signOut`만(삭제 제거) → **logout 순서 리스크 해소** | `hooks/useSession.ts` |
+| A-2 | "데이터 삭제하고 탈퇴" 버튼 + AlertDialog + `withdraw()` (로그아웃/탈퇴 분리) | `features/auth/components/Header.tsx` |
+| A-3 | TTL cron(`isAnonymous`·공개클립 없음·30일 비활성) + `CRON_SECRET` + 매일 03:00 | `app/api/cron/cleanup/route.ts`, `vercel.json` |
+| A-4 | `GET [id]`(공개만/404) · `PATCH [id]`(`isPublic`) · `GET public`(커서 페이지네이션·최신순) | `app/api/video/[id]/route.ts`, `app/api/video/public/route.ts` |
+| A-5(부분) | 링크 복사 → `/clip/[id]` URL로 수정 | `features/video/components/clipList.tsx` |
+| A-0c | 프론트 공통: `Video` 타입에 `videoId`/`isPublic` 추가, `extractVideoId` nocookie 호스트 지원, `thumbnailUrl(videoId)` 헬퍼(null→폴백은 컴포넌트 책임), next/image `i.ytimg.com` 허용 | `features/video/types/video.ts`, `lib/youtube.ts`, `next.config.ts` |
+
+> **범위 제약**: 플레이리스트/비유튜브 = 범위 외 → `videoId` nullable + 컴포넌트 폴백, 능동 차단 안 함. (memory: `playlist-out-of-scope`)
+> **잔여**: `Video.createdAt` 타입명이 실제 스키마 `createAt`과 불일치 — 현재 미사용이라 무해하나 소비 전 정렬 필요.
+
+---
+
+## Phase A — 프론트: 토글 UI + 공유 뷰어 (2026-06-24)
+
+| 단계 | 결과 | 위치 |
+|------|------|------|
+| A-5 | clipList → `Clip` 컴포넌트 분리. 삭제·공개토글을 `useMutation`+`invalidateQueries`(인라인)로. 공개 토글 = `Switch`(`checked={isPublic}` 제어, Globe/Lock 아이콘 대신 채택). 링크 복사 = **publish-on-share**(비공개면 `toggleClipPublic(id,true)` 먼저 → `mutate` per-call `onSuccess`에서 복사). 목록 스피너 `isLoading`만(refetch 깜빡임 제거) | `features/video/components/clip.tsx`, `clipList.tsx` |
+| A-6 | `/clip/[id]` 서버 컴포넌트: Prisma `findFirst({isPublic:true})`→`notFound()`, `cache()`로 메타+페이지 조회 dedup, `generateMetadata` OG(제목·썸네일). 재생은 클라 래퍼 `clipViewer.tsx`(기존 `Player` 무수정 재사용) | `app/clip/[id]/page.tsx`, `features/video/components/clipViewer.tsx` |
+
+> **결정**: 공개 기본값 = `false`(opt-in) 유지. 공유 액션이 publish 트리거 — `/clip/[id]`는 "공유 페이지"가 아니라 **공개 클립의 정규 상세 페이지**(공유는 입구 하나)로 본다. 라우트 키는 DB `id`(클립 1:1) — `videoId`는 nullable·비유일(원본 영상 1:N)이라 부적합.
+> **잔여(소)**: 토글 자체엔 토스트 없음(복사만), `layout.tsx` `metadataBase`, 전용 `not-found.tsx`. 로그아웃 방문자 레이아웃 분리는 A-7(/explore) 때 `(public)` 그룹으로.

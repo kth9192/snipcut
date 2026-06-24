@@ -1,10 +1,12 @@
 export interface Video {
   id: number;
+  videoId: string | null;
   name: string;
-  createdAt: Date;
+  createAt: Date;
   startAt: number;
   endAt: number;
   videoUrl: string;
+  isPublic: boolean;
 }
 
 export interface VideoRequest {

@@ -39,3 +39,19 @@ TypeScript를 Next.js보다 먼저 올렸다가 TypeScript 6이 Next.js 14와 �
 1. plan.md 작성 단계에서 각 Phase 간 버전 호환성 표를 미리 작성
 2. "이 작업은 X가 완료돼야 의미 있다"는 선행 조건을 명시적으로 적기
 3. 불확실한 호환성이 있으면 리스크 항목으로 등록하고, 해당 Phase 진입 전에 먼저 확인
+
+---
+
+## R3 — 빌드툴 자동 최적화는 라이브러리 호환을 먼저 확인
+
+**발생 상황**  
+`reactCompiler: true` 활성화 후 `Home`에서 "Rules of Hooks(훅 순서) 변경" 런타임 에러.
+원인은 better-auth `useSession`(`useSyncExternalStore` 기반 외부 스토어 훅)과 React Compiler 충돌.
+정적 린트는 우리 코드만 검사해 node_modules 내부 비호환을 못 잡음 → 런타임에야 발견.
+
+**원칙**  
+- 컴파일러·번들러 류 "자동 최적화" 기능은 **의존성 호환이 확인되기 전엔 켜지 않는다.**
+- 핵심 의존성(여기선 better-auth)이 해당 기능 호환을 공식 보장하는지 먼저 확인.
+- 이득(소규모 앱 메모이제이션)과 리스크(전역 깨짐·취약한 per-component 예외)를 견줘 결정.
+
+**결정**: `reactCompiler` 비활성 유지. 상세 memory `react-compiler-better-auth-incompat`.
