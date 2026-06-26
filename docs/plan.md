@@ -12,6 +12,7 @@
 >
 > **갱신(2026-06-17)**: Phase U(의존성 업그레이드) 완료 → `done.md`.
 > **갱신(2026-06-23)**: **Phase A 백엔드/코어 완료**(A-0~A-4 + A-5 링크복사) → `done.md`. **남은 건 프론트 4건**: A-5 공개 토글 UI · A-6 `/clip/[id]` · A-7 `/explore` · A-8 `/privacy`.
+> **갱신(2026-06-24)**: **A-5·A-6 완료** → `done.md`. 메인 디자인 정체성(쿨톤 팔레트·에디토리얼 레이아웃·Pretendard 폰트) 적용(커밋 `5c7d330`). **남은: A-7 진행 중 · A-8.**
 
 | 범위            | 내용                           | 비고                         |
 | --------------- | ------------------------------ | ---------------------------- |
@@ -40,8 +41,8 @@
 
 | 항목            | 채택안                       | 이유                          |
 | --------------- | ---------------------------- | ----------------------------- |
-| 토글 UI         | 아이콘 `Button`              | Switch 프리미티브/의존성 불필요(KISS) |
-| 비공개 링크복사 | disabled                     | 비공개는 `/clip/[id]` 404     |
+| 토글 UI         | `Switch`(제어형)             | A-5 실제 채택 (아이콘 Button 안 씀)   |
+| 비공개 링크복사 | **publish-on-share**         | 복사 시 공개 전환(A-5 실제, disabled 대체) |
 | /explore 페이징 | "더 보기" 버튼               | 무한스크롤 과함(YAGNI)        |
 | 썸네일          | next/image + `i.ytimg.com`   | OG·그리드 공용                |
 
@@ -52,22 +53,24 @@
 
 ### A-5. 공개/비공개 토글 UI ✅ 완료 → `done.md`
 
-- clipList → `Clip` 컴포넌트 분리. 삭제·공개토글을 `useMutation`+`invalidateQueries`(인라인)로.
-- 공개 토글 = `Switch`(`checked={isPublic}` 제어). **아이콘 Button(Globe/Lock) 대신 Switch 채택.**
-- **링크 복사 = publish-on-share**: 비공개면 복사 버튼이 `toggleClipPublic(id,true)` 먼저 호출(`mutate` per-call `onSuccess`) → 공개 전환 후 복사. (기존 "비공개 시 disabled" 안을 대체.)
-- 목록 스피너는 `isLoading`만(refetch 깜빡임 제거). 잔여(소): 토글 자체엔 토스트 없음(복사만).
+> 잔여(소): 토글 자체엔 토스트 없음(복사만).
 
-### A-6. `/clip/[id]` 공유 페이지 (`app/clip/[id]/page.tsx`)
+### A-6. `/clip/[id]` 공유 페이지 ✅ 완료 → `done.md`
 
-- 서버 컴포넌트: `client.video.findFirst({ where: { id, isPublic: true } })` → 없으면 `notFound()`. 중복 조회는 `react`의 `cache()`로 dedup(메타+페이지).
-- `generateMetadata`로 OG(제목=`name`·이미지=`thumbnailUrl`) → SNS 미리보기. `layout.tsx`에 `metadataBase` 추가.
-- 재생: Player가 `ssr:false`+클라 훅이라 **클라 래퍼**(`clipViewer.tsx`) 신설 — `startAt`/`endAt`→`currentMin`/`currentMax`, `onDurationChange` no-op. **Player 무수정**(props만).
-- **레이아웃 deferral**: 공유 받은 로그아웃 방문자는 현재 루트 `Header` 그대로 노출 — 정상 작동(미관만, 버그 아님). 인증 앱과 분리한 `(public)` 라우트 그룹(가벼운 퍼블릭 헤더)은 **A-7(/explore) 들어올 때** 함께 도입. 지금은 YAGNI.
+> 잔여(소): `layout.tsx` `metadataBase`, 전용 `not-found.tsx`.
+> **deferral**: `(public)` 라우트 그룹 분리는 추후(별도) — A-7도 평범 라우트 우선.
 
-### A-7. `/explore` 갤러리 (`app/explore/page.tsx`)
+### A-7. `/explore` 갤러리 (`app/explore/page.tsx`) ← 진행 중
 
-- `useInfiniteQuery`로 `GET /api/video/public`(커서·최신순) 소비. 카드 → `/clip/[id]` 링크.
-- 반응형 그리드 + 썸네일, 바닐라 `animate-pulse` 스켈레톤, **"더 보기" 버튼**.
+> API 확정: `GET /api/video/public?cursor=<id>` → `{ result: Video[], nextCursor: number|null }` (id desc, 20/page). 썸네일 도메인 `i.ytimg.com` 이미 허용(A-0c).
+
+- **0. 라우트 그룹**: `app/explore/page.tsx` 평범한 라우트로 먼저. `(public)` 그룹 분리는 추후(파일 이동 리스크 회피).
+- **1. 데이터 레이어** (`features/video/api/video.ts`): `PUBLIC_CLIP_LIST_KEY` + fetcher(`/video/public`, `params: cursor != null ? {cursor} : undefined`) + `usePublicClipList` = `useInfiniteQuery`. ⚠️ `getNextPageParam: (last) => last.nextCursor ?? undefined` (null→undefined 매핑).
+- **2. 페이지** (`"use client"`): `data.pages.flatMap(p => p.result)` 평탄화. 분기 로딩→스켈레톤 / 빈→"공개 클립 없음" / 정상→그리드.
+- **3. 카드** (`features/video/components/clipCard.tsx` 신규): `<Link href={/clip/${id}}>` + 썸네일(`thumbnailUrl(videoId)`, null이면 폴백 `fullback_video_thumbnail_placeholder.svg`) + 이름 + 구간(`convertIndicatorFormat`).
+- **4. 스켈레톤 + 더보기**: `animate-pulse` 카드 N개 / `hasNextPage && <Button onClick={fetchNextPage} disabled={isFetchingNextPage}>더 보기</Button>`.
+- **5. 그리드 + 진입점**: `grid-cols-1 sm:2 lg:3 gap-4`. `/explore` 링크는 A-8 푸터에서.
+- 빌드 순서: **1(훅) → 3(카드) → 2(조립) → 4**. SEO 서버렌더는 후속(MVP는 client).
 
 ### A-8. 개인정보처리방침 (`app/privacy/page.tsx`) + 푸터 (`layout.tsx`)
 
@@ -77,7 +80,7 @@
 ### 구현 순서 (잔여)
 
 ```
-A-0c 공통 → A-5 토글 UI → A-6 (/clip/[id]) → A-7 (/explore) → A-8 (/privacy + 푸터)
+A-0c ✅ → A-5 ✅ → A-6 ✅ → A-7 (/explore) ←진행 → A-8 (/privacy + 푸터)
 ```
 
 ### 변경 금지 / 주의

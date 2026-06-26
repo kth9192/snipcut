@@ -98,3 +98,18 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 
 > **결정**: 공개 기본값 = `false`(opt-in) 유지. 공유 액션이 publish 트리거 — `/clip/[id]`는 "공유 페이지"가 아니라 **공개 클립의 정규 상세 페이지**(공유는 입구 하나)로 본다. 라우트 키는 DB `id`(클립 1:1) — `videoId`는 nullable·비유일(원본 영상 1:N)이라 부적합.
 > **잔여(소)**: 토글 자체엔 토스트 없음(복사만), `layout.tsx` `metadataBase`, 전용 `not-found.tsx`. 로그아웃 방문자 레이아웃 분리는 A-7(/explore) 때 `(public)` 그룹으로.
+
+---
+
+## 디자인 — 메인 워크스페이스 정체성 (2026-06-24)
+
+> 방향 결정: **집중 클리핑 워크스페이스(도구 우선)** + **Editorial 톤**. 레드 액센트는 유지(사용자 선호). 홈 포지셔닝 = 도구 우선, 피드-우선 아님(`product.md` Direction A).
+
+| 영역 | 결과 | 커밋 |
+|------|------|------|
+| 레이아웃 | 메인 `page.tsx` **2단 워크스페이스**(좌 작업카드/우 목록 레일), 매직넘버(`mt-40` 등) 제거→간격 스케일, 이중 `<h1>` 정리, 여백 확대·하어라인 보더·소형 캡스 라벨 | `9e89566`+`5c7d330` |
+| 팔레트 | 중립 표면 **쿨톤**(hue 255), 카드 화이트, 포커스 링 레드 정합(블루 잔재 제거), 쿨그레이 하드코딩(`#F3F5F8`) 제거→토큰 | `5c7d330` |
+| 폰트 | **Pretendard** 자가호스팅(`next/font/local`, variable woff2 `app/fonts/`), Inter/Geist/Space Grotesk 제거, 한·영 단일 패밀리(weight로 위계) | `5c7d330` |
+| 리브랜딩 | 이름 **Youtube-clipper** 통일(히어로·메타), 로고 `clip.png` 워드마크(가위 cut→클립), `Header.tsx`→`gnb.tsx` | `9e89566` |
+
+> 기각: Friendly Clip 톤(라운드·섀도·모티프) 시도 후 revert — 정체성은 색 변경 대신 **타이포(Pretendard)+여백+하어라인**으로 확보.
