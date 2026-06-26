@@ -1,14 +1,16 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
-import { Inter, Geist } from "next/font/google";
-import classnames from "classnames";
+import localFont from "next/font/local";
 import Gnb from "@/features/auth/components/gnb";
 import { QueryProvider } from "@/app/queryProvider";
 import { cn } from "@/lib/utils";
 
-const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
-
-const inter = Inter({ subsets: ["latin"] });
+const pretendard = localFont({
+  src: "./fonts/PretendardVariable.woff2",
+  variable: "--font-sans",
+  weight: "100 900",
+  display: "swap",
+});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -29,8 +31,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={cn("font-sans", geist.variable)}>
-      <body className={classnames(inter.className, "bg-[#F3F5F8]")}>
+    <html lang="en" className={cn("font-sans", pretendard.variable)}>
+      <body className={pretendard.className}>
         <QueryProvider>
           <Gnb />
           {children}

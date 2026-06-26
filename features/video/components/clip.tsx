@@ -65,7 +65,7 @@ function Clip({ video }: ClipProps) {
   return (
     <li
       key={video.id}
-      className="flex w-full justify-between items-center bg-card rounded-lg p-3 hover:bg-secondary transition-colors"
+      className="flex w-full justify-between items-center bg-card rounded-lg border border-border/60 p-3 hover:bg-secondary transition-colors"
     >
       <Button
         variant={"ghost"}

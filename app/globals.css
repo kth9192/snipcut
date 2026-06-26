@@ -53,24 +53,24 @@ html{
 }
 
 :root {
-    --background:oklch(0.988 0.003 96);
+    --background:oklch(0.97 0.006 255);
     --foreground:oklch(0 0 0);
-    --card:oklch(0.973 0.004 96);
+    --card:oklch(1 0 0);
     --card-foreground:oklch(0 0 0);
     --popover:oklch(1 0 0);
     --popover-foreground:oklch(0.145 0 0);
     --primary:oklch(0.577 0.241 26);
     --primary-foreground:oklch(1 0 0);
-    --secondary:oklch(0.908 0.004 96);
+    --secondary:oklch(0.908 0.007 255);
     --secondary-foreground:oklch(0 0 0);
-    --muted:oklch(0.973 0.004 96);
-    --muted-foreground:oklch(0.437 0.010 96);
+    --muted:oklch(0.973 0.006 255);
+    --muted-foreground:oklch(0.437 0.012 255);
     --accent:oklch(0.97 0 0);
     --accent-foreground:oklch(0.205 0 0);
     --destructive:oklch(0.577 0.245 27.325);
-    --border:oklch(0.869 0.007 96);
-    --input:oklch(0.869 0.007 96);
-    --ring:oklch(0.543 0.202 269);
+    --border:oklch(0.869 0.009 255);
+    --input:oklch(0.869 0.009 255);
+    --ring:oklch(0.577 0.241 26);
     --chart-1:oklch(0.87 0 0);
     --chart-2:oklch(0.556 0 0);
     --chart-3:oklch(0.439 0 0);

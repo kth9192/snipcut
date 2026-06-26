@@ -38,8 +38,8 @@ export default function Home() {
   } = videoStore((state) => state);
 
   return (
-    <main className="flex min-h-screen flex-col items-center px-4 py-12 lg:py-16">
-      <div className="flex w-full max-w-5xl flex-col items-center gap-10">
+    <main className="flex min-h-screen flex-col items-center px-4 py-16 lg:py-24">
+      <div className="flex w-full max-w-5xl flex-col items-center gap-14">
         {/* 히어로 */}
         <header className="flex flex-col items-center gap-3 text-center">
           <h1 className="sr-only">Youtube-clipper</h1>
@@ -92,12 +92,12 @@ export default function Home() {
         {/* 워크스페이스: 좌 작업 / 우 저장 목록 */}
         <div className="flex w-full flex-col items-center gap-8 lg:flex-row lg:items-start lg:justify-center">
           {/* 좌: 작업 패널 */}
-          <section className="flex w-full max-w-xl flex-col items-center gap-5 rounded-2xl border border-border bg-card p-6">
+          <section className="flex w-full max-w-xl flex-col items-center gap-6 rounded-2xl border border-border/70 bg-card p-8">
             <h2
               className={classnames(
-                "w-full truncate text-center",
+                "w-full truncate text-center font-heading",
                 title
-                  ? "text-lg font-bold text-foreground"
+                  ? "text-xl font-bold tracking-tight text-foreground"
                   : "text-base font-medium text-muted-foreground",
               )}
             >
@@ -156,7 +156,9 @@ export default function Home() {
           {/* 우: 저장 목록 (로그인 시) */}
           {session.isLoggedIn && (
             <aside className="relative flex w-full max-w-sm flex-col gap-4">
-              <h2 className="self-center text-base font-bold">저장 목록</h2>
+              <h2 className="self-center font-heading text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                저장 목록
+              </h2>
               {visible && (
                 <Toast
                   message={
