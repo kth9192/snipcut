@@ -2,13 +2,13 @@ import { systemStore } from "@/stores/systemStore";
 import { useEffect } from "react";
 
 function useAlert() {
-  const { toastVisible, setToastVisible } = systemStore((state) => state);
+  const { toastVisible, hideToast } = systemStore((state) => state);
 
   useEffect(() => {
     if (!toastVisible) return;
-    const timer = setTimeout(() => setToastVisible(false), 1500);
+    const timer = setTimeout(() => hideToast(), 1500);
     return () => clearTimeout(timer);
-  }, [toastVisible, setToastVisible]);
+  }, [toastVisible, hideToast]);
 
   return { visible: toastVisible };
 }

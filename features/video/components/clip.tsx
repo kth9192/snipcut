@@ -1,11 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { systemStore } from "@/stores/systemStore";
-import {
-  ClipboardDocumentIcon,
-  PlayIcon,
-  TrashIcon,
-} from "@heroicons/react/24/outline";
+import { CircleCheck, ClipboardCopy, Play, Trash2 } from "lucide-react";
 import { useRemoveClip, useToggleClipPublic } from "../api/video";
 import { useVideoControl } from "../hooks/useVideoControl";
 import { Video } from "../types/video";
@@ -17,7 +13,7 @@ interface ClipProps {
 
 function Clip({ video }: ClipProps) {
   const { loadClip } = useVideoControl();
-  const { setToastVisible } = systemStore((state) => state);
+  const { showToast } = systemStore((state) => state);
 
   const { mutate: removeClip } = useRemoveClip();
   const { mutate: togglePublic } = useToggleClipPublic();
@@ -26,7 +22,12 @@ function Clip({ video }: ClipProps) {
     try {
       await navigator.clipboard.writeText(coppedLink);
 
-      setToastVisible(true);
+      showToast(
+        <div className="flex items-center">
+          <CircleCheck />
+          <span>coppied!</span>
+        </div>,
+      );
     } catch (error) {
       console.log(error);
     }
@@ -55,7 +56,7 @@ function Clip({ video }: ClipProps) {
         className="flex items-center gap-1 cursor-pointer pl-2"
         onClick={() => loadClip(video)}
       >
-        <PlayIcon className="size-5" />
+        <Play className="size-5" />
         <div className="w-18.75 font-bold truncate text-sm">{`${video.name}`}</div>
 
         <div className="ml-4 text-sm text-muted-foreground">{`${convertIndicatorFormat(
@@ -73,7 +74,7 @@ function Clip({ video }: ClipProps) {
             handleShare(video);
           }}
         >
-          <ClipboardDocumentIcon className="w-4" />
+          <ClipboardCopy className="w-4" />
         </Button>
 
         <Switch
@@ -91,7 +92,7 @@ function Clip({ video }: ClipProps) {
             removeClip(video.id);
           }}
         >
-          <TrashIcon className="w-4" />
+          <Trash2 className="w-4" />
         </Button>
       </div>
     </li>

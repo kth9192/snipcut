@@ -1,17 +1,15 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import { BrandMark } from "@/components/brandMark";
+import { Button } from "@/components/ui/button";
 import ClipList from "@/features/video/components/clipList";
 import Slider from "@/features/video/components/slider";
-import Toast from "@/components/Toast";
-import { videoStore } from "@/features/video/stores/videoStore";
 import { useVideoControl } from "@/features/video/hooks/useVideoControl";
-import useAlert from "@/hooks/useAlert";
+import { videoStore } from "@/features/video/stores/videoStore";
 import useSession from "@/hooks/useSession";
-import { CheckBadgeIcon, ScissorsIcon } from "@heroicons/react/24/outline";
-import { Button } from "@/components/ui/button";
-import { BrandMark } from "@/components/brandMark";
+import { Scissors } from "lucide-react";
 import classnames from "classnames";
+import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 
 const Player = dynamic(() => import("@/features/video/components/player"), {
@@ -19,7 +17,6 @@ const Player = dynamic(() => import("@/features/video/components/player"), {
 });
 
 export default function Home() {
-  const { visible } = useAlert();
   const { session } = useSession();
   const { setVideo, handleDuration, saveClip } = useVideoControl();
 
@@ -111,7 +108,7 @@ export default function Home() {
             )}
 
             <div className="flex w-full items-center gap-3">
-              <ScissorsIcon className="size-5 shrink-0 text-muted-foreground" />
+              <Scissors className="size-5 shrink-0 text-muted-foreground" />
               <Slider
                 max={fullLeng}
                 values={[currentMin, currentMax]}
@@ -142,7 +139,7 @@ export default function Home() {
                   className="shrink-0 gap-1"
                   onClick={() => saveClip(nameRef.current)}
                 >
-                  저장 <ScissorsIcon className="w-4" />
+                  저장 <Scissors className="w-4" />
                 </Button>
               </div>
             )}
@@ -154,16 +151,6 @@ export default function Home() {
               <h2 className="self-center font-heading text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                 저장 목록
               </h2>
-              {visible && (
-                <Toast
-                  message={
-                    <div className="flex items-center gap-2 font-bold">
-                      <CheckBadgeIcon className="w-5 text-green-500" />
-                      coppied!
-                    </div>
-                  }
-                />
-              )}
 
               <ClipList />
             </aside>

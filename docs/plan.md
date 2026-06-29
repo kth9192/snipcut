@@ -15,6 +15,7 @@
 > **갱신(2026-06-24)**: **A-5·A-6 완료** → `done.md`. 메인 디자인 정체성(쿨톤 팔레트·에디토리얼 레이아웃·Pretendard 폰트) 적용(커밋 `5c7d330`). **남은: A-7 진행 중 · A-8.**
 > **갱신(2026-06-29)**: **A-7 `/explore` 갤러리 구현 완료**(`useInfiniteQuery`·카드·3열 그리드·더보기 버튼·반응형 스켈레톤, `tsc --noEmit` 통과). **남은: A-8.**
 > **갱신(2026-06-29)**: **A-8 완료**(`/privacy` + 푸터 + gnb `/explore` 진입점) → **Phase A 프론트 전체 완료** → `done.md`. 리브랜딩 **Youtube-clipper → Snipcut**(상표 리스크 회피·텍스트 워드마크). **다음: Phase J.**
+> **갱신(2026-06-29)**: 앱 실행 스크린샷 검증 → **공개 페이지 디자인 폴리시 트랙** 추가(아래 신규 절). 메인 OK, 공유 뷰어·explore·카드 정비. Phase J와 병행 가능.
 
 | 범위            | 내용                           | 비고                         |
 | --------------- | ------------------------------ | ---------------------------- |
@@ -130,3 +131,50 @@ J-0 (설치) → J-1 (훅·배선, playing 상태 최소 추가) → J-2 (도움
 - [ ] J-0: `react-hotkeys-hook` 설치
 - [ ] J-1: `useKeyboardShortcuts` + `playing` 상태 최소 추가 + 폼 포커스 가드
 - [ ] J-2: `ShortcutHelp` 모달 (`?`)
+
+---
+
+## 디자인 폴리시 — 공개 페이지 (신규 트랙, 2026-06-29)
+
+> 근거: 앱 실행 스크린샷 검증(메인/explore/clip). 메인은 완성도 높음 → 손 안 댐. **공개 얼굴(공유 뷰어·explore·카드)이 허전**해 우선 정비. 디자인 시스템(색·토큰) 유지, 레이아웃·계층만.
+> 코딩은 사용자 진행. 본 절은 **순서·선결정·재사용 포인터**만 관리.
+
+### 선결정 (코딩 전 확정)
+
+| 항목             | 선택지                              | 권장             | 영향                                                                                  |
+| ---------------- | ----------------------------------- | ---------------- | ------------------------------------------------------------------------------------- |
+| P1 다크모드 범위 | (a) 라이트 전용 / (b) 다크 지원     | **(a)** KISS·YAGNI | D5·D6 범위 결정. (a)면 신규 코드만 토큰 사용, 기존 하드코딩 정리는 보류                |
+| P2 푸터 톤       | (a) 순수 블랙 유지 / (b) 쿨다크 토큰 | (b) 팔레트 정합  | **주의: `bg-foreground`=순수 블랙이라 `bg-black`과 동일** — 톤 바꾸려면 토큰 신설 필수 |
+
+### 작업 순서 (임팩트 + 의존성)
+
+```
+D0(전역 Toast·선행) → D1(공유 뷰어) → D3(카드) → D4(explore 헤더+공통 EmptyState) → D2(not-found, D4 재사용) → D5(스켈레톤) → D6(푸터, P1·P2 확정 후)
+```
+
+### D0 — 전역 Toast (D1 선행, 결정: 스토어 주입 `showToast(msg)`)
+
+> 현재 `<Toast>`는 `page.tsx` 안에서만 렌더 → 뷰어 등 타 페이지에서 복사 피드백 불가. 자동소멸(`useAlert`, 1.5s)은 이미 있음 → 전역 마운트만 하면 됨.
+
+- `systemStore.ts`: `toastMessage: ReactNode` + `showToast(msg)`(메시지+visible 동시) 추가. (`setToastVisible`는 `showToast`로 대체)
+- `Toast.tsx`: `absolute`→`fixed bottom-6 left-1/2 -translate-x-1/2 z-50` + 토큰 색(흰박스 하드코딩 제거) + 트랜지션
+- `GlobalToast`(신규 클라 래퍼): `useAlert` + `<Toast message={toastMessage}>` → `layout.tsx`에 `Footer` 옆 1회 마운트
+- `page.tsx`: 로컬 `<Toast>`·메시지 제거. `clip.tsx`: `setToastVisible(true)`→`showToast(<체크아이콘 메시지>)` 1줄
+- 이후 D1 복사 버튼은 `showToast("링크 복사됨")` 1줄 — 로컬 `copied` 상태 불필요
+
+### 변경 주의 / 재사용 (DRY)
+
+- 뷰어 링크 복사: **`clip.tsx`의 `handleCopyVideoLink`/`handleShare`(`${origin}/clip/${id}`) 재사용** — 공통 util로 추출 후 양쪽 호출 권장.
+- 빈/에러/not-found: **공통 `EmptyState` 1개**로 explore 빈·에러 + D2 not-found 공유.
+- `font-heading`은 현재 `var(--font-sans)`와 동일 → 제목은 `text-2xl font-semibold`면 충분(서체 차별화 아님).
+- 하드코딩 hex/색 금지(디자인 시스템 계층 준수). `Player.tsx` 순수 UI 유지(props만).
+
+### 체크리스트
+
+- [x] D0: 전역 Toast — `systemStore.showToast`/`hideToast` · `Toast.tsx` 프롭+토큰 · `GlobalToast` 래퍼 layout 마운트 · `useAlert` 자동소멸 · `page.tsx`/`clip.tsx` 정리 (tsc 통과). 곁다리: heroicons 제거→lucide 통일
+- [ ] D1: `clipViewer.tsx` — 제목 스타일+구간/길이(`convertIndicatorFormat`, startAt~endAt) · 링크복사 버튼(`showToast`) · 하단 `/explore` CTA로 빈 여백 해소
+- [ ] D3: `clipCard.tsx` — 오버레이 그라데이션(`from-black/70`)+py+좌측정렬+제목 `text-sm`+길이 배지 · hover `group-hover:scale-[1.02]`/ring + 이미지 `group-hover:scale-105`
+- [ ] D4: `explore/page.tsx` — h1 "둘러보기"+설명 · 빈/에러 → 공통 `EmptyState`(신규)
+- [ ] D2: `app/clip/[id]/not-found.tsx`(신규) — 죽은/비공개 링크 안내 + 홈·explore CTA(EmptyState 재사용)
+- [ ] D5: `gridSkeleton.tsx` — `bg-gray-200`→`bg-muted` · (선택) 모바일 count 축소
+- [ ] D6: `footer.tsx` — P2(b)면 쿨다크 토큰 신설 후 적용 / (a)면 현행 유지

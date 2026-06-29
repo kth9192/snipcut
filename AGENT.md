@@ -46,7 +46,7 @@
 
 - Next.js 16 / React 19 / TypeScript 6
 - Tailwind CSS 4 / better-auth
-- Zustand / SWR / axios
+- Zustand / React-query / axios
 - Prisma / NeonDB (PostgreSQL serverless)
 - react-player / react-range
 - pnpm

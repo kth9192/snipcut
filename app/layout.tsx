@@ -1,10 +1,11 @@
-import "./globals.css";
+import { QueryProvider } from "@/app/queryProvider";
+import Footer from "@/components/footer";
+import GlobalToast from "@/components/globalToast";
+import Gnb from "@/components/gnb";
+import { cn } from "@/lib/utils";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import Gnb from "@/components/gnb";
-import { QueryProvider } from "@/app/queryProvider";
-import { cn } from "@/lib/utils";
-import Footer from "@/components/footer";
+import "./globals.css";
 
 const pretendard = localFont({
   src: "./fonts/PretendardVariable.woff2",
@@ -35,6 +36,7 @@ export default function RootLayout({
           <Gnb />
           {children}
           <Footer />
+          <GlobalToast />
         </QueryProvider>
       </body>
     </html>
