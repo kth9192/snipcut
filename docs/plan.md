@@ -162,6 +162,17 @@ D0(전역 Toast·선행) → D1(공유 뷰어) → D3(카드) → D4(explore 헤
 - `page.tsx`: 로컬 `<Toast>`·메시지 제거. `clip.tsx`: `setToastVisible(true)`→`showToast(<체크아이콘 메시지>)` 1줄
 - 이후 D1 복사 버튼은 `showToast("링크 복사됨")` 1줄 — 로컬 `copied` 상태 불필요
 
+### D1 — 공유 뷰어 `clipViewer.tsx` (결정: 복사 = 공유 페이지 링크)
+
+> **결정(2026-06-29)**: 복사 버튼은 **원본 영상 URL이 아니라 공유 페이지 링크** `${origin}/clip/${id}`(= 현재 페이지 `window.location.href`)를 복사 → Snipcut 페이지 확산.
+> 초안 커밋 `1d9cd9f`에서 제목 스타일·구간/길이·`showToast` 연결까지 완료. 아래는 남은 일.
+
+- [x] **D1-a 복사 대상 교체**: `${window.location.origin}/clip/${clip.id}` 복사 (원본 URL→공유 링크).
+- [x] **D1-b 복사 로직 DRY**: 공통 훅 `useCopyToast()` 추출(`features/video/hooks`) → `clip.tsx`·`clipViewer.tsx` 양쪽 호출. clip.tsx 중복 `handleCopyVideoLink` 제거, `handleShare`는 훅 호출로 정리.
+- [x] **D1-c explore CTA**: `<Button asChild size="lg">` + `next/link` `/explore` (솔리드 primary, 하단 중앙).
+- [x] **D1-d `range` 공백 버그**: 한 줄 `0:05 ~ 0:12`로 정리.
+- [x] **D1-e 위계/토큰**: 메타데이터 `text-muted-foreground` · 복사 버튼 `variant="outline"`+라벨 · 플레이어 `rounded-xl border` 프레임 · `<hr>` 제거→`mt-12` 여백 · 간격 통일.
+
 ### 변경 주의 / 재사용 (DRY)
 
 - 뷰어 링크 복사: **`clip.tsx`의 `handleCopyVideoLink`/`handleShare`(`${origin}/clip/${id}`) 재사용** — 공통 util로 추출 후 양쪽 호출 권장.
@@ -172,7 +183,7 @@ D0(전역 Toast·선행) → D1(공유 뷰어) → D3(카드) → D4(explore 헤
 ### 체크리스트
 
 - [x] D0: 전역 Toast — `systemStore.showToast`/`hideToast` · `Toast.tsx` 프롭+토큰 · `GlobalToast` 래퍼 layout 마운트 · `useAlert` 자동소멸 · `page.tsx`/`clip.tsx` 정리 (tsc 통과). 곁다리: heroicons 제거→lucide 통일
-- [ ] D1: `clipViewer.tsx` — 제목 스타일+구간/길이(`convertIndicatorFormat`, startAt~endAt) · 링크복사 버튼(`showToast`) · 하단 `/explore` CTA로 빈 여백 해소
+- [x] D1: `clipViewer.tsx` — 복사=공유링크(`${origin}/clip/${id}`) · 복사로직 공통 훅 `useCopyToast` 추출(clip.tsx 중복 제거) · explore CTA(`Button asChild`+Link) · 위계 정리(메타 muted·복사 outline·플레이어 프레임) · range 버그. (tsc 통과)
 - [ ] D3: `clipCard.tsx` — 오버레이 그라데이션(`from-black/70`)+py+좌측정렬+제목 `text-sm`+길이 배지 · hover `group-hover:scale-[1.02]`/ring + 이미지 `group-hover:scale-105`
 - [ ] D4: `explore/page.tsx` — h1 "둘러보기"+설명 · 빈/에러 → 공통 `EmptyState`(신규)
 - [ ] D2: `app/clip/[id]/not-found.tsx`(신규) — 죽은/비공개 링크 안내 + 홈·explore CTA(EmptyState 재사용)

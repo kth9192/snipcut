@@ -1,8 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { systemStore } from "@/stores/systemStore";
-import { CircleCheck, ClipboardCopy, Play, Trash2 } from "lucide-react";
+import { ClipboardCopy, Play, Trash2 } from "lucide-react";
 import { useRemoveClip, useToggleClipPublic } from "../api/video";
+import { useCopyToast } from "../hooks/useCopyToast";
 import { useVideoControl } from "../hooks/useVideoControl";
 import { Video } from "../types/video";
 import { convertIndicatorFormat } from "../utils/time";
@@ -13,35 +13,20 @@ interface ClipProps {
 
 function Clip({ video }: ClipProps) {
   const { loadClip } = useVideoControl();
-  const { showToast } = systemStore((state) => state);
+  const { copyWithToast } = useCopyToast();
 
   const { mutate: removeClip } = useRemoveClip();
   const { mutate: togglePublic } = useToggleClipPublic();
-
-  const handleCopyVideoLink = async (coppedLink: string) => {
-    try {
-      await navigator.clipboard.writeText(coppedLink);
-
-      showToast(
-        <div className="flex items-center">
-          <CircleCheck />
-          <span>coppied!</span>
-        </div>,
-      );
-    } catch (error) {
-      console.log(error);
-    }
-  };
 
   const handleShare = (video: Video) => {
     const link = `${window.location.origin}/clip/${video.id}`;
 
     if (video.isPublic) {
-      handleCopyVideoLink(link);
+      copyWithToast(link);
     } else {
       togglePublic(
         { id: video.id, isPublic: true },
-        { onSuccess: () => handleCopyVideoLink(link) },
+        { onSuccess: () => copyWithToast(link) },
       );
     }
   };

@@ -28,7 +28,7 @@
   - 선결정: **P1 다크모드 범위**(권장 라이트 전용) · **P2 푸터 톤**(쿨다크 토큰 신설해야 효과)
   - [x] D0 전역 Toast(선행) — `showToast`/`hideToast` 스토어 + `GlobalToast` layout 마운트 (tsc 통과)
   - [x] (정리) heroicons 제거 → lucide 통일 (3파일·6아이콘 + `@heroicons/react` 패키지 삭제)
-  - [ ] D1 공유 뷰어 본문(제목·구간/길이·링크복사·explore CTA) — 임팩트 최고
+  - [x] D1 공유 뷰어 본문 — 복사=공유링크 `${origin}/clip/${id}` · 공통 훅 `useCopyToast`(clip.tsx 중복 제거) · explore CTA · 위계 정리(메타 muted·복사 outline·플레이어 프레임) (tsc 통과)
   - [ ] D3 카드 오버레이/hover
   - [ ] D4 explore 헤더 + 공통 `EmptyState`(신규)
   - [ ] D2 clip `not-found`(D4 재사용)
