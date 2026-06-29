@@ -1,10 +1,9 @@
-import { uploadVideoClip, VIDEO_CLIP_LIST_KEY } from "@/features/video/api/video";
+import { useUploadClip } from "@/features/video/api/video";
 import { videoStore } from "@/features/video/stores/videoStore";
 import { Video, createVideoResponse } from "@/features/video/types/video";
-import { useQueryClient } from "@tanstack/react-query";
 
 export function useVideoControl() {
-  const queryClient = useQueryClient();
+  const { mutateAsync: uploadClip } = useUploadClip();
 
   const {
     currentMin,
@@ -52,10 +51,9 @@ export function useVideoControl() {
   };
 
   const saveClip = async (name: string) => {
-    await uploadVideoClip(
+    await uploadClip(
       createVideoResponse({ name, startAt: currentMin, endAt: currentMax, videoUrl }),
     );
-    queryClient.invalidateQueries({ queryKey: VIDEO_CLIP_LIST_KEY });
   };
 
   return { setVideo, handleDuration, loadClip, saveClip };

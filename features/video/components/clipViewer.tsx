@@ -8,7 +8,7 @@ interface ClipViewerProps {
 
 function ClipViewer({ clip }: ClipViewerProps) {
   return (
-    <main>
+    <main className="w-full min-h-screen max-w-3xl mx-auto px-4 py-16">
       <h1>{clip.name}</h1>
       <Player
         videoUrl={clip.videoUrl}

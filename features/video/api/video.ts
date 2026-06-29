@@ -1,39 +1,89 @@
-import instance from "@/lib/axios";
 import { Video, VideoRequest } from "@/features/video/types/video";
+import instance from "@/lib/axios";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { AxiosResponse } from "axios";
-import { useQuery } from "@tanstack/react-query";
 
-export const VIDEO_CLIP_LIST_KEY = ["videoClipList"] as const;
+export const videoKeys = {
+  all: ["video"] as const,
+  list: () => [...videoKeys.all, "list"] as const,
+  publicList: () => [...videoKeys.all, "public"] as const,
+};
 
+// ── 전송 계층 (axios, 모듈 비공개) ──
 const clipListFetcher = async (): Promise<{ data: Video[] }> =>
   await instance.get("/video").then((res) => res.data);
 
-export const uploadVideoClip = async (
+const publicClipFetcher = async (
+  cursor: number | null,
+): Promise<{ result: Video[]; nextCursor: number | null }> =>
+  await instance
+    .get("/video/public", { params: cursor != null ? { cursor } : undefined })
+    .then((res) => res.data);
+
+const uploadVideoClip = async (
   videoObj: VideoRequest,
-): Promise<AxiosResponse> => {
-  return await instance.post(
+): Promise<AxiosResponse> =>
+  await instance.post(
     "/video",
     { data: videoObj },
-    {
-      headers: { "Content-Type": `application/json` },
-    },
+    { headers: { "Content-Type": "application/json" } },
   );
-};
+
+const removeVideoClip = async (id: number): Promise<AxiosResponse> =>
+  await instance.delete(`/video/${id}`);
+
+const toggleClipPublic = async (
+  id: number,
+  isPublic: boolean,
+): Promise<AxiosResponse> => await instance.patch(`/video/${id}`, { isPublic });
 
 export const useVideoClipList = () => {
   const { data, error, isLoading, isFetching, refetch } = useQuery({
-    queryKey: VIDEO_CLIP_LIST_KEY,
+    queryKey: videoKeys.list(),
     queryFn: clipListFetcher,
   });
 
   return { data: data?.data, error, isLoading, isFetching, refetch };
 };
 
-export const removeVideoClip = async (id: number): Promise<AxiosResponse> => {
-  return await instance.delete(`/video/${id}`);
+export const useUploadClip = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: uploadVideoClip,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: videoKeys.list() }),
+  });
 };
 
-export const toggleClipPublic = async (
-  id: number,
-  isPublic: boolean,
-): Promise<AxiosResponse> => await instance.patch(`/video/${id}`, { isPublic });
+export const useRemoveClip = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: removeVideoClip,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: videoKeys.list() }),
+  });
+};
+
+export const useToggleClipPublic = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, isPublic }: { id: number; isPublic: boolean }) =>
+      toggleClipPublic(id, isPublic),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: videoKeys.list() }),
+  });
+};
+
+export const usePublicClipList = () => {
+  return useInfiniteQuery({
+    queryKey: videoKeys.publicList(),
+    queryFn: ({ pageParam }) => publicClipFetcher(pageParam),
+    initialPageParam: null as number | null,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+};

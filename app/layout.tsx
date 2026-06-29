@@ -1,9 +1,10 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import Gnb from "@/features/auth/components/gnb";
+import Gnb from "@/components/gnb";
 import { QueryProvider } from "@/app/queryProvider";
 import { cn } from "@/lib/utils";
+import Footer from "@/components/footer";
 
 const pretendard = localFont({
   src: "./fonts/PretendardVariable.woff2",
@@ -18,11 +19,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Youtube-clipper",
+  title: "Snipcut",
   description: "유튜브 영상의 구간을 잘라 저장하고 공유하는 클립 도구",
-  icons: {
-    icon: "favicon.ico",
-  },
 };
 
 export default function RootLayout({
@@ -36,6 +34,7 @@ export default function RootLayout({
         <QueryProvider>
           <Gnb />
           {children}
+          <Footer />
         </QueryProvider>
       </body>
     </html>

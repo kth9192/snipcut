@@ -18,8 +18,6 @@ export const minuteTickFormatter = (tick: number) => {
 
 export const convertSliderFormat = (time: number) => {
   let result;
-  let hour = Math.floor(time / hourRef);
-  let minute = Math.floor((time % hourRef) / 60);
   let second = Math.floor(time % minuteRef);
 
   if (time >= hourRef) {
@@ -49,19 +47,19 @@ export const convertIndicatorFormat = (time: number) => {
   } else if (time >= minuteRef) {
     result = `${zeroFormatter(minute)}:${zeroFormatter(second)}`;
   } else {
-    result = second;
+    result = `0:${zeroFormatter(second)}`;
   }
 
   return result;
 };
 
 const zeroFormatter = (time: number) => {
-  return time > 10 ? `${time}` : `0${time}`;
+  return time >= 10 ? `${time}` : `0${time}`;
 };
 
 export const generateRandomNumber = (length: number) => {
-  let result = '';
-  const characters = '0123456789';
+  let result = "";
+  const characters = "0123456789";
 
   for (var i = 0; i < length; i++) {
     var randomIndex = Math.floor(Math.random() * characters.length);

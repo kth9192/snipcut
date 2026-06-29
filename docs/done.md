@@ -113,3 +113,37 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 | 리브랜딩 | 이름 **Youtube-clipper** 통일(히어로·메타), 로고 `clip.png` 워드마크(가위 cut→클립), `Header.tsx`→`gnb.tsx` | `9e89566` |
 
 > 기각: Friendly Clip 톤(라운드·섀도·모티프) 시도 후 revert — 정체성은 색 변경 대신 **타이포(Pretendard)+여백+하어라인**으로 확보.
+
+---
+
+## Phase A — 프론트: `/explore` 갤러리 (2026-06-29)
+
+| 단계 | 결과 | 위치 |
+|------|------|------|
+| A-7 데이터 | `usePublicClipList` = `useInfiniteQuery`. fetcher `GET /video/public?cursor` → `{ result, nextCursor }`. `initialPageParam: null` + `getNextPageParam: (last) => last.nextCursor ?? undefined` (서버 `null`을 RQ 종료신호 `undefined`로 매핑 — JSON엔 undefined 없음 · RQ는 null을 유효 커서로 봄). 키 = 기존 `videoKeys.publicList()` | `features/video/api/video.ts` |
+| A-7 카드 | `clipCard.tsx` 신규: 16:9 타일(`fill`+`object-cover`, `bg-black`), `thumbnailUrl(videoId)` null→폴백 SVG(카드 책임), `sizes` 3열 대응. 하단 **상시 오버레이**(이름 + **길이** `convertIndicatorFormat(endAt-startAt)`, `bg-black/50`+`backdrop-blur`). 카드 전체 `<Link href={/clip/${id}}>` | `features/video/components/clipCard.tsx` |
+| A-7 페이지 | `"use client"`, `data.pages.flatMap` 평탄화, 4분기(로딩→스켈레톤 / 에러 / 빈→안내 / 정상→그리드). 중앙 컨테이너 `max-w-7xl mx-auto`, 3열 `grid-cols-1 sm:2 lg:3` | `app/explore/page.tsx` |
+| A-7 더보기 | `hasNextPage && <Button variant=outline onClick={fetchNextPage} disabled={isFetchingNextPage}>` (무한스크롤 X, 버튼 — YAGNI) | `app/explore/page.tsx` |
+| A-7 스켈레톤 | `GridSkeleton` 반응형화: `grid` 클래스 누락·`w-fullw-full` 오타 수정, 카드와 동일 `aspect-video`, 하드코딩 12 div → `Array.from(count).map` | `features/video/components/gridSkeleton.tsx` |
+
+> **검증**: `tsc --noEmit` 통과.
+> **카드 정보 결정**: 썸네일 + 이름 + **길이**(구간 대신 재생길이 채택). 디자인은 호버 토글 → **상시 오버레이**로 확정.
+> **업로더 = 제외(프라이버시)**: 관계는 `Video.user`로 이미 존재하나, 공개 갤러리 신원(이름·아바타) 노출은 휘발/프라이버시 기조와 충돌 → 동의 UX·익명(`isAnonymous`) 처리·표시범위 결정 선행 필요. 기술 비용은 낮음(`include` 한 줄).
+> **범위 밖(후속)**: 진입점 `/explore` 링크 = A-8 푸터/gnb. 첫 페이지 서버렌더(SEO) = MVP 이후.
+> **deferral**: `(public)` 라우트 그룹 분리 미적용 — 평범 라우트 유지(A-6 잔여와 동일).
+
+---
+
+## Phase A — 프론트: `/privacy` + 푸터 + 리브랜딩 (2026-06-29)
+
+| 단계 | 결과 | 위치 |
+|------|------|------|
+| A-8 처리방침 | `/privacy` 정적 서버 페이지(+`metadata`). 7개 섹션(운영방식·수집정보·이용목적·보관파기·제3자·문의·시행일), **실제 데이터 처리 기반**(IP/UA=`Session`, 30일 TTL, 공개클립 durable, 탈퇴 즉시삭제, YouTube 임베드 정책 고지). `max-w-3xl` 읽기 컬럼 + 수동 Tailwind(`@tailwindcss/typography` 미설치) | `app/privacy/page.tsx` |
+| A-8 푸터 | `footer.tsx` 신규 + `layout.tsx` 마운트. © · 개인정보처리방침 · 문의(mailto). 다크 배경·하어라인, 반응형(모바일 세로 → 데스크탑 좌우 분배) | `components/footer.tsx`, `app/layout.tsx` |
+| 진입점 | gnb에 **둘러보기 → `/explore`** 링크 추가(A-7에서 미뤄둔 진입점 해소). 푸터 아닌 **상시 header**로 결정 | `components/gnb.tsx` |
+| 리브랜딩 | **Youtube-clipper → Snipcut**. 상표 리스크 회피(브랜드명에 YouTube/Tube 미사용, 유튜브는 태그라인 설명만). 로고 이미지(`clip.png`) → **Pretendard 텍스트 워드마크**(정체성=타이포 우선과 정합). gnb·홈 히어로(`sr-only h1`→가시 h1)·footer ©·메타 title 일괄 교체, `clip.png` 미사용화. **인라인 SVG 마크**(`brandMark.tsx`: 구간 브래킷 `[ ]` + 레드 재생 삼각형, `fill-primary`) 워드마크 옆 추가 + **파비콘 교체**(`app/icon.svg` 파일 컨벤션, 구 `favicon.ico`·메타 `icons` 제거) | `components/gnb.tsx`, `app/page.tsx`, `components/footer.tsx`, `app/layout.tsx`, `components/brandMark.tsx`, `app/icon.svg` |
+
+> **검증**: `tsc --noEmit` 통과.
+> **공간 처리 결정**: gnb `mb-10`(헤더 마진) 제거 → **각 페이지 main이 자기 패딩(`px-4 py-16`) 책임**. explore·clipViewer main 패딩 신규.
+> **이걸로 Phase A 프론트 전체 완료**(A-0c·A-5·A-6·A-7·A-8). 다음은 Phase J.
+> **상표 판단**: 변호사 자문 아님. 포트폴리오 비상업 기준 — 브랜드명에서 유튜브 제거가 안전. 정확한 상표/도메인 중복은 별도 확인 권장.

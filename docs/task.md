@@ -16,8 +16,8 @@
 
 - [x] A-5: clipList 공개 토글 UI(Switch) + 공유=publish-on-share + RQ 무효화
 - [x] A-6: `/clip/[id]` 서버 뷰어 + `generateMetadata` OG (cache dedup)
-- [ ] A-7: `/explore` 갤러리(스켈레톤·페이지네이션)
-- [ ] A-8: `/privacy` 정적 페이지 + 푸터 링크
+- [x] A-7: `/explore` 갤러리(스켈레톤·페이지네이션·더보기) — 진입점 링크는 A-8에서
+- [x] A-8: `/privacy` 정적 페이지 + 푸터 + 진입점(gnb) + 리브랜딩(Snipcut)
 
 ## 디자인 리디자인 (신규 트랙, 2026-06-24 합의)
 

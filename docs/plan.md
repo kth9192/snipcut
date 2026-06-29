@@ -13,6 +13,8 @@
 > **갱신(2026-06-17)**: Phase U(의존성 업그레이드) 완료 → `done.md`.
 > **갱신(2026-06-23)**: **Phase A 백엔드/코어 완료**(A-0~A-4 + A-5 링크복사) → `done.md`. **남은 건 프론트 4건**: A-5 공개 토글 UI · A-6 `/clip/[id]` · A-7 `/explore` · A-8 `/privacy`.
 > **갱신(2026-06-24)**: **A-5·A-6 완료** → `done.md`. 메인 디자인 정체성(쿨톤 팔레트·에디토리얼 레이아웃·Pretendard 폰트) 적용(커밋 `5c7d330`). **남은: A-7 진행 중 · A-8.**
+> **갱신(2026-06-29)**: **A-7 `/explore` 갤러리 구현 완료**(`useInfiniteQuery`·카드·3열 그리드·더보기 버튼·반응형 스켈레톤, `tsc --noEmit` 통과). **남은: A-8.**
+> **갱신(2026-06-29)**: **A-8 완료**(`/privacy` + 푸터 + gnb `/explore` 진입점) → **Phase A 프론트 전체 완료** → `done.md`. 리브랜딩 **Youtube-clipper → Snipcut**(상표 리스크 회피·텍스트 워드마크). **다음: Phase J.**
 
 | 범위            | 내용                           | 비고                         |
 | --------------- | ------------------------------ | ---------------------------- |
@@ -32,9 +34,20 @@
 
 ---
 
-## Phase A — 남은 프론트 작업
+## 정리 백로그 (비긴급)
 
-> 백엔드(A-0~A-4 · A-5 링크복사) 완료 → `done.md`. 아래만 잔여.
+> axios 유지 결정(2026-06-24): fetch로도 가능하나 **전역 세션(401) 처리를 인터셉터 한곳에서** 한다는 명분으로 axios를 둔다. 단 현재 인터셉터가 no-op이라 그 명분이 코드로 실현돼 있지 않음 → 아래.
+
+- [ ] **axios 401 인터셉터** (`lib/axios.ts`): no-op → 실제 동작. 서버 라우트가 주는 `401`(세션 만료/무효)을 **response 인터셉터**에서 공통 처리.
+  - 주의: ① 반드시 `Promise.reject`로 재던짐(안 하면 RQ가 에러 인식 못 함) ② 인터셉터는 React 밖 → `window.location`/store로(`useRouter` 불가) ③ **익명 자동로그인과 충돌 금지** — 백그라운드 refetch 401에 화면 날리지 말 것
+  - 선결정 필요: 401 시 동작 = 로그인 리다이렉트 / 익명 재로그인 시도 / 토스트 중 택
+- (참고) RQ 레이어는 통일 완료 — 뮤테이션 훅 추출 + `videoKeys` 키 팩토리(`features/video/api/video.ts`).
+
+---
+
+## Phase A — 프론트 (완료)
+
+> 백엔드·프론트 전체 완료 → `done.md`. **다음은 Phase J.**
 > **선결정 확정값**: TTL 30일 비활성 · `/explore` 최신순(`id desc`) · 비활성 판정 = 최신 `Session.updatedAt`.
 
 ### 선결정 (구현)
@@ -46,41 +59,10 @@
 | /explore 페이징 | "더 보기" 버튼               | 무한스크롤 과함(YAGNI)        |
 | 썸네일          | next/image + `i.ytimg.com`   | OG·그리드 공용                |
 
-### A-0c. 공통 선행 ✅ 완료 → `done.md`
-
-> 타입 확장 · `extractVideoId` nocookie 수정 · `thumbnailUrl` 헬퍼 · next/image `i.ytimg.com` 완료.
-> **범위 제약(유지)**: 플레이리스트/비유튜브 = 범위 외 → `videoId` nullable, 폴백은 **호출 컴포넌트 책임**(A-6 OG 비움 / A-7 카드 플레이스박스). 상세 `done.md` · memory.
-
-### A-5. 공개/비공개 토글 UI ✅ 완료 → `done.md`
-
-> 잔여(소): 토글 자체엔 토스트 없음(복사만).
-
-### A-6. `/clip/[id]` 공유 페이지 ✅ 완료 → `done.md`
-
-> 잔여(소): `layout.tsx` `metadataBase`, 전용 `not-found.tsx`.
-> **deferral**: `(public)` 라우트 그룹 분리는 추후(별도) — A-7도 평범 라우트 우선.
-
-### A-7. `/explore` 갤러리 (`app/explore/page.tsx`) ← 진행 중
-
-> API 확정: `GET /api/video/public?cursor=<id>` → `{ result: Video[], nextCursor: number|null }` (id desc, 20/page). 썸네일 도메인 `i.ytimg.com` 이미 허용(A-0c).
-
-- **0. 라우트 그룹**: `app/explore/page.tsx` 평범한 라우트로 먼저. `(public)` 그룹 분리는 추후(파일 이동 리스크 회피).
-- **1. 데이터 레이어** (`features/video/api/video.ts`): `PUBLIC_CLIP_LIST_KEY` + fetcher(`/video/public`, `params: cursor != null ? {cursor} : undefined`) + `usePublicClipList` = `useInfiniteQuery`. ⚠️ `getNextPageParam: (last) => last.nextCursor ?? undefined` (null→undefined 매핑).
-- **2. 페이지** (`"use client"`): `data.pages.flatMap(p => p.result)` 평탄화. 분기 로딩→스켈레톤 / 빈→"공개 클립 없음" / 정상→그리드.
-- **3. 카드** (`features/video/components/clipCard.tsx` 신규): `<Link href={/clip/${id}}>` + 썸네일(`thumbnailUrl(videoId)`, null이면 폴백 `fullback_video_thumbnail_placeholder.svg`) + 이름 + 구간(`convertIndicatorFormat`).
-- **4. 스켈레톤 + 더보기**: `animate-pulse` 카드 N개 / `hasNextPage && <Button onClick={fetchNextPage} disabled={isFetchingNextPage}>더 보기</Button>`.
-- **5. 그리드 + 진입점**: `grid-cols-1 sm:2 lg:3 gap-4`. `/explore` 링크는 A-8 푸터에서.
-- 빌드 순서: **1(훅) → 3(카드) → 2(조립) → 4**. SEO 서버렌더는 후속(MVP는 client).
-
-### A-8. 개인정보처리방침 (`app/privacy/page.tsx`) + 푸터 (`layout.tsx`)
-
-- 정적 페이지: 익명 운영(이메일·실명 미수집), 수집 항목(세션 IP/UA·저장 클립), 공개 클립 보존, 보관기간(30일 비활성 정리), 파기(탈퇴 버튼), 제3자 제공 없음, 문의 `kth9193@gmail.com`.
-- **푸터 신설**(현재 없음): `layout.tsx`에 미니 푸터 → `/privacy`·`/explore` 링크.
-
-### 구현 순서 (잔여)
+### 구현 순서
 
 ```
-A-0c ✅ → A-5 ✅ → A-6 ✅ → A-7 (/explore) ←진행 → A-8 (/privacy + 푸터)
+A-0c ✅ → A-5 ✅ → A-6 ✅ → A-7 ✅ → A-8 ✅ — Phase A 프론트 완료 · 다음 Phase J
 ```
 
 ### 변경 금지 / 주의
@@ -100,8 +82,8 @@ A-0c ✅ → A-5 ✅ → A-6 ✅ → A-7 (/explore) ←진행 → A-8 (/privacy 
 - [x] A-0c: `Video` 타입 확장 + nocookie 수정 + `thumbnailUrl` 헬퍼 + next/image `i.ytimg.com`
 - [x] A-5: 공개 토글 UI(Switch) + 공유=publish-on-share
 - [x] A-6: `/clip/[id]` + `generateMetadata` OG (cache dedup)
-- [ ] A-7: `/explore` 갤러리(스켈레톤·페이지네이션)
-- [ ] A-8: `/privacy` 정적 페이지 + 푸터 링크
+- [x] A-7: `/explore` 갤러리(스켈레톤·페이지네이션·더보기) — 진입점 링크는 A-8에서
+- [x] A-8: `/privacy` 정적 페이지 + 푸터 + 진입점(gnb `/explore`) + 리브랜딩(Snipcut)
 
 ---
 

@@ -10,8 +10,8 @@ import useAlert from "@/hooks/useAlert";
 import useSession from "@/hooks/useSession";
 import { CheckBadgeIcon, ScissorsIcon } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
+import { BrandMark } from "@/components/brandMark";
 import classnames from "classnames";
-import Image from "next/image";
 import { useRef, useState } from "react";
 
 const Player = dynamic(() => import("@/features/video/components/player"), {
@@ -42,15 +42,10 @@ export default function Home() {
       <div className="flex w-full max-w-5xl flex-col items-center gap-14">
         {/* 히어로 */}
         <header className="flex flex-col items-center gap-3 text-center">
-          <h1 className="sr-only">Youtube-clipper</h1>
-          <Image
-            src={"/clip.png"}
-            alt={"Youtube-clipper"}
-            width={2000}
-            height={1001}
-            priority
-            className="h-24 w-auto"
-          />
+          <h1 className="flex items-center gap-3 font-heading text-5xl font-bold tracking-tight">
+            <BrandMark className="size-10" />
+            Snipcut
+          </h1>
           <p className="text-sm font-medium text-muted-foreground">
             좋아하는 유튜브 영상의 구간을 잘라 저장하고 공유해 보세요
           </p>

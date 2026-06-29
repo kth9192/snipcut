@@ -6,12 +6,7 @@ import {
   PlayIcon,
   TrashIcon,
 } from "@heroicons/react/24/outline";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  removeVideoClip,
-  toggleClipPublic,
-  VIDEO_CLIP_LIST_KEY,
-} from "../api/video";
+import { useRemoveClip, useToggleClipPublic } from "../api/video";
 import { useVideoControl } from "../hooks/useVideoControl";
 import { Video } from "../types/video";
 import { convertIndicatorFormat } from "../utils/time";
@@ -21,23 +16,11 @@ interface ClipProps {
 }
 
 function Clip({ video }: ClipProps) {
-  const queryClient = useQueryClient();
-
   const { loadClip } = useVideoControl();
   const { setToastVisible } = systemStore((state) => state);
 
-  const { mutate: removeClip } = useMutation({
-    mutationFn: removeVideoClip,
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: VIDEO_CLIP_LIST_KEY }),
-  });
-
-  const { mutate: togglePublic } = useMutation({
-    mutationFn: ({ id, isPublic }: { id: number; isPublic: boolean }) =>
-      toggleClipPublic(id, isPublic),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: VIDEO_CLIP_LIST_KEY }),
-  });
+  const { mutate: removeClip } = useRemoveClip();
+  const { mutate: togglePublic } = useToggleClipPublic();
 
   const handleCopyVideoLink = async (coppedLink: string) => {
     try {
