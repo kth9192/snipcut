@@ -6,7 +6,7 @@ import React from "react";
 
 function NotFoundPage() {
   return (
-    <main className="flex mx-auto w-full max-w-3xl px-4">
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4">
       <EmptyState
         icon={<Compass className="size-10" />}
         title="페이지를 찾을 수 없어요"

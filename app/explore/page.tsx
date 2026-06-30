@@ -21,7 +21,7 @@ function ExplorePage() {
   const clips = data?.pages.flatMap((item) => item.result) ?? [];
 
   return (
-    <main className="w-full min-h-screen max-w-7xl mx-auto px-4 py-16">
+    <main className="w-full flex-1 max-w-7xl mx-auto px-4 py-16">
       <header className="mb-10">
         <h1 className="text-3xl font-bold tracking-tight">둘러보기</h1>
         <p className="mt-2 text-muted-foreground">

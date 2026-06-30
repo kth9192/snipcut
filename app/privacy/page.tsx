@@ -6,7 +6,7 @@ export const metadata: Metadata = {
 
 function PrivacyPage() {
   return (
-    <main className="mx-auto w-full min-h-screen max-w-3xl px-4 py-16">
+    <main className="mx-auto w-full flex-1 max-w-3xl px-4 py-16">
       <h1 className="font-heading text-3xl font-bold tracking-tight">
         개인정보처리방침
       </h1>

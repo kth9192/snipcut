@@ -35,7 +35,7 @@ export default function Home() {
   } = videoStore((state) => state);
 
   return (
-    <main className="flex min-h-screen flex-col items-center px-4 py-16 lg:py-24">
+    <main className="flex flex-1 flex-col items-center px-4 py-16 lg:py-24">
       <div className="flex w-full max-w-5xl flex-col items-center gap-14">
         {/* 히어로 */}
         <header className="flex flex-col items-center gap-3 text-center">

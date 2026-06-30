@@ -130,9 +130,9 @@ html {
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply flex flex-col min-h-screen bg-background text-foreground;
   }
   html {
-    @apply font-sans;
+    @apply font-sans min-h-screen;
   }
 }
