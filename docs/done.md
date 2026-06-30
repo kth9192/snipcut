@@ -23,6 +23,9 @@
 | Phase D | 디자인 시스템 구현 | 2026-06-02 | globals.css CSS 변수 Pinterest 팔레트로 교체, `--radius` 1rem, dead code 삭제. Header/page.tsx/clipList.tsx plain button → `<Button>` variant 전환. Slider 썸 `bg-primary`, track colors `#e60023`/`#dadad3` |
 | Phase U | 의존성 업그레이드 | 2026-06-17 | next/react 패치, zustand 5, react-player 3, Prisma 7, react-spinners 0.17. eslint 10 보류. 커밋 `c3a586f`~`9ddc097` (세부 아래) |
 | Phase A (백엔드/코어) | 공유 클립 인프라 + 휘발 정책 재설계 | 2026-06-23 | isPublic·videoId 스키마+인덱스, extractVideoId 정규화·백필·테스트, 로그아웃=세션종료/탈퇴 분리, TTL cron, 클립 GET·PATCH·public 목록 API (세부 아래) |
+| SWR → React Query | 서버 상태 레이어 전환 | 2026-06-23 | `swrProvider`→`queryProvider`, `videoKeys` 키 팩토리 + 뮤테이션/쿼리 훅 통일. 커밋 `d4036e4` |
+| Phase A (프론트) | 토글 UI·공유 뷰어·explore·privacy + Snipcut 리브랜딩 | 2026-06-29 | A-5~A-8 전체 완료 (세부 아래) |
+| 공개 페이지 디자인 폴리시 | 공유 뷰어·카드·explore·not-found·푸터 정비 (D0~D6) | 2026-06-30 | 전역 Toast·lucide 통일·EmptyState·쿨다크 푸터 토큰 (세부 아래). 커밋 `1d9cd9f`·`5b11c1f`·`f68552f` |
 
 ---
 
@@ -147,3 +150,22 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 > **공간 처리 결정**: gnb `mb-10`(헤더 마진) 제거 → **각 페이지 main이 자기 패딩(`px-4 py-16`) 책임**. explore·clipViewer main 패딩 신규.
 > **이걸로 Phase A 프론트 전체 완료**(A-0c·A-5·A-6·A-7·A-8). 다음은 Phase J.
 > **상표 판단**: 변호사 자문 아님. 포트폴리오 비상업 기준 — 브랜드명에서 유튜브 제거가 안전. 정확한 상표/도메인 중복은 별도 확인 권장.
+
+---
+
+## 공개 페이지 디자인 폴리시 — D0~D6 (2026-06-30)
+
+> 근거: 앱 스크린샷 검증(2026-06-29) — 메인은 완성도 높아 손 안 댐, **공개 얼굴(공유 뷰어·explore·카드)이 허전**해 정비. 디자인 시스템(색·토큰) 유지, 레이아웃·계층만. 선결정 확정: **P1 = 라이트 전용** · **P2 = 쿨다크 푸터 토큰 신설**.
+
+| 단계 | 결과 | 위치 |
+|------|------|------|
+| D0 | 전역 Toast: `systemStore` `showToast`/`hideToast`/`reset` + `toastMsg`(`setToastVisible` 제거). `Toast` 프롭+토큰색(`bg-card`)+`fixed` 하단중앙. `GlobalToast` 래퍼 layout 1회 마운트, `page.tsx` 로컬 Toast 제거. 곁다리: heroicons 제거 → lucide 통일(`@heroicons/react` 삭제) | `stores/systemStore.ts`, `components/Toast.tsx`·`globalToast.tsx`, `app/layout.tsx`·`page.tsx` |
+| D1 | 공유 뷰어 `clipViewer.tsx`: 복사 대상 = **공유 페이지 링크**(`${origin}/clip/${id}`). 복사 로직 공통 훅 `useCopyToast` 추출(`clip.tsx` 중복 제거). explore CTA(`Button asChild`+`next/link`). 위계 정리(메타 muted·복사 outline·플레이어 `rounded-xl` 프레임·`hr`→여백)·range 공백버그 | `features/video/components/clipViewer.tsx`·`clip.tsx`, `features/video/hooks/useCopyToast.tsx` |
+| D3 | 카드 `clipCard.tsx`: 하단 그라데이션(`from-black/70`)+blur 페이드(mask)·제목 좌측 `text-sm`·길이 배지(우상단)·hover `scale-[1.02]`+lift+이미지 줌 | `features/video/components/clipCard.tsx` |
+| D4 | explore 헤더(h1 "둘러보기"+설명) + 공통 `EmptyState` 신설(빈=`Clapperboard`·에러=`TriangleAlert`) 연결 | `app/explore/page.tsx`, `components/emptyState.tsx` |
+| D2 | not-found: 루트 `app/not-found.tsx` + `app/clip/[id]/not-found.tsx`. `EmptyState` 재사용, 홈·둘러보기 CTA | `app/not-found.tsx`, `app/clip/[id]/not-found.tsx` |
+| D5 | 스켈레톤 토큰화 `bg-gray-200` → `bg-muted` | `features/video/components/gridSkeleton.tsx` |
+| D6 | 푸터 쿨다크 토큰: globals.css `--footer`/`--footer-foreground`(oklch hue 255) 신설 + `@theme` 노출 → `bg-footer text-footer-foreground`. P1=라이트전용이라 `.dark` 변형 없음 | `app/globals.css`, `components/footer.tsx` |
+
+> **검증**: `tsc --noEmit` 통과. 코딩 주체는 사용자, `plan.md`는 순서·선결정·재사용 포인터만 관리했음.
+> **DRY 결과**: 링크 복사 = `useCopyToast` 1곳, 빈/에러/not-found = `EmptyState` 1곳으로 통일.
