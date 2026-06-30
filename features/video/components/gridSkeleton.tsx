@@ -21,7 +21,7 @@ export const GridSkeleton = ({
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className={cn("aspect-video w-full rounded-md bg-gray-200", itemClass)}
+          className={cn("aspect-video w-full rounded-md bg-muted", itemClass)}
         />
       ))}
     </div>

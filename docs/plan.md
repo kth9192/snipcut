@@ -184,8 +184,8 @@ D0(전역 Toast·선행) → D1(공유 뷰어) → D3(카드) → D4(explore 헤
 
 - [x] D0: 전역 Toast — `systemStore.showToast`/`hideToast` · `Toast.tsx` 프롭+토큰 · `GlobalToast` 래퍼 layout 마운트 · `useAlert` 자동소멸 · `page.tsx`/`clip.tsx` 정리 (tsc 통과). 곁다리: heroicons 제거→lucide 통일
 - [x] D1: `clipViewer.tsx` — 복사=공유링크(`${origin}/clip/${id}`) · 복사로직 공통 훅 `useCopyToast` 추출(clip.tsx 중복 제거) · explore CTA(`Button asChild`+Link) · 위계 정리(메타 muted·복사 outline·플레이어 프레임) · range 버그. (tsc 통과)
-- [ ] D3: `clipCard.tsx` — 오버레이 그라데이션(`from-black/70`)+py+좌측정렬+제목 `text-sm`+길이 배지 · hover `group-hover:scale-[1.02]`/ring + 이미지 `group-hover:scale-105`
-- [ ] D4: `explore/page.tsx` — h1 "둘러보기"+설명 · 빈/에러 → 공통 `EmptyState`(신규)
-- [ ] D2: `app/clip/[id]/not-found.tsx`(신규) — 죽은/비공개 링크 안내 + 홈·explore CTA(EmptyState 재사용)
-- [ ] D5: `gridSkeleton.tsx` — `bg-gray-200`→`bg-muted` · (선택) 모바일 count 축소
-- [ ] D6: `footer.tsx` — P2(b)면 쿨다크 토큰 신설 후 적용 / (a)면 현행 유지
+- [x] D3: `clipCard.tsx` — 하단 그라데이션(`from-black/70`)+blur 페이드(mask)+제목 `text-sm` 좌측 · 길이 배지(우상단) · hover `scale-[1.02]`+lift + 이미지 `scale-105`
+- [x] D4: `explore/page.tsx` — h1 "둘러보기"+설명 · 빈/에러 → 공통 `EmptyState`(신규, `components/`). 빈=`Clapperboard`·에러=`TriangleAlert`
+- [x] D2: 루트 `app/not-found.tsx` + `app/clip/[id]/not-found.tsx`(둘 다 신규) — `EmptyState` 재사용, 홈·explore CTA. (page.tsx `notFound()` 기존 배선 사용)
+- [x] D5: `gridSkeleton.tsx` — `bg-gray-200`→`bg-muted`. (모바일 count 축소는 YAGNI 스킵)
+- [x] D6: `footer.tsx` — **P2(b) 쿨다크 토큰**: globals.css `--footer`/`--footer-foreground`(oklch hue 255) 신설+`@theme` 노출 → `bg-footer text-footer-foreground`. P1=라이트전용이라 `.dark` 변형 없음

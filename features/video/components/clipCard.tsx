@@ -10,8 +10,11 @@ interface ClipCardProps {
 
 function ClipCard({ video }: ClipCardProps) {
   return (
-    <li className="flex flex-col gap-2 group font-medium">
-      <Link href={`/clip/${video.id}`} className="block">
+    <li className="flex flex-col group">
+      <Link
+        href={`/clip/${video.id}`}
+        className="block overflow-hidden rounded-md transition-all duration-300 group-hover:-translate-y-0.5 group-hover:scale-[1.02]"
+      >
         <div className="relative aspect-video w-full overflow-hidden rounded-md bg-black">
           <Image
             src={
@@ -21,14 +24,14 @@ function ClipCard({ video }: ClipCardProps) {
             alt={video.name}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className="object-cover"
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
-          <div className="w-full backdrop-blur-md bg-black/50 absolute bottom-0 px-4">
-            <div className="text-lg font-semibold truncate text-white text-right">
+          <span className="absolute top-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white">
+            {convertIndicatorFormat(video.endAt - video.startAt)}
+          </span>
+          <div className="w-full bg-linear-to-t from-black/70 to-transparent backdrop-blur-md mask-[linear-gradient(to_top,black_40%,transparent)] absolute bottom-0 inset-x-0 pt-8 pb-2 px-3">
+            <div className="text-sm font-semibold truncate text-white ">
               {video.name}
-            </div>
-            <div className="text-right text-white">
-              {convertIndicatorFormat(video.endAt - video.startAt)}
             </div>
           </div>
         </div>

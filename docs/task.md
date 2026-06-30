@@ -25,12 +25,13 @@
 
 - **메인 리디자인 완료**(커밋 `5c7d330`·`83f544e`): 쿨톤 팔레트·에디토리얼 레이아웃·Pretendard·워크스페이스 그룹핑·브랜딩 통일(Snipcut).
 - **공개 페이지 폴리시 (진행)** — 앱 스크린샷 검증(2026-06-29): 메인 OK, 공유 뷰어·explore·카드 허전 → 정비.
-  - 선결정: **P1 다크모드 범위**(권장 라이트 전용) · **P2 푸터 톤**(쿨다크 토큰 신설해야 효과)
+  - 선결정 **확정(2026-06-30)**: **P1 = 라이트 전용** · **P2 = 쿨다크 토큰 신설**
   - [x] D0 전역 Toast(선행) — `showToast`/`hideToast` 스토어 + `GlobalToast` layout 마운트 (tsc 통과)
   - [x] (정리) heroicons 제거 → lucide 통일 (3파일·6아이콘 + `@heroicons/react` 패키지 삭제)
   - [x] D1 공유 뷰어 본문 — 복사=공유링크 `${origin}/clip/${id}` · 공통 훅 `useCopyToast`(clip.tsx 중복 제거) · explore CTA · 위계 정리(메타 muted·복사 outline·플레이어 프레임) (tsc 통과)
-  - [ ] D3 카드 오버레이/hover
-  - [ ] D4 explore 헤더 + 공통 `EmptyState`(신규)
-  - [ ] D2 clip `not-found`(D4 재사용)
-  - [ ] D5 스켈레톤 토큰화(`bg-gray-200`→`bg-muted`)
-  - [ ] D6 푸터 톤(P2 확정 후)
+  - [x] D3 카드 — 그라데이션+blur페이드·제목 좌측 text-sm·길이 배지·hover scale/lift+이미지 줌
+  - [x] D4 explore 헤더 + 공통 `EmptyState`(`components/`, 빈/에러 연결)
+  - [x] D2 not-found — 루트 `app/not-found.tsx` + clip 전용, EmptyState 재사용
+  - [x] D5 스켈레톤 토큰화(`bg-gray-200`→`bg-muted`)
+  - [x] D6 푸터 쿨다크 토큰(`--footer` 신설→`bg-footer`)
+  - **→ 공개 페이지 폴리시 트랙 완료**
