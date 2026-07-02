@@ -23,7 +23,7 @@ const initialVideoState = {
   fullLeng: 0,
 };
 
-export const videoStore = create<VideoState>()((set) => ({
+export const useVideoStore = create<VideoState>()((set) => ({
   videoId: undefined,
   currentMin: 0,
   currentMax: 0,

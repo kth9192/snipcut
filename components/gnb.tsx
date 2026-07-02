@@ -103,7 +103,11 @@ function Gnb() {
             </Button>
           </div>
         ) : (
-          <Button onClick={handleLogin} disabled={isPending || isLoading}>
+          <Button
+            onClick={handleLogin}
+            disabled={isPending || isLoading}
+            className="rounded-full"
+          >
             회원가입 없이 자동 로그인
           </Button>
         )}

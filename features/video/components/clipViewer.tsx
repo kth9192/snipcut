@@ -6,6 +6,8 @@ import { useCopyToast } from "../hooks/useCopyToast";
 import { Video } from "../types/video";
 import { convertIndicatorFormat } from "../utils/time";
 import Player from "./player";
+import useVideoHotkeys from "../hooks/use-video-hotkeys";
+import { useRef } from "react";
 
 interface ClipViewerProps {
   clip: Video;
@@ -13,6 +15,8 @@ interface ClipViewerProps {
 
 function ClipViewer({ clip }: ClipViewerProps) {
   const { copyWithToast } = useCopyToast();
+  const playerRef = useRef<HTMLVideoElement | null>(null);
+  useVideoHotkeys({ ref: playerRef });
 
   const range = `${convertIndicatorFormat(clip.startAt)} ~ ${convertIndicatorFormat(clip.endAt)}`;
   const leng = `${convertIndicatorFormat(clip.endAt - clip.startAt)}`;

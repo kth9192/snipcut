@@ -7,9 +7,13 @@ interface InputRangeProps {
   max: number;
   values: number[];
   onChange: (value: number[]) => void;
+  loop?: boolean;
 }
 
-function Slider({ max, values, onChange }: InputRangeProps) {
+const ACTIVE_COLORS = ["#dadad3", "#e60023", "#dadad3"];
+const IDEL_COLORS = ["#dadad3", "#9ca3af", "#dadad3"];
+
+function Slider({ max, values, onChange, loop = true }: InputRangeProps) {
   return (
     <div className="flex flex-wrap justify-center items-center w-full h-8">
       <Range
@@ -35,7 +39,7 @@ function Slider({ max, values, onChange }: InputRangeProps) {
               style={{
                 background: getTrackBackground({
                   values,
-                  colors: ["#dadad3", "#e60023", "#dadad3"], // hairline, primary, hairline — JS API, CSS vars not supported
+                  colors: loop ? ACTIVE_COLORS : IDEL_COLORS,
                   min: 0,
                   max: max,
                 }),

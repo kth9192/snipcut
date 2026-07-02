@@ -5,12 +5,18 @@ import { Button } from "@/components/ui/button";
 import ClipList from "@/features/video/components/clipList";
 import Slider from "@/features/video/components/slider";
 import { useVideoControl } from "@/features/video/hooks/useVideoControl";
-import { videoStore } from "@/features/video/stores/videoStore";
+import { useVideoStore } from "@/features/video/stores/use-video-store";
 import useSession from "@/hooks/useSession";
-import { Scissors } from "lucide-react";
+import { CircleQuestionMark, Repeat, Scissors } from "lucide-react";
 import classnames from "classnames";
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
+import useVideoHotkeys from "@/features/video/hooks/use-video-hotkeys";
+import ShortcutHelpDialog from "@/features/video/components/shortcut-help-dialog";
+import PlayheadMarker from "@/features/video/components/playhead-marker";
+import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 const Player = dynamic(() => import("@/features/video/components/player"), {
   ssr: false,
@@ -18,11 +24,20 @@ const Player = dynamic(() => import("@/features/video/components/player"), {
 
 export default function Home() {
   const { session } = useSession();
-  const { setVideo, handleDuration, saveClip } = useVideoControl();
+  const playerRef = useRef<HTMLVideoElement | null>(null);
+  const [isShortcutHelpOpen, setIsShortcutHelpOpen] = useState(false);
 
   const searchInput = useRef<HTMLInputElement>(null);
   const [isFocused, setIsFocused] = useState(false);
   const nameRef = useRef<string>("");
+
+  const [loopEnabled, setLoopEnabled] = useState(true);
+
+  const { setVideo, handleDuration, saveClip } = useVideoControl();
+  useVideoHotkeys({
+    ref: playerRef,
+    onOpenShortcutHelp: () => setIsShortcutHelpOpen((prev) => !prev),
+  });
 
   const {
     fullLeng,
@@ -32,7 +47,7 @@ export default function Home() {
     title,
     setCurrentMin,
     setCurrentMax,
-  } = videoStore((state) => state);
+  } = useVideoStore((state) => state);
 
   return (
     <main className="flex flex-1 flex-col items-center px-4 py-16 lg:py-24">
@@ -72,7 +87,7 @@ export default function Home() {
           />
           <Button
             size="sm"
-            className="shrink-0"
+            className="shrink-0 rounded-full"
             onClick={() =>
               searchInput.current && setVideo(searchInput.current.value)
             }
@@ -85,38 +100,75 @@ export default function Home() {
         <div className="flex w-full flex-col items-center gap-8 lg:flex-row lg:items-start lg:justify-center">
           {/* 좌: 작업 패널 */}
           <section className="flex w-full max-w-xl flex-col items-center gap-6 rounded-2xl border border-border/70 bg-card p-8">
-            <h2
-              className={classnames(
-                "w-full truncate text-center font-heading",
-                title
-                  ? "text-xl font-bold tracking-tight text-foreground"
-                  : "text-base font-medium text-muted-foreground",
-              )}
-            >
-              {title || "원하는 구간을 지정하고 저장해 보세요"}
-            </h2>
-
+            <div className="flex items-center gap-2">
+              <h2
+                className={classnames(
+                  "w-full truncate text-center font-heading",
+                  title
+                    ? "text-xl font-bold tracking-tight text-foreground"
+                    : "text-base font-medium text-muted-foreground",
+                )}
+              >
+                {title || "원하는 구간을 지정하고 저장해 보세요"}
+              </h2>
+              <ShortcutHelpDialog
+                isOpen={isShortcutHelpOpen}
+                onOpenChange={setIsShortcutHelpOpen}
+              >
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="단축키 도움말"
+                >
+                  <CircleQuestionMark className="size-4 text-muted-foreground" />
+                </Button>
+              </ShortcutHelpDialog>
+            </div>
             {videoUrl ? (
               <Player
                 videoUrl={videoUrl}
                 currentMin={currentMin}
                 currentMax={currentMax}
                 onDurationChange={handleDuration}
+                playerRef={playerRef}
               />
             ) : (
               <div className="aspect-video w-full rounded-lg border border-border bg-muted" />
             )}
 
+            <div className="flex  items-center gap-2 mx-auto">
+              <Label htmlFor="loop-switch" className="mr-2">
+                구간 반복
+              </Label>
+              <Switch
+                id="loop-switch"
+                checked={loopEnabled}
+                onCheckedChange={setLoopEnabled}
+              />
+            </div>
+
             <div className="flex w-full items-center gap-3">
               <Scissors className="size-5 shrink-0 text-muted-foreground" />
-              <Slider
-                max={fullLeng}
-                values={[currentMin, currentMax]}
-                onChange={(value) => {
-                  setCurrentMin(value[0]);
-                  setCurrentMax(value[1]);
-                }}
-              />
+              <div className="relative flex-1">
+                <Slider
+                  max={fullLeng}
+                  values={[currentMin, currentMax]}
+                  onChange={(value) => {
+                    const [nextMin, nextMax] = value;
+
+                    if (nextMax !== currentMax && playerRef.current) {
+                      playerRef.current.currentTime = Math.max(
+                        nextMin,
+                        nextMax - 2,
+                      ); // 루프 끝에 바로 도달해서 바로 루프앞으로 돌아가는걸 방지
+                    }
+                    setCurrentMin(value[0]);
+                    setCurrentMax(value[1]);
+                  }}
+                  loop={loopEnabled}
+                />
+                <PlayheadMarker playerRef={playerRef} max={fullLeng} />
+              </div>
             </div>
 
             {session.isLoggedIn && (

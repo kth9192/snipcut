@@ -26,6 +26,7 @@
 | SWR → React Query | 서버 상태 레이어 전환 | 2026-06-23 | `swrProvider`→`queryProvider`, `videoKeys` 키 팩토리 + 뮤테이션/쿼리 훅 통일. 커밋 `d4036e4` |
 | Phase A (프론트) | 토글 UI·공유 뷰어·explore·privacy + Snipcut 리브랜딩 | 2026-06-29 | A-5~A-8 전체 완료 (세부 아래) |
 | 공개 페이지 디자인 폴리시 | 공유 뷰어·카드·explore·not-found·푸터 정비 (D0~D6) | 2026-06-30 | 전역 Toast·lucide 통일·EmptyState·쿨다크 푸터 토큰 (세부 아래). 커밋 `1d9cd9f`·`5b11c1f`·`f68552f` |
+| 편집 타임라인 인터랙션 | 재생 위치 세로선 + 루프 on/off + 엣지 프리뷰 시크 (Phase J 파생) | 2026-07-02 | `playhead-marker.tsx`·`switch.tsx` 신규, Player `loop` 게이트, Slider onChange `max-2초` seek (세부 아래) |
 
 ---
 
@@ -169,3 +170,23 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 
 > **검증**: `tsc --noEmit` 통과. 코딩 주체는 사용자, `plan.md`는 순서·선결정·재사용 포인터만 관리했음.
 > **DRY 결과**: 링크 복사 = `useCopyToast` 1곳, 빈/에러/not-found = `EmptyState` 1곳으로 통일.
+
+---
+
+## 편집 타임라인 인터랙션 (2026-07-02)
+
+> Phase J `i`/`o` 테스트하려니 "지금 재생 위치"가 화면에 없음(탐색바 range는 자른 구간만 표시) → 재생 위치 표시 + 구간 확인 UX 파생. 코딩 주체는 사용자, 설계·리뷰는 대화로.
+
+| 항목 | 결과 | 위치 |
+|------|------|------|
+| 세로선(playhead) | rAF로 `playerRef.currentTime` 읽어 트랙 위 위치 표시. leaf 컴포넌트 로컬 state라 store/page 리렌더 안 침 | `features/video/components/playhead-marker.tsx` 신규 |
+| 루프 on/off | shadcn `Switch` 토글 → Player `loop` prop 게이트. OFF면 구간 밖 자유 탐색(가둠 해제), 바 채움색 빨강↔회색 상태표시. radix-ui 단일패키지라 별도 설치 없음 | `components/ui/switch.tsx` 신규, `player.tsx`·`slider.tsx`·`app/page.tsx` |
+| 엣지 프리뷰 시크 | 오른쪽 thumb 드래그 시 `max-2초`로 seek(Slider `onChange`). min은 `currentMin` effect가 담당 | `app/page.tsx`, `features/video/components/player.tsx` |
+| i/o 가드 | `time !== undefined`로 t=0 허용 + 범위 교차 방지(`i`: `<max`, `o`: `>min`) | `features/video/hooks/use-video-hotkeys.ts` |
+
+> **변경 금지 / 주의** (memory: `video-timeline-interaction-model`)
+> - **세로선은 표시 전용** — 클릭/드래그 seek 금지. react-range 트랙 기본 제스처("트랙 클릭 = 가까운 thumb 이동")와 충돌. 탐색은 유튜브 네이티브 컨트롤에 위임.
+> - **Player `loop` 기본값 `true` 유지** — `clipViewer.tsx`는 `loop` 미주입이라 기본 true라야 공유 클립 반복 유지(false면 공유페이지 반복 깨짐).
+> - **max 프리뷰 시크는 `onChange`에만** — `currentMax` effect로 옮기면 `o` 핫키에 2초 되감김 딸려감. `-2초`는 `currentTime >= max` 즉시 루프 바운스 회피.
+>
+> **잔여**: `i`/`o` 핸들러 `console.log` 디버그 제거(Phase J 마무리 시).

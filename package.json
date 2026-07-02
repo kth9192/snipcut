@@ -31,6 +31,7 @@
     "radix-ui": "^1.6.0",
     "react": "19.2.7",
     "react-dom": "19.2.7",
+    "react-hotkeys-hook": "^5.3.3",
     "react-player": "^3.4.0",
     "react-range": "^1.8.14",
     "shadcn": "^4.11.0",
@@ -50,6 +51,7 @@
   "devDependencies": {
     "@tailwindcss/forms": "^0.5.11",
     "@tailwindcss/postcss": "^4.3.1",
+    "@ttsc/graph": "^0.16.7",
     "@types/node": "25.9.3",
     "@types/ws": "^8.5.10",
     "babel-plugin-react-compiler": "^1.0.0",
@@ -59,7 +61,8 @@
     "postcss": "8.5.15",
     "prisma": "^7.8.0",
     "tailwindcss": "^4.3.1",
-    "typescript": "6.0.3",
+    "ttsc": "^0.16.7",
+    "typescript": "7.0.1-rc",
     "vitest": "^4.1.9"
   }
 }
