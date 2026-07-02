@@ -28,7 +28,7 @@
 | 공개 페이지 디자인 폴리시 | 공유 뷰어·카드·explore·not-found·푸터 정비 (D0~D6) | 2026-06-30 | 전역 Toast·lucide 통일·EmptyState·쿨다크 푸터 토큰 (세부 아래). 커밋 `1d9cd9f`·`5b11c1f`·`f68552f` |
 | 편집 타임라인 인터랙션 | 재생 위치 세로선 + 루프 on/off + 엣지 프리뷰 시크 (Phase J 파생) | 2026-07-02 | `playhead-marker.tsx`·`switch.tsx` 신규, Player `loop` 게이트, Slider onChange `max-2초` seek. 커밋 `d4695c1` (세부 아래) |
 | Phase J | 키보드 단축키 (i/o · ? 도움말 · Enter 저장) | 2026-07-02 | i/o 인아웃 · shift+? 도움말 모달 · 이름창 Enter 저장. `S` 전역키·`1`–`9` 클립로드 폐기. 커밋 `d4695c1`·`8438024` (세부 아래) |
-| axios 401 인터셉터 | 세션 만료(401) 공통 처리 | 2026-07-02 | `lib/axios.ts` response 인터셉터: 토스트 + `authClient.signOut()` 수렴, `/auth` 제외·dedupe 플래그·`Promise.reject` 재던짐. refresh token 미도입(근거 `research.md` 인증·세션 전략) |
+| axios 401 인터셉터 | 세션 만료(401) 공통 처리 | 2026-07-02 | `lib/axios.ts` response 인터셉터: 토스트 + `authClient.signOut()` 수렴, `/auth` 제외·dedupe 플래그·`Promise.reject` 재던짐. refresh token 미도입(근거 `research.md` 인증·세션 전략). 커밋 `0382d9b` |
 
 ---
 
