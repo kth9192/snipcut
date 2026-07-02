@@ -216,3 +216,6 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 > - **저장은 `S` 전역키 대신 이름 입력창 `Enter`**: 저장은 이름(파라미터)이 필요한 신중한 동작이고, 훅이 폼 포커스 시 비활성이라 "이름 입력 → 블러 → S" 흐름이 부자연스러움. 이름 바로 옆 Enter가 자연스럽고 discoverable(도움말에도 명시).
 > - **`1`–`9` 클립 로드 = 범위 제외**: 인덱스가 불투명(카드에 번호 표기 필요)하고 최신순 목록이라 순서 가변. 로드는 클립 카드 클릭으로 충분(YAGNI).
 > - **키 확정 근거**: `i`/`o`는 영상편집 관례(in/out, Premiere·DaVinci). `shift+s`는 `S`와 니모닉 충돌로 폐기.
+> - **`Space`(재생/정지) 드롭**: YouTube iframe 네이티브 단축키가 이미 처리 → Player `playing` 상태 리프트 불필요(KISS).
+> - **`i`/`o` = ref 리프트(방식 B)**: store 매 프레임 write(리렌더 낭비)·imperative handle 대신 playerRef를 page로 리프트해 눌린 순간에만 읽음.
+> - **후속(보류)**: J-4 사용자 커스텀 바인딩 — 데모 불필요.
