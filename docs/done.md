@@ -26,8 +26,8 @@
 | SWR → React Query | 서버 상태 레이어 전환 | 2026-06-23 | `swrProvider`→`queryProvider`, `videoKeys` 키 팩토리 + 뮤테이션/쿼리 훅 통일. 커밋 `d4036e4` |
 | Phase A (프론트) | 토글 UI·공유 뷰어·explore·privacy + Snipcut 리브랜딩 | 2026-06-29 | A-5~A-8 전체 완료 (세부 아래) |
 | 공개 페이지 디자인 폴리시 | 공유 뷰어·카드·explore·not-found·푸터 정비 (D0~D6) | 2026-06-30 | 전역 Toast·lucide 통일·EmptyState·쿨다크 푸터 토큰 (세부 아래). 커밋 `1d9cd9f`·`5b11c1f`·`f68552f` |
-| 편집 타임라인 인터랙션 | 재생 위치 세로선 + 루프 on/off + 엣지 프리뷰 시크 (Phase J 파생) | 2026-07-02 | `playhead-marker.tsx`·`switch.tsx` 신규, Player `loop` 게이트, Slider onChange `max-2초` seek (세부 아래) |
-| Phase J | 키보드 단축키 (i/o · ? 도움말 · Enter 저장) | 2026-07-02 | i/o 인아웃 · shift+? 도움말 모달 · 이름창 Enter 저장. `S` 전역키·`1`–`9` 클립로드 폐기 (세부 아래) |
+| 편집 타임라인 인터랙션 | 재생 위치 세로선 + 루프 on/off + 엣지 프리뷰 시크 (Phase J 파생) | 2026-07-02 | `playhead-marker.tsx`·`switch.tsx` 신규, Player `loop` 게이트, Slider onChange `max-2초` seek. 커밋 `d4695c1` (세부 아래) |
+| Phase J | 키보드 단축키 (i/o · ? 도움말 · Enter 저장) | 2026-07-02 | i/o 인아웃 · shift+? 도움말 모달 · 이름창 Enter 저장. `S` 전역키·`1`–`9` 클립로드 폐기. 커밋 `d4695c1`·`8438024` (세부 아래) |
 
 ---
 
@@ -197,6 +197,7 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 ## Phase J — 키보드 단축키 (2026-07-02)
 
 > 전략: `product.md` Direction J. DB 변경 없음. `react-hotkeys-hook` + 도움말 모달. 코딩 주체는 사용자, 설계·리뷰는 대화로.
+> 커밋: `d4695c1`(i/o·`?` 도움말) → `8438024`(Enter 저장 전환·`console.log` 정리·`S`/`1`–`9` 범위 결정).
 
 | 키 | 동작 | 위치 |
 |----|------|------|
