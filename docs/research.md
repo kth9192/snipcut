@@ -69,6 +69,19 @@
 
 ---
 
+## 인증·세션 전략
+
+better-auth **stateful 세션**(DB `Session` row + 쿠키) 채택 — stateless JWT 아님. 익명 데모라 access/refresh token 회전이 애초에 불필요한 구조다.
+
+- **갱신**: sliding expiration(`updateAge`/`expiresAt`)으로 서버가 활동 중 세션을 자동 연장 → **클라이언트 refresh token 로직 불필요**(서버가 투명하게 처리).
+- **취소**: `Session` row 삭제로 즉시 무효화(탈퇴·cron 정리). stateless JWT의 "취소 불가 → 단기 토큰 → refresh 필요" 문제 자체가 없음.
+- **익명 특성**: 만료된 익명 세션은 재인증할 자격증명이 없음 → 재로그인은 갱신이 아니라 **빈 새 계정 생성**. 그래서 401은 "복구" 대상이 아니라 "종료"가 맞다.
+- **401 처리(구현 완료 2026-07-02)**: `lib/axios.ts` response 인터셉터 한 곳에서 토스트 + `authClient.signOut()`으로 수렴 → UI가 로그아웃 상태로 자연 복귀. 가드: `Promise.reject` 재던짐 · `/auth/*` 제외 · 병렬 dedupe 플래그. 상세 `plan.md`.
+
+> **설계 근거(면접용)**: "익명 클립 데모라 stateless JWT 대신 better-auth stateful 세션(sliding expiration)을 택했다. 세션 연장은 서버가 자동 처리하므로 클라이언트 refresh token 로직이 불필요하고, 401은 세션 완전 만료/취소라는 예외 상황이라 단일 response 인터셉터에서 로그아웃 처리로 수렴시켰다."
+
+---
+
 ## 디렉터리 구조
 
 ```
@@ -120,7 +133,7 @@ lib/
 ├─ auth.ts                    # better-auth 서버 인스턴스 (anonymous + Prisma 어댑터)
 ├─ authClient.ts              # better-auth 클라이언트 인스턴스
 ├─ db.ts                      # Prisma + NeonDB 클라이언트 (PrismaNeon)
-├─ axios.ts                   # Axios 인스턴스 (baseURL: /api) — 401 인터셉터 현재 no-op
+├─ axios.ts                   # Axios 인스턴스 (baseURL: /api) — 401 인터셉터: 세션만료→토스트+signOut (인증·세션 전략)
 ├─ youtube.ts                 # extractVideoId(url), thumbnailUrl(videoId)
 └─ utils.ts                   # cn() — shadcn 전용
 
@@ -245,7 +258,6 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 
 | 위치 | 내용 |
 |------|------|
-| `lib/axios.ts` | 401 응답 인터셉터가 no-op — 세션 만료 공통 처리 미구현(`plan.md` 정리 백로그) |
 | ESLint | 9→10 보류: `eslint-plugin-react`가 eslint 10 비호환(`context.getFilename` 제거) |
 | 배포 | `BETTER_AUTH_SECRET` 미설정 시 재시작마다 세션 무효화 / `CRON_SECRET` 필요 |
 | `/explore` | 첫 페이지 서버 렌더(SEO) 미적용 — MVP 이후 |

@@ -46,6 +46,7 @@ export const useVideoClipList = () => {
   const { data, error, isLoading, isFetching, refetch } = useQuery({
     queryKey: videoKeys.list(),
     queryFn: clipListFetcher,
+    retry: false,
   });
 
   return { data: data?.data, error, isLoading, isFetching, refetch };

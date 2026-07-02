@@ -33,11 +33,9 @@
 
 ## 정리 백로그 (비긴급)
 
-> axios 유지 결정(2026-06-24): fetch로도 가능하나 **전역 세션(401) 처리를 인터셉터 한곳에서** 한다는 명분으로 axios를 둔다. 단 현재 인터셉터가 no-op이라 그 명분이 코드로 실현돼 있지 않음 → 아래.
+> axios 유지 결정(2026-06-24): 전역 세션(401) 처리를 인터셉터 한곳에서 한다는 명분. **2026-07-02 실현 완료** → `done.md`.
 
-- [ ] **axios 401 인터셉터** (`lib/axios.ts`): no-op → 실제 동작. 서버 라우트가 주는 `401`(세션 만료/무효)을 **response 인터셉터**에서 공통 처리.
-  - 주의: ① 반드시 `Promise.reject`로 재던짐(안 하면 RQ가 에러 인식 못 함) ② 인터셉터는 React 밖 → `window.location`/store로(`useRouter` 불가) ③ **익명 자동로그인과 충돌 금지** — 백그라운드 refetch 401에 화면 날리지 말 것
-  - 선결정 필요: 401 시 동작 = 로그인 리다이렉트 / 익명 재로그인 시도 / 토스트 중 택
+- [x] **axios 401 인터셉터** (`lib/axios.ts`): 세션 만료(401) → 토스트 + `authClient.signOut()`으로 수렴(UI 로그아웃 상태 복귀). 가드: `Promise.reject` 재던짐·`/auth/*` 제외·dedupe 플래그. refresh token 미도입(stateful 세션, 근거 `research.md` 인증·세션 전략). → `done.md`
 - (참고) RQ 레이어는 통일 완료 — 뮤테이션 훅 추출 + `videoKeys` 키 팩토리(`features/video/api/video.ts`).
 
 ---
