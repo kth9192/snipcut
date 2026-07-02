@@ -31,15 +31,6 @@
 
 ---
 
-## 정리 백로그 (비긴급)
-
-> axios 유지 결정(2026-06-24): 전역 세션(401) 처리를 인터셉터 한곳에서 한다는 명분. **2026-07-02 실현 완료** → `done.md`.
-
-- [x] **axios 401 인터셉터** (`lib/axios.ts`): 세션 만료(401) → 토스트 + `authClient.signOut()`으로 수렴(UI 로그아웃 상태 복귀). 가드: `Promise.reject` 재던짐·`/auth/*` 제외·dedupe 플래그. refresh token 미도입(stateful 세션, 근거 `research.md` 인증·세션 전략). → `done.md`
-- (참고) RQ 레이어는 통일 완료 — 뮤테이션 훅 추출 + `videoKeys` 키 팩토리(`features/video/api/video.ts`).
-
----
-
 ## Phase A — 공유 클립 + 기조 재설계 (완료)
 
 > 백엔드(A-0~A-4)·프론트(A-0c·A-5~A-8) 전체 완료 → `done.md`. 세부 위치·결정은 그쪽 참조.
