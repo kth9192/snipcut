@@ -57,15 +57,15 @@ function ShortcutHelpDialog({
             </kbd>
             <span>클립 끝점(out) 설정</span>
           </div>
-          <div className="space-x-2">
-            <div>이름 입력창</div>
+          <div className="flex items-center gap-2">
+            <div>이름 입력창에 있을때</div>
             <div>+</div>
             <kbd className="rounded border bg-muted px-1.5 py-0.5 text-xs font-semibold">
               Enter
             </kbd>
             <div>클립 이름 입력 중 저장</div>
           </div>
-          <div className="space-x-2">
+          <div className="flex items-center gap-2">
             <kbd className="rounded border bg-muted px-1.5 py-0.5 text-xs font-semibold">
               Shift
             </kbd>
