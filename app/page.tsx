@@ -183,7 +183,7 @@ export default function Home() {
                   }}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
-                      nameRef.current = event.currentTarget.value;
+                      saveClip(nameRef.current);
                     }
                   }}
                 />

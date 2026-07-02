@@ -15,9 +15,6 @@ function useVideoHotkeys({ ref, onOpenShortcutHelp }: useVideoHotkeysProps) {
     const time = ref.current?.currentTime;
     if (time !== undefined && time < currentMax) {
       setCurrentMin(time);
-      console.log("hotkey I: set min", time);
-    } else {
-      console.log("hotkey I: skipped", { time, currentMax });
     }
   });
 
@@ -25,14 +22,10 @@ function useVideoHotkeys({ ref, onOpenShortcutHelp }: useVideoHotkeysProps) {
     const time = ref.current?.currentTime;
     if (time !== undefined && time > currentMin) {
       setCurrentMax(time);
-      console.log("hotkey O: set max", time);
-    } else {
-      console.log("hotkey O: skipped", { time, currentMin });
     }
   });
 
-  useHotkeys("shift+slash", (event) => {
-    console.log("hotkey ? pressed");
+  useHotkeys("shift+slash", () => {
     onOpenShortcutHelp?.();
   });
 }

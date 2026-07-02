@@ -11,12 +11,12 @@
 > 결정(2026-06-10): 스파인 전체가 아니라 **A + J만 먼저 출하**해 "공유되는 클립 앱"을 빠르게 띄운다. 차별점 M(집계)·N(검색·AI)은 데모 배포 후 재결정.
 >
 > **진행 경과**: Phase U(2026-06-17) → SWR→React Query 전환(2026-06-23) → Phase A 백엔드·프론트 전체(~2026-06-29) → 공개 페이지 디자인 폴리시 D0~D6(2026-06-30). 전부 `done.md`.
-> **현재**: Phase J 진행 중 — J-1·J-3 완료, J-2는 `i`/`o` 완료(`S`·`1`–`9` 남음). J 테스트 중 파생된 **편집 타임라인 인터랙션**(세로선·루프 토글·엣지 프리뷰 시크)은 완료(2026-07-02) → `done.md`.
+> **현재**: Phase J 완료(2026-07-02) → `done.md`. `i`/`o`·`?` 도움말 완료, 저장은 이름 입력창 **Enter**로 확정(`S` 전역키 폐기), `1`–`9` 클립 로드는 범위 제외. J 파생 **편집 타임라인 인터랙션**(세로선·루프 토글·엣지 프리뷰 시크)도 완료.
 
 | 범위            | 내용                           | 비고                       |
 | --------------- | ------------------------------ | -------------------------- |
 | **Phase A**     | 공유 클립 페이지 + 기조 재설계 | ✅ 완료 → `done.md`        |
-| **Phase J**     | 키보드 단축키                  | **활성** — J-1·J-3 완료, J-2 `S`/`1`–`9` 남음 (편집 타임라인 파생분 → `done.md`) |
+| **Phase J**     | 키보드 단축키                  | ✅ 완료 → `done.md` (`i`/`o`·`?`·Enter 저장. `S`·`1`–`9` 폐기) |
 | M·N·I·H·F·C(풀) | **보류**                       | A·J 출하 후 재결정         |
 
 ---
@@ -55,9 +55,9 @@
 
 ---
 
-## Phase J — 키보드 퍼스트 인터랙션
+## Phase J — 키보드 퍼스트 인터랙션 (완료 2026-07-02)
 
-> 전략 근거: `product.md` Direction J. **DB 변경 없음.** `react-hotkeys-hook` + 도움말 모달 1개. 난이도 ★.
+> 전략 근거: `product.md` Direction J. **DB 변경 없음.** `react-hotkeys-hook` + 도움말 모달 1개. 난이도 ★. 완료 상세 → `done.md`.
 
 ### 선결정 (확정 2026-07-01)
 
@@ -65,51 +65,18 @@
 - **`i` / `o`(in/out 지정) = 방식 B(ref 리프트)**: 현재 재생 시각은 `HTMLVideoElement.currentTime`으로 존재하나 Player 내부 ref에 갇힘. store 매 프레임 write(리렌더 낭비)·imperative handle 대신 **playerRef를 page로 리프트해 눌린 순간에만 읽는다**. Player엔 `ref`만 주입 → 순수 UI 유지.
 - **키 확정: `i`/`o` (2026-07-01)**: 구간 시작/끝을 영상 편집기 관례 `i`/`o`(in/out 포인트, Premiere·DaVinci)로 확정. 초기안 `[`/`]`·후보 `shift+s`/`shift+e` 폐기 — `shift+s`는 `S`(저장)와 니모닉 충돌, 기호 키는 `react-hotkeys-hook` code≠token 함정(`/` 등은 `event.code`가 `"slash"`라 `"shift+/"`가 안 먹음). `i`/`o`는 단독 알파벳이라 매칭 안전.
 
-### 단축키 매핑
+### 최종 단축키 (2026-07-02 확정)
 
-| 키        | 동작                            | 연결 지점                                     |
-| --------- | ------------------------------- | --------------------------------------------- |
-| `i` / `o` | 현재 재생 지점을 구간 in / out(시작/끝) | playerRef `currentTime` → `setCurrentMin/Max` |
-| `S`       | 현재 구간 클립 저장             | `useVideoControl.saveClip(name)`              |
-| `1`–`9`   | n번째 저장 클립 로드            | `useVideoControl.loadClip(clip)`              |
-| `?`       | 단축키 도움말 모달              | J-3                                           |
+| 키        | 동작                                   | 비고                                          |
+| --------- | -------------------------------------- | --------------------------------------------- |
+| `i` / `o` | 현재 재생 지점을 구간 in / out(시작/끝) | playerRef `currentTime` → `setCurrentMin/Max`, 범위 가드·t=0 허용 |
+| `Enter`   | 클립 저장                              | 이름 입력창 포커스 중 저장. **`S` 전역키 폐기** — 저장은 이름 파라미터 필요 + 폼 포커스 시 훅 비활성이라 전역키 부적합 |
+| `?`       | 단축키 도움말 모달                     | `shift+slash`                                 |
 
-### J-0. 의존성
-
-- `pnpm add react-hotkeys-hook`. (설치·스텁 `use-video-hotkey.ts` 존재 → 확인만)
-
-### J-1. Player 현재시각 노출 (방식 B — ✅ 완료)
-
-- `playerRef`는 **optional prop**. Player 내부에서 `const ref = playerRef ?? internalPlayerRef`로 fallback → 외부 ref 있으면 그걸, 없으면 자기 것. (`forwardRef`·`next/dynamic` ref 통과 문제 회피, Player는 여전히 독립 완결)
-- `page.tsx`만 `i`/`o`용으로 주입. `clipViewer.tsx`는 미주입(내부 ref로 구간 루프 동작). 소비자는 currentTime 필요할 때만 opt-in.
-
-### J-2. 단축키 훅 배선 (`features/video/hooks/use-video-hotkeys.ts`)
-
-- `useHotkeys`로 매핑을 `useVideoControl`/`videoStore`/playerRef에 연결.
-- 입력 필드(URL·클립이름 input) 포커스 시 비활성 — `enableOnFormTags` off 유지.
-- `S` 저장 이름: 현재 `nameRef`(page 로컬) → 훅 호출 시 이름 소스를 인자로 전달.
-- `1`–`9`: 클립 리스트(`useVideoList`) n번째 → `loadClip`.
-
-### J-3. 도움말 모달 (`features/video/components/ShortcutHelp.tsx` 신규)
-
-- `?` 입력 시 단축키 목록 모달. shadcn `Dialog` 재사용, 디자인 시스템 계층 준수.
-
-### J-4. (선택) 사용자 커스텀 바인딩 — 보류
-
-- 기본값 고정으로 먼저 출하. localStorage 커스터마이즈는 데모엔 불필요 → 과도 구현 지양, 후속.
-
-### 구현 순서
-
-```
-J-0 (설치·확인) → J-1 (playerRef 리프트) → J-2 (훅 배선: `i`/`o`·`S`·`1`–`9`) → J-3 (도움말 모달)
-```
-
-### 체크리스트
-
-- [x] J-0: `react-hotkeys-hook` 설치 확인
-- [x] J-1: `playerRef` = optional prop + Player 내부 fallback(`playerRef ?? internalPlayerRef`). page만 주입, clipViewer는 미주입(내부 ref)
-- [ ] J-2: `i`/`o` 완료(범위 가드 + t=0 허용 `time !== undefined`). **남음**: `S`(저장)·`1`–`9`(클립 로드) 미배선 + `i`/`o` 핸들러 `console.log` 디버그 잔여 제거
-- [x] J-3: `shortcut-help-dialog.tsx` + `shift+slash`(`?`) 배선
+> **범위 제외**: `1`–`9`(N번째 클립 로드) — 인덱스가 불투명(카드 번호 표기 필요)하고 목록 순서가 가변이라 가치 낮음. 클립 로드는 카드 클릭 유지.
+> **완료분**: J-1(`playerRef` optional prop 리프트 + Player 내부 `?? internalPlayerRef` fallback, page만 주입·clipViewer 미주입) · J-2(`i`/`o` + Enter 저장, `enableOnFormTags` off) · J-3(`shortcut-help-dialog.tsx`, shadcn `Dialog`). 디버그 `console.log` 제거 완료.
+> **J-4 사용자 커스텀 바인딩**: 보류(데모 불필요, 후속).
+> **키 확정 근거**: `i`/`o`는 영상편집 관례(in/out). 기호 키는 `react-hotkeys-hook`에서 `event.code` 함정(`/`=`"slash"`) → `shift+slash` 사용. `shift+s`는 `S`와 니모닉 충돌로 폐기.
 
 ---
 

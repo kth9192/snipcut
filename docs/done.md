@@ -27,6 +27,7 @@
 | Phase A (프론트) | 토글 UI·공유 뷰어·explore·privacy + Snipcut 리브랜딩 | 2026-06-29 | A-5~A-8 전체 완료 (세부 아래) |
 | 공개 페이지 디자인 폴리시 | 공유 뷰어·카드·explore·not-found·푸터 정비 (D0~D6) | 2026-06-30 | 전역 Toast·lucide 통일·EmptyState·쿨다크 푸터 토큰 (세부 아래). 커밋 `1d9cd9f`·`5b11c1f`·`f68552f` |
 | 편집 타임라인 인터랙션 | 재생 위치 세로선 + 루프 on/off + 엣지 프리뷰 시크 (Phase J 파생) | 2026-07-02 | `playhead-marker.tsx`·`switch.tsx` 신규, Player `loop` 게이트, Slider onChange `max-2초` seek (세부 아래) |
+| Phase J | 키보드 단축키 (i/o · ? 도움말 · Enter 저장) | 2026-07-02 | i/o 인아웃 · shift+? 도움말 모달 · 이름창 Enter 저장. `S` 전역키·`1`–`9` 클립로드 폐기 (세부 아래) |
 
 ---
 
@@ -189,4 +190,27 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 > - **Player `loop` 기본값 `true` 유지** — `clipViewer.tsx`는 `loop` 미주입이라 기본 true라야 공유 클립 반복 유지(false면 공유페이지 반복 깨짐).
 > - **max 프리뷰 시크는 `onChange`에만** — `currentMax` effect로 옮기면 `o` 핫키에 2초 되감김 딸려감. `-2초`는 `currentTime >= max` 즉시 루프 바운스 회피.
 >
-> **잔여**: `i`/`o` 핸들러 `console.log` 디버그 제거(Phase J 마무리 시).
+> **잔여**: 없음 — `i`/`o` 핸들러 `console.log` 디버그는 Phase J 마무리(2026-07-02) 때 제거 완료.
+
+---
+
+## Phase J — 키보드 단축키 (2026-07-02)
+
+> 전략: `product.md` Direction J. DB 변경 없음. `react-hotkeys-hook` + 도움말 모달. 코딩 주체는 사용자, 설계·리뷰는 대화로.
+
+| 키 | 동작 | 위치 |
+|----|------|------|
+| `i` / `o` | 현재 재생 지점 → 구간 in/out. 범위 가드(`i`:`<max`, `o`:`>min`) + t=0 허용(`time !== undefined`) | `features/video/hooks/use-video-hotkeys.ts` |
+| `Enter` | 클립 저장(이름 입력창 포커스 중) → `saveClip(nameRef.current)` | `app/page.tsx` (name input `onKeyDown`) |
+| `shift+?` | 단축키 도움말 모달(shadcn `Dialog`) | `shortcut-help-dialog.tsx`, `app/page.tsx` |
+
+**J-1 playerRef 리프트**: `playerRef` = optional prop, Player 내부 `playerRef ?? internalPlayerRef` fallback. `page.tsx`만 주입, `clipViewer.tsx`는 미주입(내부 ref로 구간 루프). → Player 순수 UI 유지.
+
+**J-2 훅 배선**: `useHotkeys`로 `i`/`o`(playerRef currentTime → `setCurrentMin/Max`) 연결. 입력 필드 포커스 시 비활성(`enableOnFormTags` off).
+
+**J-3 도움말**: `?`(=`shift+slash`)로 모달 토글. 기호 키는 `react-hotkeys-hook` `event.code` 함정(`/`=`"slash"`)이라 `shift+slash`로 매핑.
+
+> **설계 결정 (2026-07-02)**
+> - **저장은 `S` 전역키 대신 이름 입력창 `Enter`**: 저장은 이름(파라미터)이 필요한 신중한 동작이고, 훅이 폼 포커스 시 비활성이라 "이름 입력 → 블러 → S" 흐름이 부자연스러움. 이름 바로 옆 Enter가 자연스럽고 discoverable(도움말에도 명시).
+> - **`1`–`9` 클립 로드 = 범위 제외**: 인덱스가 불투명(카드에 번호 표기 필요)하고 최신순 목록이라 순서 가변. 로드는 클립 카드 클릭으로 충분(YAGNI).
+> - **키 확정 근거**: `i`/`o`는 영상편집 관례(in/out, Premiere·DaVinci). `shift+s`는 `S`와 니모닉 충돌로 폐기.
