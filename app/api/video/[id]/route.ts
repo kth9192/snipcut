@@ -1,4 +1,6 @@
+import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { videoPatchSchema } from "@/features/video/types/video";
 import client from "@/lib/db";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
@@ -48,13 +50,15 @@ export async function PATCH(
   if (Number.isNaN(numId) || numId <= 0)
     return NextResponse.json({ result: "not found" }, { status: 404 });
 
-  const { isPublic } = await req.json();
+  const parsed = videoPatchSchema.safeParse(await req.json());
 
-  if (typeof isPublic !== "boolean")
+  if (!parsed.success)
     return NextResponse.json(
-      { error: "isPublic must be boolean" },
+      { error: z.flattenError(parsed.error) },
       { status: 400 },
     );
+
+  const { isPublic } = parsed.data;
 
   try {
     const result = await client.video.update({

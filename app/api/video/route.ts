@@ -1,4 +1,5 @@
-import { VideoRequest } from '@/features/video/types/video';
+import { z } from 'zod';
+import { videoRequestSchema } from '@/features/video/types/video';
 import { auth } from '@/lib/auth';
 import client from '@/lib/db';
 import { extractVideoId } from '@/lib/youtube';
@@ -31,15 +32,25 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const tmp: { data: VideoRequest } = await req.json();
+    const body = await req.json();
+    const parsed = videoRequestSchema.safeParse(body?.data);
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: z.flattenError(parsed.error) },
+        { status: 400 },
+      );
+    }
+
+    const { name, startAt, endAt, videoUrl } = parsed.data;
 
     await client.video.create({
       data: {
-        name: tmp.data.name,
-        startAt: tmp.data.startAt,
-        endAt: tmp.data.endAt,
-        videoUrl: tmp.data.videoUrl,
-        videoId: extractVideoId(tmp.data.videoUrl),
+        name,
+        startAt,
+        endAt,
+        videoUrl,
+        videoId: extractVideoId(videoUrl),
         user: {
           connect: { id: session.user.id },
         },

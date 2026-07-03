@@ -1,6 +1,6 @@
 import { useUploadClip } from "@/features/video/api/video";
 import { useVideoStore } from "@/features/video/stores/use-video-store";
-import { Video, createVideoResponse } from "@/features/video/types/video";
+import { Video } from "@/features/video/types/video";
 
 export function useVideoControl() {
   const { mutateAsync: uploadClip } = useUploadClip();
@@ -51,14 +51,12 @@ export function useVideoControl() {
   };
 
   const saveClip = async (name: string) => {
-    await uploadClip(
-      createVideoResponse({
-        name,
-        startAt: currentMin,
-        endAt: currentMax,
-        videoUrl,
-      }),
-    );
+    await uploadClip({
+      name,
+      startAt: currentMin,
+      endAt: currentMax,
+      videoUrl,
+    });
   };
 
   return { setVideo, handleDuration, loadClip, saveClip };
