@@ -21,6 +21,31 @@
 
 ---
 
+## 커스텀 플레이어 컨트롤 — iframe 포커스 트랩 제거 (Phase J 후속)
+
+> **문제**: YouTube는 교차출처 iframe이라, 영상/컨트롤 클릭으로 포커스가 iframe에 들어가면 `i`/`o` keydown이 부모 `document`(react-hotkeys-hook)에 도달 못 함 → "단축키가 가끔 안 먹음". 키를 iframe 안에서 가로채는 건 보안 경계라 불가 → **포커스를 iframe 밖에 두는 방식으로 해결.**
+> **근거**: react-player v3 ref = `HTMLVideoElement`(통합 media API, 이미 `currentTime`/`duration` 사용) → 커스텀 컨트롤도 `ref` 위에 얹으면 플랫폼 무관 유지. 비유튜브는 현재 범위 외(memory `playlist-out-of-scope`)라 "유연성 손실" 우려도 성립 안 함.
+
+### 선결정 (확정 2026-07-02)
+
+1. **play/pause 제어** ✅: 이미 리프트된 공유 `playerRef`로 `ref.paused ? play() : pause()`. 아이콘 상태는 `onPlay`/`onPause`로 동기화 → state 리프트 불필요, Player 순수 UI 유지.
+2. **포커스 트랩 제거** ✅: 플레이어 `pointer-events:none` + 투명 오버레이(부모, 클릭=play/pause). 오버레이·버튼은 부모라 포커스가 iframe에 안 넘어감 → `i`/`o` 항상 작동. (대안 "포커스 되뺏기"는 fragile → 기각)
+3. **스코프(최소)** ✅: play/pause + mute만 커스텀. 시크는 기존 range 슬라이더 + `PlayheadMarker` 재사용. 스크럽바·풀스크린·화질·자막·PiP = 후속(YAGNI).
+4. **`Space`=play/pause** ✅ 재도입: controls off로 YT가 Space를 안 먹으니 직접 재생/정지로 복원(Phase J 때 드롭했던 것).
+5. **초기 재생** ✅: autoplay-muted 유지(현행).
+
+### 작업 (선결정 후)
+
+- [ ] K-1 Player: `controls={false}` + `pointer-events:none` + 투명 오버레이(클릭 토글) + 컨트롤 바(play/pause·mute). `isPlaying`/`isMuted`는 media 이벤트로 동기화, 토글은 `ref`.
+- [ ] K-2 포커스 검증: 영상/컨트롤 조작 후에도 `i`/`o` 작동 확인.
+- [ ] K-3 (선택) `Space` hotkey 재도입 + 도움말 모달 항목 추가.
+- [ ] K-4 루프 상호작용 점검: pause 중 루프 시크 방지 등.
+
+> **변경 파일**: `player.tsx`(주), `page.tsx`(오버레이·레이아웃 소폭), (선택) `use-video-hotkeys.ts`·`shortcut-help-dialog.tsx`.
+> **주의**: Player 순수 UI 유지(store 미참조). 슬라이더 max 시크 `-2` 보정([page.tsx:159](../app/page.tsx))과 `o` 단축키 동작 일치도 이때 함께 정리(현재 `o`엔 그 보정 없음).
+
+---
+
 ## 리스크 잔존 항목
 
 | 항목             | 상태                                                                                         |

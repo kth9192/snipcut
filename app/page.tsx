@@ -2,21 +2,20 @@
 
 import { BrandMark } from "@/components/brandMark";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import ClipList from "@/features/video/components/clipList";
+import PlayheadMarker from "@/features/video/components/playhead-marker";
+import ShortcutHelpDialog from "@/features/video/components/shortcut-help-dialog";
 import Slider from "@/features/video/components/slider";
+import useVideoHotkeys from "@/features/video/hooks/use-video-hotkeys";
 import { useVideoControl } from "@/features/video/hooks/useVideoControl";
 import { useVideoStore } from "@/features/video/stores/use-video-store";
 import useSession from "@/hooks/useSession";
-import { CircleQuestionMark, Repeat, Scissors } from "lucide-react";
 import classnames from "classnames";
+import { CircleQuestionMark, Scissors } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
-import useVideoHotkeys from "@/features/video/hooks/use-video-hotkeys";
-import ShortcutHelpDialog from "@/features/video/components/shortcut-help-dialog";
-import PlayheadMarker from "@/features/video/components/playhead-marker";
-import { cn } from "@/lib/utils";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
 
 const Player = dynamic(() => import("@/features/video/components/player"), {
   ssr: false,
@@ -31,6 +30,7 @@ export default function Home() {
   const [isFocused, setIsFocused] = useState(false);
   const nameRef = useRef<string>("");
 
+  const [isPlaying, setIsPlaying] = useState(false);
   const [loopEnabled, setLoopEnabled] = useState(true);
 
   const { setVideo, handleDuration, saveClip } = useVideoControl();
@@ -48,6 +48,10 @@ export default function Home() {
     setCurrentMin,
     setCurrentMax,
   } = useVideoStore((state) => state);
+
+  const togglePlay = () => {
+    setIsPlaying((prev) => !prev);
+  };
 
   return (
     <main className="flex flex-1 flex-col items-center px-4 py-16 lg:py-24">
@@ -131,6 +135,9 @@ export default function Home() {
                 currentMax={currentMax}
                 onDurationChange={handleDuration}
                 playerRef={playerRef}
+                isPlaying={isPlaying}
+                loop={loopEnabled}
+                togglePlay={togglePlay}
               />
             ) : (
               <div className="aspect-video w-full rounded-lg border border-border bg-muted" />

@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { Play } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import ReactPlayer from "react-player";
 
 interface PlayerProps {
@@ -6,6 +7,8 @@ interface PlayerProps {
   currentMin: number;
   currentMax: number;
   onDurationChange: (duration: number) => void;
+  togglePlay?: () => void;
+  isPlaying?: boolean;
   loop?: boolean;
   playerRef?: React.RefObject<HTMLVideoElement | null>;
 }
@@ -16,6 +19,8 @@ const Player = ({
   currentMax,
   onDurationChange,
   playerRef,
+  togglePlay,
+  isPlaying = true,
   loop = true,
 }: PlayerProps) => {
   const durationReported = useRef(false);
@@ -64,18 +69,29 @@ const Player = ({
   }, [currentMin, currentMax, onDurationChange, ref, loop]);
 
   return (
-    <div className="aspect-video relative pt-[56.25%] ">
-      <div></div>
+    <div className="relative aspect-video w-full overflow-hidden rounded-lg">
       <ReactPlayer
-        className="absolute top-0 left-0"
+        className="absolute inset-0 h-full w-full pointer-events-none"
         width="100%"
         height="100%"
         ref={ref}
         src={videoUrl}
-        playing
+        playing={isPlaying}
         muted
-        controls
       />
+      {togglePlay && (
+        <button
+          type="button"
+          onClick={togglePlay}
+          className="absolute inset-0 z-10 flex items-center justify-center bg-transparent transition-colors hover:bg-black/10"
+        >
+          {!isPlaying && (
+            <span className="grid size-16 place-items-center rounded-full bg-black/55">
+              <Play className="size-8 fill-white text-white" />
+            </span>
+          )}
+        </button>
+      )}
     </div>
   );
 };
