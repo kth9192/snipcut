@@ -22,6 +22,10 @@ function useVideoHotkeys({ ref, onOpenShortcutHelp }: useVideoHotkeysProps) {
     const time = ref.current?.currentTime;
     if (time !== undefined && time > currentMin) {
       setCurrentMax(time);
+
+      if (ref.current) {
+        ref.current.currentTime = time - 2;
+      }
     }
   });
 

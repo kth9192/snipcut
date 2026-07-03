@@ -21,15 +21,12 @@ const initialVideoState = {
   currentMin: 0,
   currentMax: 0,
   fullLeng: 0,
+  title: "",
+  videoUrl: "",
 };
 
 export const useVideoStore = create<VideoState>()((set) => ({
-  videoId: undefined,
-  currentMin: 0,
-  currentMax: 0,
-  fullLeng: 0,
-  videoUrl: "",
-  title: "",
+  ...initialVideoState,
   setVideoId: (id: number) => set({ videoId: id }),
   setCurrentMin: (min: number) => set({ currentMin: min }),
   setCurrentMax: (max: number) => set({ currentMax: max }),
