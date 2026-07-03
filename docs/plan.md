@@ -46,6 +46,26 @@
 
 ---
 
+## API 에러 응답 계약 통일 + 저장 실패 피드백
+
+> 배경: zod 검증 도입(커밋 `edd27b6`)으로 400이 실제로 나가는데 — ① 에러 응답 형태가 라우트마다 제각각(`result`/`error` 키 혼용, `error`가 문자열이기도 `z.flattenError` 객체이기도, 오타 `sessison`, 500 대소문자 불일치)이라 클라가 신뢰하고 못 읽음 ② 저장 뮤테이션(`useUploadClip`)에 `onError`가 없어 400이 **조용히 실패**(예: 빈 이름 저장 시 무반응).
+
+### 1) 서버 — 에러 계약 통일 (선행)
+
+- 공통 형태 **`{ message: string, fieldErrors?: Record<string, string[]> }`** + 헬퍼 `apiError(message, status, fieldErrors?)` 신규(`lib/api.ts`).
+- 적용: `app/api/video/route.ts` · `app/api/video/[id]/route.ts` · `app/api/video/public/route.ts` (+ `auth/clean` · `cron/cleanup`).
+- 정리: `result`/`error` 혼용 → `message`로 통일 · 오타 `sessison` 수정 · 500 대소문자 통일 · 검증 400은 `fieldErrors = z.flattenError(err).fieldErrors`.
+- (범위 밖) 성공 응답 형태(`{data}`·`{result}`·`{}`·`{success:true}`) 통일은 별도 큰 건.
+
+### 2) 클라 — 저장 실패 피드백 (후행)
+
+- `useUploadClip`/`saveClip` 실패 시 `showToast(res.message)`(전역 `systemStore` 재사용). 필요 시 `fieldErrors`로 필드별.
+- **빈 이름 저장**이 지금 400인데 무반응 → 토스트로 피드백. (선택: 클라 선검증 `videoRequestSchema.safeParse` → 네트워크 전 즉시 피드백)
+
+> 순서 근거: 클라가 읽을 계약(1)이 서야 토스트(2)가 의미 있음. axios 인터셉터는 401만 처리하므로 400/기타는 이 뮤테이션 레벨에서.
+
+---
+
 ## 리스크 잔존 항목
 
 | 항목             | 상태                                                                                         |
