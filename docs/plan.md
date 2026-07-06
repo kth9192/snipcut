@@ -11,7 +11,7 @@
 > 결정(2026-06-10): 스파인 전체가 아니라 **A + J만 먼저 출하**해 "공유되는 클립 앱"을 빠르게 띄운다. 차별점 M(집계)·N(검색·AI)은 데모 배포 후 재결정.
 >
 > **진행 경과**: Phase U(2026-06-17) → SWR→React Query 전환(2026-06-23) → Phase A 백엔드·프론트 전체(~2026-06-29) → 공개 페이지 디자인 폴리시 D0~D6(2026-06-30). 전부 `done.md`.
-> **현재**: Phase J 완료(2026-07-02) → `done.md`. `i`/`o`·`?` 도움말 완료, 저장은 이름 입력창 **Enter**로 확정(`S` 전역키 폐기), `1`–`9` 클립 로드는 범위 제외. J 파생 **편집 타임라인 인터랙션**(세로선·루프 토글·엣지 프리뷰 시크)도 완료.
+> **현재**: Phase J 완료(2026-07-02) → `done.md`. `i`/`o`·`?` 도움말 완료, 저장은 이름 입력창 **Enter**로 확정(`S` 전역키 폐기), `1`–`9` 클립 로드는 범위 제외. J 파생 **편집 타임라인 인터랙션**(세로선·루프 토글·엣지 프리뷰 시크)도 완료. **API 에러 응답 계약 통일 + 저장/뮤테이션 실패 피드백**(2026-07-06)도 완료 → `done.md`(커밋 `a964ccd`).
 
 | 범위            | 내용                           | 비고                       |
 | --------------- | ------------------------------ | -------------------------- |
@@ -43,26 +43,6 @@
 
 > **변경 파일**: `player.tsx`(주), `page.tsx`(오버레이·레이아웃 소폭), (선택) `use-video-hotkeys.ts`·`shortcut-help-dialog.tsx`.
 > **주의**: Player 순수 UI 유지(store 미참조). 슬라이더 max 시크 `-2` 보정([page.tsx:159](../app/page.tsx))과 `o` 단축키 동작 일치도 이때 함께 정리(현재 `o`엔 그 보정 없음).
-
----
-
-## API 에러 응답 계약 통일 + 저장 실패 피드백
-
-> 배경: zod 검증 도입(커밋 `edd27b6`)으로 400이 실제로 나가는데 — ① 에러 응답 형태가 라우트마다 제각각(`result`/`error` 키 혼용, `error`가 문자열이기도 `z.flattenError` 객체이기도, 오타 `sessison`, 500 대소문자 불일치)이라 클라가 신뢰하고 못 읽음 ② 저장 뮤테이션(`useUploadClip`)에 `onError`가 없어 400이 **조용히 실패**(예: 빈 이름 저장 시 무반응).
-
-### 1) 서버 — 에러 계약 통일 (선행)
-
-- 공통 형태 **`{ message: string, fieldErrors?: Record<string, string[]> }`** + 헬퍼 `apiError(message, status, fieldErrors?)` 신규(`lib/api.ts`).
-- 적용: `app/api/video/route.ts` · `app/api/video/[id]/route.ts` · `app/api/video/public/route.ts` (+ `auth/clean` · `cron/cleanup`).
-- 정리: `result`/`error` 혼용 → `message`로 통일 · 오타 `sessison` 수정 · 500 대소문자 통일 · 검증 400은 `fieldErrors = z.flattenError(err).fieldErrors`.
-- (범위 밖) 성공 응답 형태(`{data}`·`{result}`·`{}`·`{success:true}`) 통일은 별도 큰 건.
-
-### 2) 클라 — 저장 실패 피드백 (후행)
-
-- `useUploadClip`/`saveClip` 실패 시 `showToast(res.message)`(전역 `systemStore` 재사용). 필요 시 `fieldErrors`로 필드별.
-- **빈 이름 저장**이 지금 400인데 무반응 → 토스트로 피드백. (선택: 클라 선검증 `videoRequestSchema.safeParse` → 네트워크 전 즉시 피드백)
-
-> 순서 근거: 클라가 읽을 계약(1)이 서야 토스트(2)가 의미 있음. axios 인터셉터는 401만 처리하므로 400/기타는 이 뮤테이션 레벨에서.
 
 ---
 

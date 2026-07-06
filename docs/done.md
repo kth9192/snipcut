@@ -29,6 +29,7 @@
 | 편집 타임라인 인터랙션 | 재생 위치 세로선 + 루프 on/off + 엣지 프리뷰 시크 (Phase J 파생) | 2026-07-02 | `playhead-marker.tsx`·`switch.tsx` 신규, Player `loop` 게이트, Slider onChange `max-2초` seek. 커밋 `d4695c1` (세부 아래) |
 | Phase J | 키보드 단축키 (i/o · ? 도움말 · Enter 저장) | 2026-07-02 | i/o 인아웃 · shift+? 도움말 모달 · 이름창 Enter 저장. `S` 전역키·`1`–`9` 클립로드 폐기. 커밋 `d4695c1`·`8438024` (세부 아래) |
 | axios 401 인터셉터 | 세션 만료(401) 공통 처리 | 2026-07-02 | `lib/axios.ts` response 인터셉터: 토스트 + `authClient.signOut()` 수렴, `/auth` 제외·dedupe 플래그·`Promise.reject` 재던짐. refresh token 미도입(근거 `research.md` 인증·세션 전략). 커밋 `0382d9b` |
+| API 에러 계약 통일 + 저장 피드백 | 에러 응답 `{ message }` 통일(ApiError) + 뮤테이션 onError 토스트 + saveClip 선검증 | 2026-07-06 | 라우트 5곳 통일, `toastApiError` 공통화, `mutateAsync`→`mutate`. 커밋 `a964ccd` (세부 아래) |
 
 ---
 
@@ -219,3 +220,30 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 > - **`Space`(재생/정지) 드롭**: YouTube iframe 네이티브 단축키가 이미 처리 → Player `playing` 상태 리프트 불필요(KISS).
 > - **`i`/`o` = ref 리프트(방식 B)**: store 매 프레임 write(리렌더 낭비)·imperative handle 대신 playerRef를 page로 리프트해 눌린 순간에만 읽음.
 > - **후속(보류)**: J-4 사용자 커스텀 바인딩 — 데모 불필요.
+
+---
+
+## API 에러 응답 계약 통일 + 저장·뮤테이션 실패 피드백 (2026-07-06)
+
+> 배경: zod 검증(커밋 `edd27b6`)으로 400이 실제로 나가는데 에러 응답 형태가 라우트마다 제각각(`result`/`error` 키 혼용, 문자열/객체 혼재, 오타 `sessison`, 500 대소문자)이라 클라가 못 읽음 + `useUploadClip`에 `onError` 부재로 저장 400이 **조용히 실패**. 코딩 주체는 사용자, 설계·리뷰는 대화로. 커밋 `a964ccd`.
+
+### 1) 서버 — 에러 계약 통일
+
+| 항목 | 결과 | 위치 |
+|------|------|------|
+| 헬퍼 | `ApiError(message, status, fieldErrors?)` → `NextResponse.json({ message, ...(fieldErrors && { fieldErrors }) }, { status })` + 계약 타입 `ApiErrorBody` export | `lib/api.ts` 신규 |
+| 라우트 5곳 | 에러 응답 `{ message }`로 통일 (`result`/`error` 혼용 정리 · `sessison` 오타 수정 · 500 대소문자 통일 · `auth/clean` `throw error`→JSON 500 · 검증 400 = `z.flattenError(err).fieldErrors`) | `app/api/video/route.ts`·`[id]`·`public`·`auth/clean`·`cron/cleanup` |
+
+> **범위 밖**: 성공 응답 형태(`{data}`·`{result}`·`{success:true}`) 통일은 미착수 — 별도 큰 건.
+
+### 2) 클라 — 저장·뮤테이션 실패 피드백
+
+| 항목 | 결과 | 위치 |
+|------|------|------|
+| 공통 헬퍼 | `toastApiError(fallback)`: 401은 axios 인터셉터가 전역 처리하므로 skip, 그 외 `error.response.data.message ?? fallback` 토스트 | `features/video/api/video.ts` |
+| 뮤테이션 3종 | `useUploadClip`·`useRemoveClip`·`useToggleClipPublic`에 `useMutation<AxiosResponse, AxiosError<ApiErrorBody>, TVars>` 제네릭 + `onError: toastApiError(...)` | `features/video/api/video.ts` |
+| 쿼리 제외 | `useVideoClipList`·`usePublicClipList`는 RQ v5에서 `onError` 제거 → 미적용(인터셉터 + 컴포넌트 `error` state가 담당) | — |
+| 선검증 | `saveClip`에 `videoRequestSchema.safeParse`(첫 실패 필드→한국어 토스트) + `mutateAsync`→`mutate`로 unhandled rejection 제거 | `features/video/hooks/useVideoControl.ts` |
+
+> **검증**: `tsc --noEmit` 통과. (`eslint`는 환경 의존성 깨짐 — `@typescript-eslint`가 참조하는 중첩 `typescript` 패키지 exports 미해석으로 `eslint .` 자체가 죽음 → 별도 복구 필요)
+> **2단 방어**: 흔한 케이스(빈 이름 등)는 선검증이 왕복 없이 차단, 서버 검증/경합/500은 `onError` 토스트가 수신.
