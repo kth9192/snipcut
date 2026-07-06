@@ -55,3 +55,16 @@ TypeScript를 Next.js보다 먼저 올렸다가 TypeScript 6이 Next.js 14와 �
 - 이득(소규모 앱 메모이제이션)과 리스크(전역 깨짐·취약한 per-component 예외)를 견줘 결정.
 
 **결정**: `reactCompiler` 비활성 유지. 상세 memory `react-compiler-better-auth-incompat`.
+
+---
+
+## R4 — 선결정 ✅ ≠ 구현 완료
+
+**발생 상황 (커스텀 플레이어 컨트롤)**  
+선결정 #1(play/pause = imperative `ref` + `onPlay`/`onPause` 동기화)·#5(autoplay 유지)에 ✅가 붙어 있었으나,
+실제 코드는 controlled `playing` prop + 클릭이 직접 상태를 뒤집는 방식이라 desync 위험이 있었고 autoplay도 실제론 꺼져 있었음.
+진척 점검 때 **코드와 대조해서야** 이탈을 발견.
+
+**원칙**  
+- 선결정의 ✅는 "방향이 확정됨"이지 "그 방식으로 구현됨"이 아니다.
+- 구현 상태는 K-체크리스트(`[ ]`)로 별도 추적하고, 진척 점검은 **plan 체크박스가 아니라 코드와 대조**해 판정한다.

@@ -11,6 +11,25 @@ function useVideoHotkeys({ ref, onOpenShortcutHelp }: useVideoHotkeysProps) {
   const { currentMin, currentMax, setCurrentMin, setCurrentMax } =
     useVideoStore();
 
+  useHotkeys("space", (event) => {
+    event.preventDefault();
+    ref.current?.paused ? ref.current.play() : ref.current?.pause();
+  });
+
+  useHotkeys("left", (event) => {
+    event.preventDefault();
+    const el = ref.current;
+    if (!el) return;
+    el.currentTime = Math.max(0, el.currentTime - 10);
+  });
+
+  useHotkeys("right", (event) => {
+    event.preventDefault();
+    const el = ref.current;
+    if (!el || !el.duration) return;
+    el.currentTime = Math.min(el.duration, el.currentTime + 10);
+  });
+
   useHotkeys("i", () => {
     const time = ref.current?.currentTime;
     if (time !== undefined && time < currentMax) {

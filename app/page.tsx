@@ -30,7 +30,6 @@ export default function Home() {
   const [isFocused, setIsFocused] = useState(false);
   const nameRef = useRef<string>("");
 
-  const [isPlaying, setIsPlaying] = useState(false);
   const [loopEnabled, setLoopEnabled] = useState(true);
   const [isMute, setIsMute] = useState(true);
 
@@ -49,10 +48,6 @@ export default function Home() {
     setCurrentMin,
     setCurrentMax,
   } = useVideoStore((state) => state);
-
-  const togglePlay = () => {
-    setIsPlaying((prev) => !prev);
-  };
 
   return (
     <main className="flex flex-1 flex-col items-center px-4 py-16 lg:py-24">
@@ -136,9 +131,7 @@ export default function Home() {
                 currentMax={currentMax}
                 onDurationChange={handleDuration}
                 playerRef={playerRef}
-                isPlaying={isPlaying}
                 loop={loopEnabled}
-                togglePlay={togglePlay}
                 mute={isMute}
               />
             ) : (

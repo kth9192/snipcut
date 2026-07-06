@@ -7,8 +7,6 @@ interface PlayerProps {
   currentMin: number;
   currentMax: number;
   onDurationChange: (duration: number) => void;
-  togglePlay?: () => void;
-  isPlaying?: boolean;
   loop?: boolean;
   mute?: boolean;
   playerRef?: React.RefObject<HTMLVideoElement | null>;
@@ -20,8 +18,6 @@ const Player = ({
   currentMax,
   onDurationChange,
   playerRef,
-  togglePlay,
-  isPlaying = true,
   mute = true,
   loop = true,
 }: PlayerProps) => {
@@ -29,6 +25,9 @@ const Player = ({
   const startedRef = useRef(false);
   const internalPlayerRef = useRef<HTMLVideoElement | null>(null);
   const ref = playerRef ?? internalPlayerRef;
+
+  // 재생 상태는 play/pause 이벤트로만 채우는 아이콘용 거울. 구동은 ref로 직접.
+  const [isPlaying, setIsPlaying] = useState(false);
 
   // src 변경 시 시작점/duration 보고 상태 초기화
   useEffect(() => {
@@ -70,6 +69,18 @@ const Player = ({
     return () => clearInterval(id);
   }, [currentMin, currentMax, onDurationChange, ref, loop]);
 
+  const togglePlay = () => {
+    const el = ref.current;
+
+    if (!el) return;
+
+    if (el.paused) {
+      el.play().catch(() => {});
+    } else {
+      el.pause();
+    }
+  };
+
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-lg">
       <ReactPlayer
@@ -78,24 +89,23 @@ const Player = ({
         height="100%"
         ref={ref}
         src={videoUrl}
-        playing={isPlaying}
         muted={mute}
         controls={false}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
       />
 
-      {togglePlay && (
-        <button
-          type="button"
-          onClick={togglePlay}
-          className="absolute inset-0 z-10 flex items-center justify-center bg-transparent transition-colors hover:bg-black/10"
-        >
-          {!isPlaying && (
-            <span className="grid size-16 place-items-center rounded-full bg-black/55">
-              <Play className="size-8 fill-white text-white" />
-            </span>
-          )}
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={togglePlay}
+        className="absolute inset-0 z-10 flex items-center justify-center bg-transparent transition-colors hover:bg-black/10"
+      >
+        {!isPlaying && (
+          <span className="grid size-16 place-items-center rounded-full bg-black/55">
+            <Play className="size-8 fill-white text-white" />
+          </span>
+        )}
+      </button>
     </div>
   );
 };

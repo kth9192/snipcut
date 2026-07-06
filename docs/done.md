@@ -30,6 +30,7 @@
 | Phase J | 키보드 단축키 (i/o · ? 도움말 · Enter 저장) | 2026-07-02 | i/o 인아웃 · shift+? 도움말 모달 · 이름창 Enter 저장. `S` 전역키·`1`–`9` 클립로드 폐기. 커밋 `d4695c1`·`8438024` (세부 아래) |
 | axios 401 인터셉터 | 세션 만료(401) 공통 처리 | 2026-07-02 | `lib/axios.ts` response 인터셉터: 토스트 + `authClient.signOut()` 수렴, `/auth` 제외·dedupe 플래그·`Promise.reject` 재던짐. refresh token 미도입(근거 `research.md` 인증·세션 전략). 커밋 `0382d9b` |
 | API 에러 계약 통일 + 저장 피드백 | 에러 응답 `{ message }` 통일(ApiError) + 뮤테이션 onError 토스트 + saveClip 선검증 | 2026-07-06 | 라우트 5곳 통일, `toastApiError` 공통화, `mutateAsync`→`mutate`. 커밋 `a964ccd` (세부 아래) |
+| 커스텀 플레이어 컨트롤 | controls off + 이벤트-거울 play/pause + Space/←→ 단축키 | 2026-07-06 | `isPlaying` Player 내부화·`onPlay`/`onPause` 동기화·pointer-events 오버레이·Space 재생/정지·←→ 10초 시크. K-4/autoplay/`o`클램프 잔여 (세부 아래) |
 
 ---
 
@@ -247,3 +248,22 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 
 > **검증**: `tsc --noEmit` + `eslint .` 통과. (검증 중 `eslint .`가 죽는 문제 발견 → 원인은 `typescript@7.0.1-rc`(네이티브 tsgo 포트)라 typescript-eslint가 classic JS API를 못 찾음. `typescript`를 classic `6.0.3`으로 되돌려 해소 — tsc·eslint 모두 정상. 커밋 별도.)
 > **2단 방어**: 흔한 케이스(빈 이름 등)는 선검증이 왕복 없이 차단, 서버 검증/경합/500은 `onError` 토스트가 수신.
+
+---
+
+## 커스텀 플레이어 컨트롤 — iframe 포커스 트랩 제거 (2026-07-06)
+
+> Phase J 후속. `controls={false}`로 YT 네이티브 컨트롤을 없애 iframe 포커스 트랩을 제거하고, 재생상태를 controlled prop → **imperative `ref` + 이벤트-거울**로 전환. 코딩 = 모델·사용자 공동, 설계·리뷰는 대화로. 배경·선결정 원본은 plan 이력(git) 참조.
+
+| 단계 | 결과 | 위치 |
+|------|------|------|
+| K-1 이벤트-거울 | `isPlaying`을 page → **Player 내부 state로 이동**. 구동=`el.paused ? el.play().catch() : el.pause()`(imperative), 아이콘 state=`onPlay`/`onPause`가 채우는 거울. `playing` prop 제거(uncontrolled), `controls={false}`+`pointer-events:none`+투명 오버레이(클릭 토글) 유지. 진실=요소 하나라 YT 내부 정지에도 아이콘 정합 | `features/video/components/player.tsx`, `app/page.tsx` |
+| 버그픽스 | `page.tsx`의 잘못된 `import { ref } from "node:process"` 제거(자동 import 오염) | `app/page.tsx` |
+| K-2 포커스 검증 | 영상/컨트롤 조작 후에도 `i`/`o` 작동 — 오버레이·버튼이 부모라 포커스가 iframe에 안 넘어감. 브라우저 수동 확인 완료 | — |
+| K-3 Space | `controls` off로 YT가 못 먹는 Space를 훅으로 복원(`preventDefault`+ref 토글) + 도움말 모달 항목 | `features/video/hooks/use-video-hotkeys.ts`, `features/video/components/shortcut-help-dialog.tsx` |
+| ←/→ 시크 | 도움말에만 있고 미구현이던 ←/→(10초 뒤로/앞으로) 실제 구현. `[0, duration]` 클램프 + duration 준비 전 가드 | `features/video/hooks/use-video-hotkeys.ts` |
+
+> **검증**: `tsc --noEmit` + `eslint` 통과. play/pause 이벤트 실동작은 브라우저 확인(정상).
+> **결정**: mute는 이벤트동기화 없이 controlled prop 유지 — controls off라 우리 버튼 외 mute 변경 경로가 없어 desync 불가(YAGNI).
+> **회고(rules R4)**: 선결정 #1·#5가 ✅였으나 코드는 controlled prop·무autoplay로 이미 이탈 → 진척 점검은 코드 대조로 판정.
+> **잔여**: K-4 루프 상호작용, autoplay 방침 결정, `o` 클램프 정합, (선택) 화살표 구간클램프·슬라이더 엣지 → `plan.md`.
