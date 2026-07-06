@@ -245,5 +245,5 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 | 쿼리 제외 | `useVideoClipList`·`usePublicClipList`는 RQ v5에서 `onError` 제거 → 미적용(인터셉터 + 컴포넌트 `error` state가 담당) | — |
 | 선검증 | `saveClip`에 `videoRequestSchema.safeParse`(첫 실패 필드→한국어 토스트) + `mutateAsync`→`mutate`로 unhandled rejection 제거 | `features/video/hooks/useVideoControl.ts` |
 
-> **검증**: `tsc --noEmit` 통과. (`eslint`는 환경 의존성 깨짐 — `@typescript-eslint`가 참조하는 중첩 `typescript` 패키지 exports 미해석으로 `eslint .` 자체가 죽음 → 별도 복구 필요)
+> **검증**: `tsc --noEmit` + `eslint .` 통과. (검증 중 `eslint .`가 죽는 문제 발견 → 원인은 `typescript@7.0.1-rc`(네이티브 tsgo 포트)라 typescript-eslint가 classic JS API를 못 찾음. `typescript`를 classic `6.0.3`으로 되돌려 해소 — tsc·eslint 모두 정상. 커밋 별도.)
 > **2단 방어**: 흔한 케이스(빈 이름 등)는 선검증이 왕복 없이 차단, 서버 검증/경합/500은 `onError` 토스트가 수신.
