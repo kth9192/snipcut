@@ -1,9 +1,10 @@
 import { useUploadClip } from "@/features/video/api/video";
 import { useVideoStore } from "@/features/video/stores/use-video-store";
-import { Video } from "@/features/video/types/video";
+import { Video, videoRequestSchema } from "@/features/video/types/video";
+import { systemStore } from "@/stores/systemStore";
 
 export function useVideoControl() {
-  const { mutateAsync: uploadClip } = useUploadClip();
+  const { mutate: uploadClip } = useUploadClip();
 
   const {
     currentMin,
@@ -50,13 +51,31 @@ export function useVideoControl() {
     setVideoTitle(clip.name);
   };
 
-  const saveClip = async (name: string) => {
-    await uploadClip({
+  const saveClip = (name: string) => {
+    // 네트워크 전 선검증 — 흔한 케이스(빈 이름 등)는 왕복 없이 즉시 피드백
+    const parsed = videoRequestSchema.safeParse({
       name,
       startAt: currentMin,
       endAt: currentMax,
       videoUrl,
     });
+
+    if (!parsed.success) {
+      const field = String(parsed.error.issues[0]?.path[0] ?? "");
+      const messages: Record<string, string> = {
+        name: "클립 이름을 입력해주세요",
+        videoUrl: "영상을 먼저 불러와주세요",
+        startAt: "클립 구간을 다시 설정해주세요",
+        endAt: "클립 구간을 다시 설정해주세요",
+      };
+      systemStore
+        .getState()
+        .showToast(messages[field] ?? "입력값을 확인해주세요");
+      return;
+    }
+
+    // 서버 검증 실패(중복·경합 등)는 useUploadClip onError가 담당
+    uploadClip(parsed.data);
   };
 
   return { setVideo, handleDuration, loadClip, saveClip };

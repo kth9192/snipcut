@@ -1,16 +1,17 @@
-import { z } from 'zod';
-import { videoRequestSchema } from '@/features/video/types/video';
-import { auth } from '@/lib/auth';
-import client from '@/lib/db';
-import { extractVideoId } from '@/lib/youtube';
-import { headers } from 'next/headers';
-import { NextRequest, NextResponse } from 'next/server';
+import { z } from "zod";
+import { videoRequestSchema } from "@/features/video/types/video";
+import { auth } from "@/lib/auth";
+import client from "@/lib/db";
+import { extractVideoId } from "@/lib/youtube";
+import { headers } from "next/headers";
+import { NextRequest, NextResponse } from "next/server";
+import { ApiError } from "@/lib/api";
 
 export async function GET() {
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (!session?.user) {
-    return NextResponse.json({ result: 'session not exist' }, { status: 401 });
+    return ApiError("session not exist", 401);
   }
 
   try {
@@ -20,7 +21,7 @@ export async function GET() {
     return NextResponse.json({ data: videoList });
   } catch (error) {
     console.error(error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return ApiError("Internal server error", 500);
   }
 }
 
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (!session?.user) {
-    return NextResponse.json({ result: 'session not exist' }, { status: 401 });
+    return ApiError("session not exist", 401);
   }
 
   try {
@@ -36,9 +37,10 @@ export async function POST(req: NextRequest) {
     const parsed = videoRequestSchema.safeParse(body?.data);
 
     if (!parsed.success) {
-      return NextResponse.json(
-        { error: z.flattenError(parsed.error) },
-        { status: 400 },
+      return ApiError(
+        "입력값이 올바르지 않습니다.",
+        400,
+        z.flattenError(parsed.error).fieldErrors,
       );
     }
 
@@ -57,9 +59,9 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return NextResponse.json({});
+    return NextResponse.json({ result: "ok" }, { status: 201 });
   } catch (error) {
     console.error(error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return ApiError("Internal server error", 500);
   }
 }

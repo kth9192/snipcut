@@ -1,5 +1,6 @@
 import client from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
+import { ApiError } from "@/lib/api";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,7 +11,7 @@ export async function GET(req: NextRequest) {
   if (
     req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`
   ) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    return ApiError("unauthorized", 401);
   }
 
   const cutoff = new Date(Date.now() - INACTIVE_DAYS * 24 * 60 * 60 * 1000);

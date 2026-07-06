@@ -1,5 +1,6 @@
 import client from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
+import { ApiError } from "@/lib/api";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
@@ -29,9 +30,6 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error(error);
 
-    return NextResponse.json(
-      { error: "internal server error" },
-      { status: 500 },
-    );
+    return ApiError("Internal server error", 500);
   }
 }

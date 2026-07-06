@@ -1,12 +1,14 @@
 import { Video, VideoRequest } from "@/features/video/types/video";
 import instance from "@/lib/axios";
+import { ApiErrorBody } from "@/lib/api";
+import { systemStore } from "@/stores/systemStore";
 import {
   useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { AxiosResponse } from "axios";
+import { AxiosError, AxiosResponse } from "axios";
 
 export const videoKeys = {
   all: ["video"] as const,
@@ -42,6 +44,13 @@ const toggleClipPublic = async (
   isPublic: boolean,
 ): Promise<AxiosResponse> => await instance.patch(`/video/${id}`, { isPublic });
 
+// 뮤테이션 공통 에러 토스트 (401은 axios 인터셉터가 전역 처리하므로 skip)
+const toastApiError =
+  (fallback: string) => (error: AxiosError<ApiErrorBody>) => {
+    if (error.response?.status === 401) return;
+    systemStore.getState().showToast(error.response?.data?.message ?? fallback);
+  };
+
 export const useVideoClipList = () => {
   const { data, error, isLoading, isFetching, refetch } = useQuery({
     queryKey: videoKeys.list(),
@@ -54,29 +63,35 @@ export const useVideoClipList = () => {
 
 export const useUploadClip = () => {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation<AxiosResponse, AxiosError<ApiErrorBody>, VideoRequest>({
     mutationFn: uploadVideoClip,
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: videoKeys.list() }),
+    onError: toastApiError("저장에 실패했습니다. 다시 시도해주세요"),
   });
 };
 
 export const useRemoveClip = () => {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation<AxiosResponse, AxiosError<ApiErrorBody>, number>({
     mutationFn: removeVideoClip,
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: videoKeys.list() }),
+    onError: toastApiError("삭제에 실패했습니다. 다시 시도해주세요"),
   });
 };
 
 export const useToggleClipPublic = () => {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, isPublic }: { id: number; isPublic: boolean }) =>
-      toggleClipPublic(id, isPublic),
+  return useMutation<
+    AxiosResponse,
+    AxiosError<ApiErrorBody>,
+    { id: number; isPublic: boolean }
+  >({
+    mutationFn: ({ id, isPublic }) => toggleClipPublic(id, isPublic),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: videoKeys.list() }),
+    onError: toastApiError("공개 설정 변경에 실패했습니다. 다시 시도해주세요"),
   });
 };
 

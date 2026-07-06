@@ -4,6 +4,7 @@ import { videoPatchSchema } from "@/features/video/types/video";
 import client from "@/lib/db";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import { ApiError } from "@/lib/api";
 
 export async function GET(
   _req: NextRequest,
@@ -12,8 +13,7 @@ export async function GET(
   const { id } = await ctx.params;
   const numId = Number(id);
 
-  if (Number.isNaN(numId))
-    return NextResponse.json({ result: "not found" }, { status: 404 });
+  if (Number.isNaN(numId)) return ApiError("not found", 404);
 
   try {
     const result = await client.video.findFirst({
@@ -23,15 +23,12 @@ export async function GET(
       },
     });
 
-    if (!result)
-      return NextResponse.json({ result: "not found" }, { status: 404 });
+    if (!result) return ApiError("not found", 404);
 
     return NextResponse.json({ result }, { status: 200 });
   } catch (error) {
-    return NextResponse.json(
-      { error: "internal server error" },
-      { status: 500 },
-    );
+    console.error(error);
+    return ApiError("Internal server error", 500);
   }
 }
 
@@ -42,20 +39,20 @@ export async function PATCH(
   const sessionInfo = await auth.api.getSession({ headers: await headers() });
 
   if (!sessionInfo || !sessionInfo.user)
-    return NextResponse.json({ result: "sessison not exist" }, { status: 401 });
+    return ApiError("session not exist", 401);
 
   const { id } = await ctx.params;
   const numId = Number(id);
 
-  if (Number.isNaN(numId) || numId <= 0)
-    return NextResponse.json({ result: "not found" }, { status: 404 });
+  if (Number.isNaN(numId) || numId <= 0) return ApiError("not found", 404);
 
   const parsed = videoPatchSchema.safeParse(await req.json());
 
   if (!parsed.success)
-    return NextResponse.json(
-      { error: z.flattenError(parsed.error) },
-      { status: 400 },
+    return ApiError(
+      "입력값이 올바르지 않습니다",
+      400,
+      z.flattenError(parsed.error).fieldErrors,
     );
 
   const { isPublic } = parsed.data;
@@ -69,10 +66,7 @@ export async function PATCH(
     return NextResponse.json({ result }, { status: 200 });
   } catch (error) {
     console.error(error);
-    return NextResponse.json(
-      { error: "internal server error" },
-      { status: 500 },
-    );
+    return ApiError("Internal server error", 500);
   }
 }
 
@@ -84,7 +78,7 @@ export async function DELETE(
   const { id } = await ctx.params;
 
   if (!session?.user) {
-    return NextResponse.json({ result: "session not exist" }, { status: 401 });
+    return ApiError("session not exist", 401);
   }
 
   try {
@@ -94,9 +88,6 @@ export async function DELETE(
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error(error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return ApiError("Internal server error", 500);
   }
 }
