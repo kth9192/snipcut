@@ -10,6 +10,7 @@ interface PlayerProps {
   togglePlay?: () => void;
   isPlaying?: boolean;
   loop?: boolean;
+  mute?: boolean;
   playerRef?: React.RefObject<HTMLVideoElement | null>;
 }
 
@@ -21,6 +22,7 @@ const Player = ({
   playerRef,
   togglePlay,
   isPlaying = true,
+  mute = true,
   loop = true,
 }: PlayerProps) => {
   const durationReported = useRef(false);
@@ -77,8 +79,10 @@ const Player = ({
         ref={ref}
         src={videoUrl}
         playing={isPlaying}
-        muted
+        muted={mute}
+        controls={false}
       />
+
       {togglePlay && (
         <button
           type="button"

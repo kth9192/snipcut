@@ -12,8 +12,8 @@ import useVideoHotkeys from "@/features/video/hooks/use-video-hotkeys";
 import { useVideoControl } from "@/features/video/hooks/useVideoControl";
 import { useVideoStore } from "@/features/video/stores/use-video-store";
 import useSession from "@/hooks/useSession";
-import classnames from "classnames";
-import { CircleQuestionMark, Scissors } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { CircleQuestionMark, Scissors, Volume2, VolumeX } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 
@@ -32,6 +32,7 @@ export default function Home() {
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [loopEnabled, setLoopEnabled] = useState(true);
+  const [isMute, setIsMute] = useState(true);
 
   const { setVideo, handleDuration, saveClip } = useVideoControl();
   useVideoHotkeys({
@@ -69,7 +70,7 @@ export default function Home() {
 
         {/* URL 입력 */}
         <div
-          className={classnames(
+          className={cn(
             "flex w-full max-w-2xl items-center gap-2 rounded-full border border-border bg-muted px-4 h-12",
             isFocused && "bg-background ring-2 ring-ring",
           )}
@@ -106,7 +107,7 @@ export default function Home() {
           <section className="flex w-full max-w-xl flex-col items-center gap-6 rounded-2xl border border-border/70 bg-card p-8">
             <div className="flex items-center gap-2">
               <h2
-                className={classnames(
+                className={cn(
                   "w-full truncate text-center font-heading",
                   title
                     ? "text-xl font-bold tracking-tight text-foreground"
@@ -138,6 +139,7 @@ export default function Home() {
                 isPlaying={isPlaying}
                 loop={loopEnabled}
                 togglePlay={togglePlay}
+                mute={isMute}
               />
             ) : (
               <div className="aspect-video w-full rounded-lg border border-border bg-muted" />
@@ -153,6 +155,24 @@ export default function Home() {
                 onCheckedChange={setLoopEnabled}
               />
             </div>
+
+            <Button
+              variant={isMute ? "ghost" : "default"}
+              size="icon-sm"
+              onClick={() => setIsMute((prev) => !prev)}
+              className={cn(
+                "rounded-md cursor-pointer",
+                isMute && "border border-border",
+              )}
+              aria-label={isMute ? "음소거 해제" : "음소거"}
+              aria-pressed={isMute}
+            >
+              {isMute ? (
+                <VolumeX className="size-4" />
+              ) : (
+                <Volume2 className="size-4" />
+              )}
+            </Button>
 
             <div className="flex w-full items-center gap-3">
               <Scissors className="size-5 shrink-0 text-muted-foreground" />
