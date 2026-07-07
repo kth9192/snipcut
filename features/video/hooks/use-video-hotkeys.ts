@@ -31,19 +31,19 @@ function useVideoHotkeys({ ref, onOpenShortcutHelp }: useVideoHotkeysProps) {
   });
 
   useHotkeys("i", () => {
-    const time = ref.current?.currentTime;
-    if (time !== undefined && time < currentMax) {
-      setCurrentMin(time);
+    const currentTime = ref.current?.currentTime;
+    if (currentTime !== undefined && currentTime < currentMax) {
+      setCurrentMin(currentTime);
     }
   });
 
   useHotkeys("o", () => {
-    const time = ref.current?.currentTime;
-    if (time !== undefined && time > currentMin) {
-      setCurrentMax(time);
+    const currentTime = ref.current?.currentTime;
+    if (currentTime !== undefined && currentTime > currentMin) {
+      setCurrentMax(currentTime);
 
       if (ref.current) {
-        ref.current.currentTime = time - 2;
+        ref.current.currentTime = Math.max(currentMin, currentTime - 2);
       }
     }
   });

@@ -30,7 +30,7 @@
 | Phase J | 키보드 단축키 (i/o · ? 도움말 · Enter 저장) | 2026-07-02 | i/o 인아웃 · shift+? 도움말 모달 · 이름창 Enter 저장. `S` 전역키·`1`–`9` 클립로드 폐기. 커밋 `d4695c1`·`8438024` (세부 아래) |
 | axios 401 인터셉터 | 세션 만료(401) 공통 처리 | 2026-07-02 | `lib/axios.ts` response 인터셉터: 토스트 + `authClient.signOut()` 수렴, `/auth` 제외·dedupe 플래그·`Promise.reject` 재던짐. refresh token 미도입(근거 `research.md` 인증·세션 전략). 커밋 `0382d9b` |
 | API 에러 계약 통일 + 저장 피드백 | 에러 응답 `{ message }` 통일(ApiError) + 뮤테이션 onError 토스트 + saveClip 선검증 | 2026-07-06 | 라우트 5곳 통일, `toastApiError` 공통화, `mutateAsync`→`mutate`. 커밋 `a964ccd` (세부 아래) |
-| 커스텀 플레이어 컨트롤 | controls off + 이벤트-거울 play/pause + Space/←→ 단축키 | 2026-07-06 | `isPlaying` Player 내부화·`onPlay`/`onPause` 동기화·pointer-events 오버레이·Space 재생/정지·←→ 10초 시크. K-4/autoplay/`o`클램프 잔여 (세부 아래) |
+| 커스텀 플레이어 컨트롤 | controls off + 이벤트-거울 play/pause + Space/←→ 단축키 | 2026-07-06 | `isPlaying` Player 내부화·`onPlay`/`onPause` 동기화·pointer-events 오버레이·Space 재생/정지·←→ 시크·K-4 pause 게이트·autoplay-muted 복원·`o` 클램프 정합. 선택 2건만 잔여 (세부 아래) |
 
 ---
 
@@ -262,8 +262,12 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 | K-2 포커스 검증 | 영상/컨트롤 조작 후에도 `i`/`o` 작동 — 오버레이·버튼이 부모라 포커스가 iframe에 안 넘어감. 브라우저 수동 확인 완료 | — |
 | K-3 Space | `controls` off로 YT가 못 먹는 Space를 훅으로 복원(`preventDefault`+ref 토글) + 도움말 모달 항목 | `features/video/hooks/use-video-hotkeys.ts`, `features/video/components/shortcut-help-dialog.tsx` |
 | ←/→ 시크 | 도움말에만 있고 미구현이던 ←/→(10초 뒤로/앞으로) 실제 구현. `[0, duration]` 클램프 + duration 준비 전 가드 | `features/video/hooks/use-video-hotkeys.ts` |
+| K-4 루프 게이트 | 250ms 폴링 루프백 조건에 `!el.paused` 추가 → 정지 중엔 시작점 되감김 안 함(구간 끝 프레임 정지관찰·정지 탐색 가능) | `features/video/components/player.tsx` |
+| autoplay-muted 복원 | 선결정 #5 복원. `autoPlay` 속성은 YT iframe 준비 race로 초기 마운트 시 불안정(특히 공유뷰어=제스처 없는 마운트) → 속성 제거하고 폴링 readiness("최초 1회" 블록, `el.duration` 확인 후)에서 `el.play()` 명령형 호출로 안정화(seek 직후 play `AbortError`는 `.catch`로 흡수). muted라 정책 통과 | `features/video/components/player.tsx` |
+| o 클램프 정합 | `o` 단축키 seek를 슬라이더와 동일하게 `Math.max(currentMin, currentTime - 2)`로 클램프 → 짧은 구간에서도 시작점 이전으로 안 내려감 | `features/video/hooks/use-video-hotkeys.ts` |
 
 > **검증**: `tsc --noEmit` + `eslint` 통과. play/pause 이벤트 실동작은 브라우저 확인(정상).
 > **결정**: mute는 이벤트동기화 없이 controlled prop 유지 — controls off라 우리 버튼 외 mute 변경 경로가 없어 desync 불가(YAGNI).
-> **회고(rules R4)**: 선결정 #1·#5가 ✅였으나 코드는 controlled prop·무autoplay로 이미 이탈 → 진척 점검은 코드 대조로 판정.
-> **잔여**: K-4 루프 상호작용, autoplay 방침 결정, `o` 클램프 정합, (선택) 화살표 구간클램프·슬라이더 엣지 → `plan.md`.
+> **회고(rules R4)**: 선결정 #1·#5가 ✅였으나 코드는 controlled prop·무autoplay로 이탈해 있었음(진척 점검 때 코드 대조로 발견) → #1=이벤트-거울, #5=autoplay-muted 복원으로 정합.
+> **autoplay 안정화**: `autoPlay` 속성(선언형·one-shot)은 YT iframe 준비 race로 초기 마운트 시 불안정 → readiness 확인 후 imperative `el.play()`로 전환.
+> **잔여**: (선택) 화살표 구간클램프·슬라이더 엣지 → `plan.md`.

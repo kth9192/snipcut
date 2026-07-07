@@ -57,12 +57,20 @@ const Player = ({
       // 최초 1회: 시작점으로 이동
       if (!startedRef.current) {
         startedRef.current = true;
+
         if ((currentMin ?? 0) > 0) el.currentTime = currentMin;
+
+        el.play().catch(() => {});
         return;
       }
 
       // 구간 끝 도달 시 시작점으로 루프
-      if (loop && currentMax > 0 && el.currentTime >= currentMax) {
+      if (
+        loop &&
+        currentMax > 0 &&
+        el.currentTime >= currentMax &&
+        !el.paused
+      ) {
         el.currentTime = currentMin;
       }
     }, 250);
