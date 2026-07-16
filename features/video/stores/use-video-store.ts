@@ -7,6 +7,9 @@ interface VideoState {
   currentMin: number;
   currentMax: number;
   fullLeng: number;
+}
+
+interface VideoAction {
   setCurrentMin: (min: number) => void;
   setCurrentMax: (max: number) => void;
   setFullLeng: (leng: number) => void;
@@ -25,7 +28,7 @@ const initialVideoState = {
   videoUrl: "",
 };
 
-export const useVideoStore = create<VideoState>()((set) => ({
+export const useVideoStore = create<VideoState & VideoAction>()((set) => ({
   ...initialVideoState,
   setVideoId: (id: number) => set({ videoId: id }),
   setCurrentMin: (min: number) => set({ currentMin: min }),

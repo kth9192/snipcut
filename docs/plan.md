@@ -25,10 +25,25 @@
 
 > 배경·선결정·완료 상세 → `done.md`. K-1(이벤트-거울)·K-2(포커스)·K-3(Space+도움말)·←/→ 시크·K-4(pause 루프 게이트)·autoplay-muted(준비 후 imperative 재생)·`o` 클램프 정합 완료. 원본 선결정은 plan 이력(git) 참조.
 
-### 잔여
+### 잔여 — 단축키 맥락 분리 + 시크 클램프 (2026-07-14)
 
-- [ ] (선택) 화살표 시크 범위: 현재 `[0, duration]` 전체 — 구간 `[min,max]` 가둠 여부.
-- [ ] (선택) 슬라이더 썸 포커스 + ←/→ 동시발화 엣지.
+**배경**: 훅이 편집키(`i`·`o`·←·→·`?`)와 재생키(`space`)를 한 덩어리로 묶어 뷰어에도 통째 마운트됨.
+뷰어에선 편집키가 무의미(+`o`는 `currentMin=0`이라 재생위치 2초 튐 잠복버그)하고,
+`currentMin/Max`(store)는 뷰어에서 미충전(`0/0`)이라 편집키를 빼면 **store 소스 문제도 동시 해소**됨.
+
+**설계 결정**
+- 맥락 플래그 `editable: boolean` **주입**(능력 기준, 기본 `false`=fail-closed). 뷰어=생략(off), 편집 페이지=opt-in.
+- 편집키만 게이트. `space`는 공용(항상 on). range는 주입 불필요 — store를 읽는 키가 편집 페이지에만 살아있으므로 항상 authoritative.
+
+**체크리스트**
+- [x] 훅: `editable` 파라미터 추가(기본 false=fail-closed), 편집키 4종 early-return 게이트
+- [x] 호출부: `page.tsx`=`editable: true`, `clipViewer.tsx`=생략(off). dead `loop` prop 제거됨
+- [x] (1번) ←/→ 시크 클램프 `[currentMin, currentMax]` (left/right 대칭)
+- [x] 현재 재생시간 리드아웃(`현재 / 구간끝`) — 편집 페이지만. `TimeReadout`(250ms 폴링·격리 컴포넌트) + `convertIndicatorFormat` 재사용
+- [x] 타입체크(`tsc --noEmit`)·lint 통과
+- [ ] 수동 검증(브라우저): 뷰어에서 i/o/←/→ 무반응·space 동작 / 편집 페이지 클램프·`o` 튐 없음·리드아웃 갱신
+
+> 보류: 슬라이더 썸 포커스 + ←/→ 동시발화 엣지 — 필요 시 재개(YAGNI).
 
 > **주의**: Player 순수 UI 유지(store 미참조). mute는 이벤트동기화 없이 controlled prop 유지 — controls off라 우리 버튼 외 mute 변경 경로가 없어 desync 불가(YAGNI).
 

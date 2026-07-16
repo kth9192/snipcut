@@ -26,11 +26,15 @@ export const convertSliderFormat = (time: number) => {
     result = `${hour}시간 ${minute}분`;
   } else if (time >= minuteRef) {
     result = `${Math.floor(time / minuteRef)}분 ${
-      second >= 10 ? `${second}초` : `0${second}초`
+      second >= 10 ? `${second}초` : `${second.toString().padStart(2, "0")}초`
     } `;
   } else {
     result =
-      second >= 10 ? `${second}초` : second !== 0 ? `0${second}초` : `0초`;
+      second >= 10
+        ? `${second}초`
+        : second !== 0
+          ? `${second.toString().padStart(2, "0")}초`
+          : `0초`;
   }
 
   return result;
