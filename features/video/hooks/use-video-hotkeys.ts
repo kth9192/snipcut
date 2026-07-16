@@ -4,10 +4,15 @@ import { useVideoStore } from "../stores/use-video-store";
 
 interface useVideoHotkeysProps {
   ref: React.RefObject<HTMLVideoElement | null>;
+  editable?: boolean;
   onOpenShortcutHelp?: () => void;
 }
 
-function useVideoHotkeys({ ref, onOpenShortcutHelp }: useVideoHotkeysProps) {
+function useVideoHotkeys({
+  ref,
+  editable = false,
+  onOpenShortcutHelp,
+}: useVideoHotkeysProps) {
   const { currentMin, currentMax, setCurrentMin, setCurrentMax } =
     useVideoStore();
 
@@ -17,20 +22,28 @@ function useVideoHotkeys({ ref, onOpenShortcutHelp }: useVideoHotkeysProps) {
   });
 
   useHotkeys("left", (event) => {
+    if (!editable) return;
+
     event.preventDefault();
     const el = ref.current;
     if (!el) return;
-    el.currentTime = Math.max(0, el.currentTime - 10);
+
+    el.currentTime = Math.max(currentMin, el.currentTime - 10);
   });
 
   useHotkeys("right", (event) => {
+    if (!editable) return;
+
     event.preventDefault();
     const el = ref.current;
-    if (!el || !el.duration) return;
-    el.currentTime = Math.min(el.duration, el.currentTime + 10);
+    if (!el) return;
+
+    el.currentTime = Math.min(currentMax, el.currentTime + 10);
   });
 
   useHotkeys("i", () => {
+    if (!editable) return;
+
     const currentTime = ref.current?.currentTime;
     if (currentTime !== undefined && currentTime < currentMax) {
       setCurrentMin(currentTime);
@@ -38,6 +51,8 @@ function useVideoHotkeys({ ref, onOpenShortcutHelp }: useVideoHotkeysProps) {
   });
 
   useHotkeys("o", () => {
+    if (!editable) return;
+
     const currentTime = ref.current?.currentTime;
     if (currentTime !== undefined && currentTime > currentMin) {
       setCurrentMax(currentTime);

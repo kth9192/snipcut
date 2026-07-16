@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import ClipList from "@/features/video/components/clipList";
 import PlayheadMarker from "@/features/video/components/playhead-marker";
+import TimeReadout from "@/features/video/components/time-readout";
 import ShortcutHelpDialog from "@/features/video/components/shortcut-help-dialog";
 import Slider from "@/features/video/components/slider";
 import useVideoHotkeys from "@/features/video/hooks/use-video-hotkeys";
@@ -36,6 +37,7 @@ export default function Home() {
   const { setVideo, handleDuration, saveClip } = useVideoControl();
   useVideoHotkeys({
     ref: playerRef,
+    editable: true,
     onOpenShortcutHelp: () => setIsShortcutHelpOpen((prev) => !prev),
   });
 
@@ -189,6 +191,7 @@ export default function Home() {
                 />
                 <PlayheadMarker playerRef={playerRef} max={fullLeng} />
               </div>
+              <TimeReadout playerRef={playerRef} currentMax={currentMax} />
             </div>
 
             {session.isLoggedIn && (
