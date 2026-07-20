@@ -1,207 +1,234 @@
 "use client";
 
-import ClipList from "@/app/components/clipList";
-import Slider from "@/app/components/slider";
-import Player from "@/app/components/player";
-import Toast from "@/app/components/toast";
-import { createVideoResponse } from "@/app/interface/video";
-import { getVideoClipList, uploadVideoClip } from "@/libs/client/video";
-import { TimeRangeStore, videoStore } from "@/shared/store/globalStore";
-import useAlert from "@/shared/store/hook/useAlert";
-import { CheckBadgeIcon, ScissorsIcon } from "@heroicons/react/24/outline";
-import classnames from "classnames";
-import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
-import { useSWRConfig } from "swr";
-import useSession from "@/app/useSession";
+import { BrandMark } from "@/components/brandMark";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import ClipList from "@/features/video/components/clipList";
+import PlayheadMarker from "@/features/video/components/playhead-marker";
+import TimeReadout from "@/features/video/components/time-readout";
+import ShortcutHelpDialog from "@/features/video/components/shortcut-help-dialog";
+import Slider from "@/features/video/components/slider";
+import useVideoHotkeys from "@/features/video/hooks/use-video-hotkeys";
+import { useVideoControl } from "@/features/video/hooks/useVideoControl";
+import { useVideoStore } from "@/features/video/stores/use-video-store";
+import useSession from "@/hooks/useSession";
+import { cn } from "@/lib/utils";
+import { CircleQuestionMark, Scissors, Volume2, VolumeX } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useRef, useState } from "react";
+
+const Player = dynamic(() => import("@/features/video/components/player"), {
+  ssr: false,
+});
 
 export default function Home() {
-  const { mutate } = useSWRConfig();
-  const { visible } = useAlert();
-  const { session, isLoading, login, logout } = useSession();
-
-  const {
-    data: videoClipList,
-    error,
-    mutate: mutateVideoClips,
-    isLoading: videoClipsLoading,
-  } = getVideoClipList();
+  const { session } = useSession();
+  const playerRef = useRef<HTMLVideoElement | null>(null);
+  const [isShortcutHelpOpen, setIsShortcutHelpOpen] = useState(false);
 
   const searchInput = useRef<HTMLInputElement>(null);
+  const [isFocused, setIsFocused] = useState(false);
+  const nameRef = useRef<string>("");
 
-  // const playerRef = useRef<ReactPlayer>(null);
+  const [loopEnabled, setLoopEnabled] = useState(true);
+  const [isMute, setIsMute] = useState(true);
 
-  const [hasMounted, setHasMounted] = useState(false);
-
-  const [name, setName] = useState("");
+  const { setVideo, handleDuration, saveClip } = useVideoControl();
+  useVideoHotkeys({
+    ref: playerRef,
+    editable: true,
+    onOpenShortcutHelp: () => setIsShortcutHelpOpen((prev) => !prev),
+  });
 
   const {
-    rangeMin,
-    rangeMax,
-    setRangeMin,
-    setRangeMax,
     fullLeng,
-    setFullLeng,
-    reset: resetTimeRange,
-  } = TimeRangeStore((state) => state);
-
-  const {
     currentMin,
     currentMax,
+    videoUrl,
+    title,
     setCurrentMin,
     setCurrentMax,
-    videoUrl,
-    setVideoUrl,
-    title,
-    reset: resetVideoState,
-  } = videoStore((state) => state);
-
-  const handleVideoSet = () => {
-    resetVideoState();
-    resetTimeRange();
-    searchInput.current && setVideoUrl(searchInput.current?.value);
-  };
-
-  const handleVideoClipping = async () => {
-    await uploadVideoClip(
-      createVideoResponse({
-        name: name,
-        startAt: currentMin,
-        endAt: currentMax,
-        videoUrl: videoUrl,
-      }),
-    ).then(() => mutate("getvideoClipList"));
-  };
-
-  useEffect(() => {
-    setHasMounted(true);
-  }, []);
-
-  // useEffect(() => {
-  //   playerRef.current?.seekTo(currentMin);
-  // }, [currentMin]);
+  } = useVideoStore((state) => state);
 
   return (
-    <main className="flex flex-col items-center min-h-screen p-2 lg:p-24 ">
-      <div className="flex flex-col w-full max-w-[1600px] justify-center items-center">
-        <span className="flex flex-col items-center mt-[40px]">
-          <Image
-            src={"/youtube-logo.png"}
-            alt={"logo"}
-            width={64}
-            height={64}
-          />
-
-          <h1 className="text-3xl font-bold whitespace-nowrap">
-            Youtube-clipper
+    <main className="flex flex-1 flex-col items-center px-4 py-16 lg:py-24">
+      <div className="flex w-full max-w-5xl flex-col items-center gap-14">
+        {/* 히어로 */}
+        <header className="flex flex-col items-center gap-3 text-center">
+          <h1 className="flex items-center gap-3 font-heading text-5xl font-bold tracking-tight">
+            <BrandMark className="size-10" />
+            Snipcut
           </h1>
-        </span>
+          <p className="text-sm font-medium text-muted-foreground">
+            좋아하는 유튜브 영상의 구간을 잘라 저장하고 공유해 보세요
+          </p>
+        </header>
 
-        <h2 className="mt-[30px] font-medium text-gray-400">
-          좋아하는 유튜브 영상의 구간을 저장해 보세요!
-        </h2>
+        {/* URL 입력 */}
         <div
-          className={classnames(
-            "flex w-full xl:w-[900px] gap-2 py-1.5  border-b-2",
-            typeof document !== "undefined" &&
-              searchInput.current === document.activeElement &&
-              "border-red-500",
+          className={cn(
+            "flex w-full max-w-2xl items-center gap-2 rounded-full border border-border bg-muted px-4 h-12",
+            isFocused && "bg-background ring-2 ring-ring",
           )}
         >
           <input
             ref={searchInput}
             type="text"
-            className="w-full h-[48px] bg-transparent border-none mr-3 px-2 leading-tight focus:outline-none focus:ring-0"
-            placeholder="주소를 입력해 보세요!"
+            aria-label="주소를 입력해 보세요!"
+            className="w-full bg-transparent border-none focus:outline-none focus:ring-0 text-sm"
+            placeholder="유튜브 주소를 붙여넣어 보세요"
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
             onKeyDown={(event) => {
               event.stopPropagation();
-              event.key === "Enter" && handleVideoSet();
+              if (event.key === "Enter" && searchInput.current) {
+                setVideo(searchInput.current.value);
+              }
             }}
           />
-          <button
-            type="button"
-            className="h-[40px] whitespace-nowrap bg-white border-[1px] border-[#3EA6FF] rounded-lg px-4 text-[#3EA6FF] hover:text-white hover:bg-[#3EA6FF] transition ease-in-out"
-            onClick={handleVideoSet}
+          <Button
+            size="sm"
+            className="shrink-0 rounded-full"
+            onClick={() =>
+              searchInput.current && setVideo(searchInput.current.value)
+            }
           >
             영상 가져오기
-          </button>
+          </Button>
         </div>
 
-        <div className="flex flex-col items-center gap-4 mt-40">
-          <h1
-            className={classnames(
-              "w-full truncate text-center",
-              title
-                ? "font-bold text-black text-xl"
-                : "font-medium text-gray-400",
-            )}
-          >
-            {title || "원하는 시간을 지정하고 영상을 저장해보세요"}
-          </h1>
-          {videoUrl ? (
-            hasMounted && (
+        {/* 워크스페이스: 좌 작업 / 우 저장 목록 */}
+        <div className="flex w-full flex-col items-center gap-8 lg:flex-row lg:items-start lg:justify-center">
+          {/* 좌: 작업 패널 */}
+          <section className="flex w-full max-w-xl flex-col items-center gap-6 rounded-2xl border border-border/70 bg-card p-8">
+            <div className="flex items-center gap-2">
+              <h2
+                className={cn(
+                  "w-full truncate text-center font-heading",
+                  title
+                    ? "text-xl font-bold tracking-tight text-foreground"
+                    : "text-base font-medium text-muted-foreground",
+                )}
+              >
+                {title || "원하는 구간을 지정하고 저장해 보세요"}
+              </h2>
+              <ShortcutHelpDialog
+                isOpen={isShortcutHelpOpen}
+                onOpenChange={setIsShortcutHelpOpen}
+              >
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="단축키 도움말"
+                >
+                  <CircleQuestionMark className="size-4 text-muted-foreground" />
+                </Button>
+              </ShortcutHelpDialog>
+            </div>
+            {videoUrl ? (
               <Player
                 videoUrl={videoUrl}
                 currentMin={currentMin}
                 currentMax={currentMax}
+                onDurationChange={handleDuration}
+                playerRef={playerRef}
+                loop={loopEnabled}
+                mute={isMute}
               />
-            )
-          ) : (
-            <div className="w-[384px] aspect-video bg-white border-[1px] border-gray-200 " />
-          )}
-          <div className="flex items-center w-full gap-4 my-6">
-            <ScissorsIcon className="w-6 h-6" />
-            <Slider
-              max={fullLeng}
-              values={[currentMin, currentMax]}
-              onChange={(value) => {
-                console.log(value);
+            ) : (
+              <div className="aspect-video w-full rounded-lg border border-border bg-muted" />
+            )}
 
-                setCurrentMin(value[0]);
-                setCurrentMax(value[1]);
-              }}
-            />
-          </div>
+            <div className="flex  items-center gap-2 mx-auto">
+              <Label htmlFor="loop-switch" className="mr-2">
+                구간 반복
+              </Label>
+              <Switch
+                id="loop-switch"
+                checked={loopEnabled}
+                onCheckedChange={setLoopEnabled}
+              />
+            </div>
 
-          {session.isLoggedIn && (
-            <>
-              <div className="flex flex-col items-center">
+            <Button
+              variant={isMute ? "ghost" : "default"}
+              size="icon-sm"
+              onClick={() => setIsMute((prev) => !prev)}
+              className={cn(
+                "rounded-md cursor-pointer",
+                isMute && "border border-border",
+              )}
+              aria-label={isMute ? "음소거 해제" : "음소거"}
+              aria-pressed={isMute}
+            >
+              {isMute ? (
+                <VolumeX className="size-4" />
+              ) : (
+                <Volume2 className="size-4" />
+              )}
+            </Button>
+
+            <div className="flex w-full items-center gap-3">
+              <Scissors className="size-5 shrink-0 text-muted-foreground" />
+              <div className="relative flex-1">
+                <Slider
+                  max={fullLeng}
+                  values={[currentMin, currentMax]}
+                  onChange={(value) => {
+                    const [nextMin, nextMax] = value;
+
+                    if (nextMax !== currentMax && playerRef.current) {
+                      playerRef.current.currentTime = Math.max(
+                        nextMin,
+                        nextMax - 2,
+                      ); // 루프 끝에 바로 도달해서 바로 루프앞으로 돌아가는걸 방지
+                    }
+                    setCurrentMin(value[0]);
+                    setCurrentMax(value[1]);
+                  }}
+                  loop={loopEnabled}
+                />
+                <PlayheadMarker playerRef={playerRef} max={fullLeng} />
+              </div>
+              <TimeReadout playerRef={playerRef} currentMax={currentMax} />
+            </div>
+
+            {session.isLoggedIn && (
+              <div className="flex w-full items-center gap-2">
                 <input
                   type="text"
-                  placeholder="이름"
-                  className="rounded border border-[#E9E9EA] w-96 shadow-sm p-2 mb-4"
+                  placeholder="클립 이름"
+                  className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm
+                             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   onInput={(event) => {
-                    setName(event.currentTarget.value);
+                    nameRef.current = event.currentTarget.value;
                   }}
                   onKeyDown={(event) => {
-                    event.key === "Enter" && setName(event.currentTarget.value);
+                    if (event.key === "Enter") {
+                      saveClip(nameRef.current);
+                    }
                   }}
                 />
-                <button
-                  className="flex justify-center items-center w-fit h-[40px] px-[12px] py-2 mb-4
-          border-[1px] bg-white border-green-500 rounded-lg text-green-500 hover:border-transparent hover:bg-green-500 hover:text-white transition-all"
-                  onClick={handleVideoClipping}
+                <Button
+                  className="shrink-0 gap-1"
+                  onClick={() => saveClip(nameRef.current)}
                 >
-                  저장 <ScissorsIcon className="w-[16px]" />
-                </button>
+                  저장 <Scissors className="w-4" />
+                </Button>
               </div>
+            )}
+          </section>
 
-              <div className="relative flex flex-col items-center">
-                <div className="mb-2 text-lg font-bold">저장 목록</div>
-                {visible && (
-                  <Toast
-                    message={
-                      <div className="flex items-center gap-2 font-bold">
-                        <CheckBadgeIcon className="w-5 text-green-500" />
-                        coppied!
-                      </div>
-                    }
-                  />
-                )}
+          {/* 우: 저장 목록 (로그인 시) */}
+          {session.isLoggedIn && (
+            <aside className="relative flex w-full max-w-sm flex-col gap-4">
+              <h2 className="self-center font-heading text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                저장 목록
+              </h2>
 
-                <ClipList />
-              </div>
-            </>
+              <ClipList />
+            </aside>
           )}
         </div>
       </div>

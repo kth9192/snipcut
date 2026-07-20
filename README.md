@@ -1,84 +1,31 @@
-# youtube-cutter-renew
-유튜브 영상의 특정 구간 저장 및 반복 재생 서비스를 제공하는 사이드 프로젝트
+# Snipcut
 
-원본은 구글 계정으로 관리 되는 서비스이지만, 포트폴리오 공개 버전이기 때문에 가계정으로 운영된다.
+유튜브 영상의 특정 구간을 잘라 저장하고, 구간을 반복 재생·공유하는 도구.
 
-- 로그인을 하면 임시 계정이 생성(로그인 => 임시 아이디 생성 / 로그아웃 => 계정 삭제)
-- 원하는 영상의 링크를 집어 넣으면 영상이 세팅된다. 특정 시간대 영상 링크를 넣으면 그 지점부터 시작
-- 앞뒤 시간 지점을 조정후 저장을 하면 부분적으로 링크가 저장되며 구간 반복할 수 있다.
+사용자가 직접 원하는 구간을 잘라 반복 소비하는 방식 — 쇼츠가 대중화되기 전, 같은 소비 패턴을 구현했던 프로젝트다. 포트폴리오 공개 버전이므로 익명 계정으로 운영된다. ("Snipcut"은 독자 브랜드명이며 유튜브/Google과 무관하다.)
 
-## 링크
+## 데모
+
 https://youtube-cutter-renew.vercel.app/
 
-## 사용기술
-- NEXTJS13
-- axios
-- SWR
-- NEXT-AUTH
-- Zustand
-- Prisma
-- PlanetScale
-- React-player
+## 핵심 기능
 
- 
-## 프로젝트 구조
-```
-youtube-cutter-renew
-├─ .eslintrc.json
-├─ .gitignore
-├─ app
-│  ├─ api // api route
-│  │  ├─ auth
-│  │  │  ├─ clean // 임시 회원 삭제
-│  │  │  │  └─ route.ts
-│  │  │  └─ [...nextauth] // 임시 회원 로그인
-│  │  │     └─ route.ts
-│  │  └─ video // 비디오 관련 api
-│  │     ├─ route.ts
-│  │     └─ [id]
-│  │        └─ route.ts
-│  ├─ auth // 커스텀 로그인 페이지
-│  │  └─ signin
-│  │     └─ page.tsx
-│  ├─ authSession.tsx
-│  ├─ favicon.ico
-│  ├─ globals.css
-│  ├─ layout.tsx
-│  ├─ loading.tsx
-│  ├─ page.tsx // 메인 페이지
-│  └─ swrProvider.tsx
-├─ components // 공통 컴포넌트
-│  ├─ header.tsx
-│  ├─ player.tsx
-│  └─ slider.tsx
-├─ interface
-│  └─ video.ts
-├─ libs
-│  ├─ client
-│  │  ├─ user.ts
-│  │  └─ video.ts
-│  └─ server
-│     └─ client.ts
-├─ next.config.js
-├─ package.json
-├─ postcss.config.js
-├─ prisma // prisma 설정
-│  └─ schema.prisma
-├─ public
-│  ├─ clip.png
-│  ├─ cut.png
-│  ├─ next.svg
-│  ├─ vercel.svg
-│  └─ youtube-logo.png
-├─ README.md
-├─ shared // 공통 리소스 (상태 관리 등)
-│  ├─ instance.ts
-│  ├─ store
-│  │  └─ globlaStore.ts
-│  └─ utils.ts
-├─ tailwind.config.js
-├─ test.html
-├─ tsconfig.json
-└─ yarn.lock
+1. 로그인 → 익명 계정 자동 생성
+2. YouTube URL 입력 → 영상 로드 (타임스탬프 링크 지원)
+3. 슬라이더로 구간(시작/끝) 조정 후 저장
+4. 저장된 클립 선택 → 해당 구간 반복 재생
+5. 클립 공개 전환 → `/clip/[id]` 공유 페이지(OG 미리보기) · `/explore` 갤러리 노출
+6. 로그아웃 → 세션 종료(데이터 유지) / "데이터 삭제하고 탈퇴" → 계정·클립 전체 삭제
 
-```
+## 기술 스택
+
+| 분류 | 기술 |
+|------|------|
+| 프레임워크 | Next.js 16 / React 19 |
+| 언어 | TypeScript 6 |
+| 스타일링 | Tailwind CSS 4 |
+| 상태관리 | Zustand / TanStack Query |
+| 인증 | better-auth (anonymous) |
+| DB | Prisma + NeonDB (PostgreSQL) |
+| 영상 | react-player |
+| 패키지 매니저 | pnpm |

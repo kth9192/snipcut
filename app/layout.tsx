@@ -1,11 +1,18 @@
-import "./globals.css";
+import { QueryProvider } from "@/app/queryProvider";
+import Footer from "@/components/footer";
+import GlobalToast from "@/components/globalToast";
+import Gnb from "@/components/gnb";
+import { cn } from "@/lib/utils";
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
-import classnames from "classnames";
-import Header from "@/app/components/header";
-import { SWRProvider } from "@/app/swrProvider";
+import localFont from "next/font/local";
+import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"] });
+const pretendard = localFont({
+  src: "./fonts/PretendardVariable.woff2",
+  variable: "--font-sans",
+  weight: "100 900",
+  display: "swap",
+});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -13,11 +20,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "youtube-cutter",
-  description: "youtube-cutter",
-  icons: {
-    icon: "favicon.ico",
-  },
+  title: "Snipcut",
+  description: "유튜브 영상의 구간을 잘라 저장하고 공유하는 클립 도구",
 };
 
 export default function RootLayout({
@@ -26,12 +30,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className={classnames(inter.className, "bg-[#F3F5F8]")}>
-        <SWRProvider>
-          <Header />
+    <html lang="ko" className={cn("font-sans", pretendard.variable)}>
+      <body className={pretendard.className}>
+        <QueryProvider>
+          <Gnb />
           {children}
-        </SWRProvider>
+          <Footer />
+          <GlobalToast />
+        </QueryProvider>
       </body>
     </html>
   );

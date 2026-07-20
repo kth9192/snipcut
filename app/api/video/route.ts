@@ -1,64 +1,67 @@
-import { VideoRequest } from '@/app/interface/video';
-import { SessionData, sessionOptions } from '@/libs/server/auth';
-import client from '@/libs/server/client';
-import { getIronSession } from 'iron-session';
-import { cookies } from 'next/headers';
-import { NextRequest, NextResponse } from 'next/server';
+import { z } from "zod";
+import { videoRequestSchema } from "@/features/video/types/video";
+import { auth } from "@/lib/auth";
+import client from "@/lib/db";
+import { extractVideoId } from "@/lib/youtube";
+import { headers } from "next/headers";
+import { NextRequest, NextResponse } from "next/server";
+import { ApiError } from "@/lib/api";
 
-export async function GET(req: NextRequest) {
-  const session = await getIronSession<SessionData>(await cookies(), sessionOptions);
+export async function GET() {
+  const session = await auth.api.getSession({ headers: await headers() });
 
-  // const token = getToken({
-  //   req,
-  //   secret: process.env.NEXTAUTH_SECRET,
-  // });
+  if (!session?.user) {
+    return ApiError("session not exist", 401);
+  }
 
   try {
-    if (session) {
-      const getVideoList = await client.video.findMany({
-        where: { userId: session?.userId },
-      });
-
-      return NextResponse.json({ data: getVideoList });
-    } else {
-      return NextResponse.json({ result: 'session not exist' });
-    }
+    const videoList = await client.video.findMany({
+      where: { userId: session.user.id },
+    });
+    return NextResponse.json({ data: videoList });
   } catch (error) {
-    console.log('====================================');
-    console.log(error);
-    console.log('====================================');
-    throw error;
+    console.error(error);
+    return ApiError("Internal server error", 500);
   }
 }
 
 export async function POST(req: NextRequest) {
-  const session = await getIronSession<SessionData>(await cookies(), sessionOptions);
+  const session = await auth.api.getSession({ headers: await headers() });
 
-  console.log('userid', session?.userId);
-
-  if (!session) {
-    return NextResponse.json({ status: 403 });
+  if (!session?.user) {
+    return ApiError("session not exist", 401);
   }
 
   try {
-    const tmp: { data: VideoRequest } = await req.json();
+    const body = await req.json();
+    const parsed = videoRequestSchema.safeParse(body?.data);
 
-    const createVideo = await client.video.create({
+    if (!parsed.success) {
+      return ApiError(
+        "입력값이 올바르지 않습니다.",
+        400,
+        z.flattenError(parsed.error).fieldErrors,
+      );
+    }
+
+    const { name, startAt, endAt, videoUrl } = parsed.data;
+
+    await client.video.create({
       data: {
-        name: tmp.data.name,
-        startAt: tmp.data.startAt,
-        endAt: tmp.data.endAt,
-        videoUrl: tmp.data.videoUrl,
+        name,
+        startAt,
+        endAt,
+        videoUrl,
+        videoId: extractVideoId(videoUrl),
         user: {
-          connect: { email: session?.email ?? '' },
+          connect: { id: session.user.id },
         },
       },
     });
 
-    console.log(createVideo);
-
-    return NextResponse.json({});
+    return NextResponse.json({ result: "ok" }, { status: 201 });
   } catch (error) {
-    throw error;
+    console.error(error);
+    return ApiError("Internal server error", 500);
   }
 }
