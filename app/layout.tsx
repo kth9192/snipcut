@@ -30,7 +30,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={cn("font-sans", pretendard.variable)}>
+    <html lang="ko" className={cn("font-sans", pretendard.variable)}>
       <body className={pretendard.className}>
         <QueryProvider>
           <Gnb />

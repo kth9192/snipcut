@@ -30,7 +30,8 @@
 | Phase J | 키보드 단축키 (i/o · ? 도움말 · Enter 저장) | 2026-07-02 | i/o 인아웃 · shift+? 도움말 모달 · 이름창 Enter 저장. `S` 전역키·`1`–`9` 클립로드 폐기. 커밋 `d4695c1`·`8438024` (세부 아래) |
 | axios 401 인터셉터 | 세션 만료(401) 공통 처리 | 2026-07-02 | `lib/axios.ts` response 인터셉터: 토스트 + `authClient.signOut()` 수렴, `/auth` 제외·dedupe 플래그·`Promise.reject` 재던짐. refresh token 미도입(근거 `research.md` 인증·세션 전략). 커밋 `0382d9b` |
 | API 에러 계약 통일 + 저장 피드백 | 에러 응답 `{ message }` 통일(ApiError) + 뮤테이션 onError 토스트 + saveClip 선검증 | 2026-07-06 | 라우트 5곳 통일, `toastApiError` 공통화, `mutateAsync`→`mutate`. 커밋 `a964ccd` (세부 아래) |
-| 커스텀 플레이어 컨트롤 | controls off + 이벤트-거울 play/pause + Space/←→ 단축키 | 2026-07-06 | `isPlaying` Player 내부화·`onPlay`/`onPause` 동기화·pointer-events 오버레이·Space 재생/정지·←→ 시크·K-4 pause 게이트·autoplay-muted 복원·`o` 클램프 정합. 선택 2건만 잔여 (세부 아래) |
+| 커스텀 플레이어 컨트롤 | controls off + 이벤트-거울 play/pause + Space/←→ 단축키 | 2026-07-06 | `isPlaying` Player 내부화·`onPlay`/`onPause` 동기화·pointer-events 오버레이·Space 재생/정지·←→ 시크·K-4 pause 게이트·autoplay-muted 복원·`o` 클램프 정합 (세부 아래) |
+| 단축키 맥락 분리 | 편집키/재생키 분리 + 시크 구간 클램프 + 현재시간 리드아웃 | 2026-07-20 | `editable` 플래그(fail-closed)로 편집키 게이트, ←/→ `[currentMin, currentMax]` 클램프, `TimeReadout` 신규. 커밋 `1a36622` (세부 아래) |
 
 ---
 
@@ -93,7 +94,6 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 | A-0c | 프론트 공통: `Video` 타입에 `videoId`/`isPublic` 추가, `extractVideoId` nocookie 호스트 지원, `thumbnailUrl(videoId)` 헬퍼(null→폴백은 컴포넌트 책임), next/image `i.ytimg.com` 허용 | `features/video/types/video.ts`, `lib/youtube.ts`, `next.config.ts` |
 
 > **범위 제약**: 플레이리스트/비유튜브 = 범위 외 → `videoId` nullable + 컴포넌트 폴백, 능동 차단 안 함. (memory: `playlist-out-of-scope`)
-> **잔여**: `Video.createdAt` 타입명이 실제 스키마 `createAt`과 불일치 — 현재 미사용이라 무해하나 소비 전 정렬 필요.
 
 ---
 
@@ -105,7 +105,7 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 | A-6 | `/clip/[id]` 서버 컴포넌트: Prisma `findFirst({isPublic:true})`→`notFound()`, `cache()`로 메타+페이지 조회 dedup, `generateMetadata` OG(제목·썸네일). 재생은 클라 래퍼 `clipViewer.tsx`(기존 `Player` 무수정 재사용) | `app/clip/[id]/page.tsx`, `features/video/components/clipViewer.tsx` |
 
 > **결정**: 공개 기본값 = `false`(opt-in) 유지. 공유 액션이 publish 트리거 — `/clip/[id]`는 "공유 페이지"가 아니라 **공개 클립의 정규 상세 페이지**(공유는 입구 하나)로 본다. 라우트 키는 DB `id`(클립 1:1) — `videoId`는 nullable·비유일(원본 영상 1:N)이라 부적합.
-> **잔여(소)**: 토글 자체엔 토스트 없음(복사만), `layout.tsx` `metadataBase`, 전용 `not-found.tsx`. 로그아웃 방문자 레이아웃 분리는 A-7(/explore) 때 `(public)` 그룹으로.
+> **잔여(소)**: 토글 자체엔 토스트 없음(복사만), `layout.tsx` `metadataBase` → `plan.md`. 전용 `not-found.tsx`는 D0~D6에서 완료. 로그아웃 방문자 레이아웃 분리는 A-7(/explore) 때 `(public)` 그룹으로.
 
 ---
 
@@ -270,4 +270,20 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 > **결정**: mute는 이벤트동기화 없이 controlled prop 유지 — controls off라 우리 버튼 외 mute 변경 경로가 없어 desync 불가(YAGNI).
 > **회고(rules R4)**: 선결정 #1·#5가 ✅였으나 코드는 controlled prop·무autoplay로 이탈해 있었음(진척 점검 때 코드 대조로 발견) → #1=이벤트-거울, #5=autoplay-muted 복원으로 정합.
 > **autoplay 안정화**: `autoPlay` 속성(선언형·one-shot)은 YT iframe 준비 race로 초기 마운트 시 불안정 → readiness 확인 후 imperative `el.play()`로 전환.
-> **잔여**: (선택) 화살표 구간클램프·슬라이더 엣지 → `plan.md`.
+
+---
+
+## 단축키 맥락 분리 + 시크 클램프 + 현재시간 리드아웃 (2026-07-20)
+
+> 커스텀 플레이어 후속. 훅이 편집키(`i`·`o`·←·→)와 재생키(`space`)를 한 덩어리로 묶어 뷰어에도 통째 마운트되던 문제 해소. 뷰어에선 `currentMin/Max`(store)가 미충전(`0/0`)이라 `o`가 재생위치를 2초 튀게 하는 잠복버그가 있었음. 커밋 `1a36622`.
+
+| 항목 | 결과 | 위치 |
+|------|------|------|
+| 맥락 플래그 | `editable?: boolean` 주입(능력 기준, 기본 `false`=**fail-closed**). 편집키 4종 early-return 게이트, `space`는 공용 | `features/video/hooks/use-video-hotkeys.ts` |
+| 호출부 | 편집 페이지 = `editable: true` opt-in, 뷰어 = 생략(off). dead `loop` prop 제거 | `app/page.tsx`, `features/video/components/clipViewer.tsx` |
+| 시크 클램프 | ←/→ 시크를 `[currentMin, currentMax]`로 좌우 대칭 클램프 | `features/video/hooks/use-video-hotkeys.ts` |
+| 현재시간 리드아웃 | `현재 / 구간끝` 표시(편집 페이지만). 250ms 폴링 격리 컴포넌트 + `convertIndicatorFormat` 재사용 | `features/video/components/time-readout.tsx` |
+
+> **검증**: `tsc --noEmit` + `eslint` 통과. 브라우저 수동 확인 완료(2026-07-20) — 뷰어에서 `i`/`o`/←/→ 무반응·`space` 정상, 편집 페이지 클램프·`o` 튐 없음·리드아웃 갱신 정상.
+> **회고(rules R5)**: 여러 맥락에 마운트되는 훅의 암묵적 store 전제 → 필요한 능력은 명시 주입, 정책 플래그 기본값은 fail-closed.
+> **보류**: 슬라이더 썸 포커스 + ←/→ 동시발화 엣지 — 필요 시 재개(YAGNI).
