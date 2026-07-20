@@ -1,6 +1,7 @@
 import client from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api";
+import { isAuthorizedCron } from "@/lib/cron-help";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,7 +10,7 @@ const INACTIVE_DAYS = 30;
 
 export async function GET(req: NextRequest) {
   if (
-    req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`
+    !isAuthorizedCron(req.headers.get("authorization"), process.env.CRON_SECRET)
   ) {
     return ApiError("unauthorized", 401);
   }

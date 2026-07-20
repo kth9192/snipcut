@@ -32,7 +32,10 @@
 
 - [ ] `/api/cron/cleanup`을 `Authorization` 헤더 없이 호출 → 401 확인
 - [ ] **같이 확인**: `CRON_SECRET`이 Vercel에 실제로 들어갔는지. [route.ts:11-15](app/api/cron/cleanup/route.ts#L11-L15)는 `Bearer ${process.env.CRON_SECRET}`와 **문자열 비교**라, 변수가 비면 기대값이 리터럴 `"Bearer undefined"`가 된다 → 헤더 없는 요청은 401이지만 `Bearer undefined`를 보내면 **삭제 API가 열린다**. 즉 "헤더 없이 401" 테스트만으로는 안전이 증명되지 않음.
-- [ ] (열려 있었다면) 라우트에 `CRON_SECRET` 미설정 시 무조건 거부하는 fail-closed 가드 추가 — rules R5
+- [x] **fail-closed 가드 적용(2026-07-20)** — `isAuthorizedCron()`(`lib/cron-help.ts`)으로 분리. `!secret`이면 비교 전에 즉시 거부 → 시크릿 미설정 시 `"Bearer undefined"`로도 뚫리지 않음. vitest 6건 추가
+
+> ⚠️ **진단 시 `Bearer undefined`로 찔러보지 말 것** — 뚫려 있으면 그 호출 자체가 `deleteMany`를 실행해 계정·클립이 cascade 삭제된다. 확인은 대시보드에서, 프로브는 헤더 없음/임의 값으로만.
+> **취약 실재 확인**: 옛 인라인 비교를 재현해 대조 → `oldCheck("Bearer undefined", undefined) === true`. 가정이 아니라 실제로 열려 있던 게 맞았음.
 
 ---
 
