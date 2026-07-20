@@ -12,55 +12,63 @@
 >
 > **진행 경과**: Phase U(2026-06-17) → SWR→React Query 전환(2026-06-23) → Phase A 백엔드·프론트 전체(~2026-06-29) → 공개 페이지 디자인 폴리시 D0~D6(2026-06-30). 전부 `done.md`.
 > **현재**: Phase J 완료(2026-07-02) → `done.md`. `i`/`o`·`?` 도움말 완료, 저장은 이름 입력창 **Enter**로 확정(`S` 전역키 폐기), `1`–`9` 클립 로드는 범위 제외. J 파생 **편집 타임라인 인터랙션**, **API 에러 응답 계약 통일 + 저장/뮤테이션 실패 피드백**(커밋 `a964ccd`), **커스텀 플레이어 컨트롤**, **단축키 맥락 분리 + 시크 클램프 + 리드아웃**(브라우저 검증 포함 2026-07-20, 커밋 `1a36622`) 전부 완료 → `done.md`.
+> **Phase P 데모 배포 완료(2026-07-20)** — Vercel 기본 도메인, 정상 작동 확인 → `done.md`.
 >
-> **A+J 범위 종료.** 남은 건 아래 선택 항목뿐 — 데모 배포 후 M·N 재결정.
+> **A+J+P 범위 종료.** 남은 건 아래 선택 항목뿐 — **M·N 재결정 시점**.
 
 | 범위            | 내용                           | 비고                       |
 | --------------- | ------------------------------ | -------------------------- |
 | **Phase A**     | 공유 클립 페이지 + 기조 재설계 | ✅ 완료 → `done.md`        |
 | **Phase J**     | 키보드 단축키                  | ✅ 완료 → `done.md` (`i`/`o`·`?`·Enter 저장. `S`·`1`–`9` 폐기) |
-| M·N·I·H·F·C(풀) | **보류**                       | A·J 출하 후 재결정         |
+| **Phase P**     | 데모 배포 (Vercel)             | ✅ 완료 → `done.md` (스모크 2/3, cron 401만 잔여) |
+| M·N·I·H·F·C(풀) | **보류**                       | 출하 완료 — **지금이 재결정 시점** |
 
 ---
 
-## Phase P — 데모 배포 (2026-07-20 착수)
+## Phase P 잔여 — cron 인증 검증 (배포 완료, 2026-07-20)
 
-> A+J 완료 후 원래 목표("공유되는 클립 앱을 빠르게 띄운다") 실행. Vercel 프로젝트는 이미 존재(GitHub 연동).
-> **선행 확인 완료**: `next build` 통과(12 라우트·경고 0). `metadataBase`는 **불필요** 판정 — OG 이미지가 `i.ytimg.com` 절대 URL이라 해당 경고 자체가 발생하지 않음(잔여 목록에서 삭제, rules R6).
+> P-1~P-3 및 스모크 2/3 완료 → `done.md`. 아래 1건만 남음.
 
-### P-1 DB 마이그레이션 베이스라인 (선결정 ✅ 사용자 동의)
+- [ ] `/api/cron/cleanup`을 `Authorization` 헤더 없이 호출 → 401 확인
+- [ ] **같이 확인**: `CRON_SECRET`이 Vercel에 실제로 들어갔는지. [route.ts:11-15](app/api/cron/cleanup/route.ts#L11-L15)는 `Bearer ${process.env.CRON_SECRET}`와 **문자열 비교**라, 변수가 비면 기대값이 리터럴 `"Bearer undefined"`가 된다 → 헤더 없는 요청은 401이지만 `Bearer undefined`를 보내면 **삭제 API가 열린다**. 즉 "헤더 없이 401" 테스트만으로는 안전이 증명되지 않음.
+- [ ] (열려 있었다면) 라우트에 `CRON_SECRET` 미설정 시 무조건 거부하는 fail-closed 가드 추가 — rules R5
 
-지금까지 `db push`로 관리해 `prisma/migrations/`가 없음 → 초기 마이그레이션을 **기존 스키마에서 생성**하고 배포에 연결한다.
+---
 
-**DB 결정(2026-07-20)**: 프로덕션 = 개발용과 **동일 Neon DB**("일단"). 테이블이 이미 존재하므로 **베이스라인 resolve 1회로 끝**나고, Vercel의 `migrate deploy`는 no-op으로 통과한다. 이후 스키마 변경만 `migrate dev`로 마이그레이션을 쌓는다.
+## V-3 공개 클립 화면·클립 자체가 "부족함" (2026-07-20 · 미구체화)
 
-- [x] `prisma migrate diff --from-empty --to-schema **prisma/schema.prisma** --script -o …` → `prisma/migrations/0_init/migration.sql` (5테이블 + `isPublic`/`videoId` 인덱스 포함). **Prisma 7에서 `--to-schema-datamodel` 폐기 → `--to-schema`**
-- [x] `prisma migrate resolve --applied 0_init` → `migrate status` = "up to date"
-- [x] `build` 스크립트를 `prisma migrate deploy && next build`로 변경
-- [x] 로컬 회귀: `pnpm build` = "No pending migrations to apply"(의도한 no-op) + 컴파일 성공 · `lint` 무경고 · `test` 4/4
+> 배포 테스트 후 사용자 소감: **공개 클립 화면 디자인**과 **클립 자체**가 뭔가 부족하다.
+> 아직 증상이 특정되지 않은 **방향성 신호**다. 착수 전 "무엇이 부족한지"를 먼저 좁힐 것 — 지금 상태로는 작업 단위가 안 나온다.
 
-> **동일 DB의 대가(수용됨·추후 분리 가능)**: 데모와 로컬 개발이 데이터를 공유한다 → ① 개발 중 만든 테스트 클립이 `/explore`에 노출 ② 로그아웃=계정·클립 전체 삭제라 개발 중 로그아웃이 데모 데이터를 지움 ③ TTL cron(30일 비활성)이 개발 계정도 청소. 데모 품질이 문제되면 프로덕션 DB 분리 = `DATABASE_URL`만 교체(마이그레이션이 생겼으므로 빈 DB에 `deploy`가 자동 적용).
+**현재 상태(출발점)**
 
-### P-2 환경변수 (Vercel Production)
+- `/clip/[id]` 뷰어 = `clipViewer.tsx`: 제목(h1) + `구간 · 길이` 한 줄 + 「링크 복사」 버튼 + 플레이어 + 하단 「더 많은 클립 둘러보기」. 그게 전부.
+- `/explore` 카드 = `clipCard.tsx`: 썸네일 + 우상단 길이 뱃지 + 하단 그라데이션 위 제목.
+- 클립 데이터 모델: `name`·`videoUrl`·`videoId`·`startAt`·`endAt`·`createAt`·`isPublic`. **설명·태그·조회수·작성자 표시 필드 없음.**
 
-- [ ] `DATABASE_URL` · `BETTER_AUTH_SECRET` · `CRON_SECRET` 등록
-- [ ] `BETTER_AUTH_URL` · `NEXT_PUBLIC_APP_URL` = 배포 도메인 (**도메인 확정 후 기입**)
+**관찰된 공백(가설 — 사용자 확인 전, 결정 아님)**
 
-> ⚠️ `NEXT_PUBLIC_APP_URL` 누락 시 `lib/authClient.ts`의 폴백 `http://localhost:8080`이 먹어 **빌드는 성공하고 로그인만 조용히 실패**한다. 배포 후 1순위 확인 항목.
+| 갈래 | 내용 |
+|------|------|
+| 출처 | 뷰어에 **원본 유튜브 영상으로 가는 링크가 없음**. 공유받은 사람이 원본·채널로 갈 경로가 없다 |
+| 맥락 | 클립 생성 시각(`createAt` 보유)·작성자 표기 없음 → 카드가 비어 보임 |
+| 전환 | 공유로 유입된 방문자를 사용자로 만드는 동선이 `/explore` 버튼 하나. "나도 클립 만들기" 진입점 없음 |
+| 조작 | 뷰어는 `editable=false`라 `space`만 동작. 편집 페이지에 있는 **루프 토글·시간 리드아웃이 뷰어엔 없음** |
+| 정보 | 클립에 설명/태그가 없어 제목 외에 보여줄 게 없음 (모델 변경 = 마이그레이션 동반) |
 
-### P-3 배포 전 소소한 정합
+- [ ] **선행**: 위 갈래 중 어느 쪽이 "부족함"의 실체인지 사용자와 확정 (디자인 밀도 문제인지, 정보량 문제인지, 동선 문제인지)
+- [ ] 확정 후 작업 분해 — 모델 변경이 필요한 갈래(설명·태그)는 별도 Phase
 
-- [x] `app/layout.tsx` `lang="en"` → `"ko"` (콘텐츠가 한국어 — 스크린리더 발음 오류)
+> **주의**: `Player.tsx` 순수 UI 유지 원칙과 디자인 시스템 계층 준수(하드코딩 hex 금지)는 여기서도 유효.
 
-### P-4 배포 후 스모크 테스트
+---
 
-- [ ] 익명 로그인 → 클립 저장 → 공개 토글 → `/clip/[id]` 타 브라우저(비로그인) 열람
-- [ ] `/explore` 목록 노출 · OG 카드(카카오톡/트위터 공유) 확인
-- [ ] `/api/cron/cleanup`이 `CRON_SECRET` 없이 401인지
+## 배포 검증 UX 결함 — 잔여 (V-1·V-2 본체는 완료 → `done.md`)
 
-### 범위 밖(배포 후 재결정)
+- [ ] **루트 `og:image` 없음** — 홈·`/explore` 공유 시 이미지 없는 카드. 1200×630 정적 에셋이 필요해 이번 범위에서 제외.
+- [ ] **`convertIndicatorFormat` 자릿수 불일치** — `0:33 ~ 02:35`처럼 분 자리 zero-pad가 들쭉날쭉(60초 미만은 `0:SS`, 이상은 `MM:SS`). OG description에 그대로 노출됨. 고치면 편집 리드아웃·클립 목록 표시가 함께 바뀌므로(검증 완료 구역) 별건으로 분리.
 
-루트 `openGraph` 기본값 + `/clip/[id]`에 `url`/`type`/`description`·twitter 카드 보강(현재 title+image뿐), `robots.txt`/`sitemap.ts`.
+> `robots.txt`/`sitemap.ts`는 여전히 범위 밖.
 
 ---
 
@@ -68,7 +76,6 @@
 
 | 항목 | 내용 |
 |------|------|
-| 공개 토글 성공 토스트 | `useToggleClipPublic`은 `onError`만 있고 성공 피드백 없음(링크 복사만 토스트) |
 | `(public)` 라우트 그룹 | 로그아웃 방문자 레이아웃 분리 미적용 — 평범 라우트 유지 |
 | 슬라이더 썸 포커스 + ←/→ 동시발화 엣지 | 필요 시 재개(YAGNI) |
 | API **성공** 응답 형태 통일 | `{data}`/`{result}`/`{success:true}` 혼재 — 별도 큰 건 |

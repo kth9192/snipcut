@@ -32,6 +32,8 @@
 | API 에러 계약 통일 + 저장 피드백 | 에러 응답 `{ message }` 통일(ApiError) + 뮤테이션 onError 토스트 + saveClip 선검증 | 2026-07-06 | 라우트 5곳 통일, `toastApiError` 공통화, `mutateAsync`→`mutate`. 커밋 `a964ccd` (세부 아래) |
 | 커스텀 플레이어 컨트롤 | controls off + 이벤트-거울 play/pause + Space/←→ 단축키 | 2026-07-06 | `isPlaying` Player 내부화·`onPlay`/`onPause` 동기화·pointer-events 오버레이·Space 재생/정지·←→ 시크·K-4 pause 게이트·autoplay-muted 복원·`o` 클램프 정합 (세부 아래) |
 | 단축키 맥락 분리 | 편집키/재생키 분리 + 시크 구간 클램프 + 현재시간 리드아웃 | 2026-07-20 | `editable` 플래그(fail-closed)로 편집키 게이트, ←/→ `[currentMin, currentMax]` 클램프, `TimeReadout` 신규. 커밋 `1a36622` (세부 아래) |
+| Phase P | 데모 배포 (Vercel) | 2026-07-20 | 마이그레이션 베이스라인 `0_init` + `build`에 `migrate deploy` 연결, `lang="ko"`, Vercel 기본 도메인 배포·정상 작동 확인. 스모크 2/3 통과, cron 401만 미검증 (세부 아래) |
+| 배포 검증 UX 결함 V-1·V-2 | 공개 토글 낙관적 갱신 + SNS 공유 카드 메타데이터 보강 | 2026-07-20 | `useToggleClipPublic` onMutate/onError/onSettled 낙관적 갱신, 루트+클립 `openGraph`·`twitter` 보강, `ogThumbnail` maxres 폴백. 렌더 태그 실측 검증 (세부 아래) |
 
 ---
 
@@ -287,3 +289,56 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 > **검증**: `tsc --noEmit` + `eslint` 통과. 브라우저 수동 확인 완료(2026-07-20) — 뷰어에서 `i`/`o`/←/→ 무반응·`space` 정상, 편집 페이지 클램프·`o` 튐 없음·리드아웃 갱신 정상.
 > **회고(rules R5)**: 여러 맥락에 마운트되는 훅의 암묵적 store 전제 → 필요한 능력은 명시 주입, 정책 플래그 기본값은 fail-closed.
 > **보류**: 슬라이더 썸 포커스 + ←/→ 동시발화 엣지 — 필요 시 재개(YAGNI).
+
+---
+
+## Phase P — 데모 배포 (2026-07-20)
+
+> 원래 목표 "공유되는 클립 앱을 빠르게 띄운다" 실행. Vercel 기본 도메인(`*.vercel.app`)으로 배포 완료, 사용자 확인 = 정상 작동.
+
+| 항목 | 결과 | 위치 |
+|------|------|------|
+| P-1 마이그레이션 베이스라인 | `migrate diff --from-empty --to-schema`로 `0_init` 생성(5테이블 + `isPublic`/`videoId` 인덱스) → `migrate resolve --applied`로 기존 Neon DB 베이스라인. Prisma 7에서 `--to-schema-datamodel` 폐기 | `prisma/migrations/0_init/migration.sql` |
+| P-1 배포 연결 | `build` = `prisma migrate deploy && next build`. 동일 DB라 실배포도 no-op 통과 | `package.json` |
+| P-2 환경변수 | `DATABASE_URL`·`BETTER_AUTH_SECRET`·`CRON_SECRET`·`BETTER_AUTH_URL`·`NEXT_PUBLIC_APP_URL` Vercel Production 등록 완료 | Vercel 대시보드 |
+| P-3 정합 | `lang="en"` → `"ko"`(스크린리더 발음) | `app/layout.tsx` |
+| 인증 URL 일원화 | 클라이언트 `baseURL` 제거 → 배포 도메인이 환경변수로만 결정. 커밋 `c16f87c` | `lib/authClient.ts` |
+
+> **스모크 결과(2026-07-20)**: ✅ 익명 로그인 → 클립 저장 → 공개 토글 → `/clip/[id]` 비로그인 타 브라우저 열람 / ✅ `/explore` 목록 노출 + OG 카드(카카오톡·트위터) / ⏳ `/api/cron/cleanup` 401은 미검증 → `plan.md` 잔여.
+> **DB**: 프로덕션 = 개발용과 동일 Neon DB("일단"). 대가(개발 클립이 `/explore` 노출·개발 중 로그아웃이 데모 데이터 삭제·TTL cron이 개발 계정 청소)는 수용됨. 분리 시 `DATABASE_URL`만 교체하면 빈 DB에 `deploy`가 자동 적용.
+> **회고(rules R6)**: 착수 전 `next build`로 재검증해 잔여 3건(`not-found.tsx`·`Video.createdAt`·`metadataBase`)이 이미 무효임을 확인하고 목록에서 삭제 — 문서 스냅샷을 그대로 작업 후보로 올리지 않음.
+
+---
+
+## 배포 검증 UX 결함 V-1·V-2 (2026-07-20)
+
+> 배포 후 사용자 실사용에서 나온 두 건. 오류가 아니라 **체감 품질** 문제였고, 둘 다 로컬에선 안 드러나고 배포 환경(네트워크 왕복·실제 SNS 크롤러)에서만 보였다.
+
+### V-1 공개 토글이 "안 눌리는" 것처럼 보임
+
+**증상**: 스위치를 눌러도 즉시 반응이 없는데 실제로는 공개 처리됨.
+**원인**: `checked={video.isPublic}`로 스위치가 서버 상태에 완전 종속인데 `onSuccess`에서야 `invalidateQueries` → 스위치가 움직이려면 **PATCH 왕복 + 목록 재조회 왕복**이 끝나야 함. 그 사이 pending·낙관적 갱신·성공 피드백이 전부 없었음.
+
+| 항목 | 결과 | 위치 |
+|------|------|------|
+| 낙관적 갱신 | `onMutate`(cancelQueries → snapshot → `setQueryData`로 즉시 반영) / `onError`(스냅샷 롤백 + 기존 에러 토스트) / `onSettled`(invalidate) | `features/video/api/video.ts` |
+| `/explore` 정합 | 무효화 범위를 `videoKeys.list()` → `videoKeys.all`로 확대 — 공개 여부가 바뀌면 공개 목록도 무효 | 〃 |
+
+> **결정**: 낙관적 갱신으로 스위치가 즉시 움직이므로 잔여 항목이던 "공개 토글 성공 토스트"는 **중복 피드백** → 폐기.
+> **미변경**: `useRemoveClip`도 같은 `/explore` 정합 갭이 있으나 이번 보고 범위 밖으로 두었음.
+
+### V-2 SNS 공유 카드가 "기본 상태"라 이질적
+
+**증상**: 썸네일은 나오지만 카드가 밋밋해 서비스 것처럼 안 보임.
+**원인**: `/clip/[id]`가 `title`+`images`만 내보냄(`description`·`siteName`·`type`·`url` 없음, `twitter` 블록 없어 트위터가 소형 정사각 카드로 렌더). 루트에도 `openGraph` 없음. 썸네일은 `hqdefault` 480×360이라 16:9 영상이 4:3 레터박스.
+
+| 항목 | 결과 | 위치 |
+|------|------|------|
+| 루트 기본값 | `metadataBase`(`NEXT_PUBLIC_APP_URL`) + title template `%s · Snipcut` + `openGraph`(type·siteName·locale·url·description) + `twitter.card` | `app/layout.tsx` |
+| 클립 카드 | `description`(`유튜브 영상의 0:33 ~ 02:35 구간 클립`)·`url`·`type: "video.other"`·`alternates.canonical`·이미지 width/height/alt·`twitter: summary_large_image` | `app/clip/[id]/page.tsx` |
+| 썸네일 해상도 | `ogThumbnail()` 신규 — `maxresdefault`(1280×720)를 HEAD로 확인해 쓰고, 없는 영상(404)은 `hqdefault`로 폴백. 크롤러를 붙잡지 않도록 `AbortSignal.timeout(2000)` | `lib/youtube.ts` |
+
+> **함정(중요)**: Next는 하위 라우트가 `openGraph`를 정의하면 루트 것을 **병합하지 않고 통째로 대체**한다. 루트에만 `siteName`/`locale`을 두면 `/clip/[id]` 카드에서 사라진다 → 클립 페이지에 명시적으로 재선언. 실제 렌더 태그를 확인하고서야 발견.
+> **`cache()` 미사용**: `ogThumbnail`을 React `cache()`로 감싸려다 되돌림 — `lib/youtube.ts`는 클라이언트 컴포넌트(`clipCard.tsx`)도 import하므로 서버 전용 API가 클라이언트 번들에 섞인다. `generateMetadata`에서 요청당 1회만 호출돼 불필요하기도 함.
+> **검증**: `tsc --noEmit`·`eslint`·`vitest` 4/4·`next build`(12 라우트, 경고 0) 통과. `next start` 후 실제 렌더된 meta 태그를 `/clip/4`·`/`에서 확인 — og:title·description·url·site_name·locale·image(+width/height/alt)·type, twitter:card=summary_large_image 전부 출력.
+> **잔여**: 루트 `og:image` 없음(1200×630 에셋 필요) · `convertIndicatorFormat` 자릿수 불일치(`0:33 ~ 02:35`) → `plan.md`.

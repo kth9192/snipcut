@@ -55,8 +55,43 @@ export function extractVideoId(input: string): string | null {
   return candidate && VIDEO_ID_RE.test(candidate) ? candidate : null;
 }
 
+const THUMBNAIL_HOST = "https://i.ytimg.com/vi";
+
 export const thumbnailUrl = (videoId: string | null) => {
   if (videoId) {
-    return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+    return `${THUMBNAIL_HOST}/${videoId}/hqdefault.jpg`;
   }
+};
+
+/**
+ * OG 카드용 썸네일. `hqdefault`는 480×360(4:3)이라 16:9 영상이 레터박스로 들어가
+ * 공유 카드가 어색해진다. 1280×720 `maxresdefault`를 우선 쓰되, 업로더가 저해상도로
+ * 올린 영상은 404이므로 HEAD로 확인 후 폴백한다.
+ *
+ * 서버 전용(generateMetadata에서 요청당 1회 호출).
+ */
+export const ogThumbnail = async (videoId: string | null) => {
+  if (!videoId) return null;
+
+  const maxres = {
+    url: `${THUMBNAIL_HOST}/${videoId}/maxresdefault.jpg`,
+    width: 1280,
+    height: 720,
+  };
+
+  try {
+    const res = await fetch(maxres.url, {
+      method: "HEAD",
+      signal: AbortSignal.timeout(2000), // 크롤러를 붙잡지 않도록
+    });
+    if (res.ok) return maxres;
+  } catch {
+    // 네트워크 실패·타임아웃 → 항상 존재하는 hqdefault로
+  }
+
+  return {
+    url: `${THUMBNAIL_HOST}/${videoId}/hqdefault.jpg`,
+    width: 480,
+    height: 360,
+  };
 };

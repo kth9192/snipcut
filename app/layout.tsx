@@ -19,9 +19,26 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:8080";
+const DESCRIPTION = "유튜브 영상의 구간을 잘라 저장하고 공유하는 클립 도구";
+
 export const metadata: Metadata = {
-  title: "Snipcut",
-  description: "유튜브 영상의 구간을 잘라 저장하고 공유하는 클립 도구",
+  metadataBase: new URL(APP_URL),
+  title: { default: "Snipcut", template: "%s · Snipcut" },
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "Snipcut",
+    locale: "ko_KR",
+    url: "/",
+    title: "Snipcut",
+    description: DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Snipcut",
+    description: DESCRIPTION,
+  },
 };
 
 export default function RootLayout({
