@@ -81,17 +81,50 @@ export const useRemoveClip = () => {
   });
 };
 
+/**
+ * 공개 토글은 **낙관적 갱신**이 필수다. 스위치가 `checked={video.isPublic}`로 서버
+ * 상태에 종속돼 있어, 갱신을 서버 응답까지 미루면 PATCH 왕복 + 목록 재조회 왕복이
+ * 끝나야 스위치가 움직인다 → 배포 환경에서 "눌러도 반응 없는데 공개는 됨"으로 보였다.
+ */
 export const useToggleClipPublic = () => {
   const queryClient = useQueryClient();
   return useMutation<
     AxiosResponse,
     AxiosError<ApiErrorBody>,
-    { id: number; isPublic: boolean }
+    { id: number; isPublic: boolean },
+    { previous?: { data: Video[] } }
   >({
     mutationFn: ({ id, isPublic }) => toggleClipPublic(id, isPublic),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: videoKeys.list() }),
-    onError: toastApiError("공개 설정 변경에 실패했습니다. 다시 시도해주세요"),
+    onMutate: async ({ id, isPublic }) => {
+      // 진행 중인 재조회가 낙관적 값을 덮어쓰지 않도록 먼저 취소
+      await queryClient.cancelQueries({ queryKey: videoKeys.list() });
+
+      const previous = queryClient.getQueryData<{ data: Video[] }>(
+        videoKeys.list(),
+      );
+
+      queryClient.setQueryData<{ data: Video[] }>(
+        videoKeys.list(),
+        (old) =>
+          old && {
+            ...old,
+            data: old.data.map((video) =>
+              video.id === id ? { ...video, isPublic } : video,
+            ),
+          },
+      );
+
+      return { previous };
+    },
+    onError: (error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(videoKeys.list(), context.previous);
+      }
+      toastApiError("공개 설정 변경에 실패했습니다. 다시 시도해주세요")(error);
+    },
+    // 공개 여부가 바뀌면 `/explore` 목록도 더 이상 유효하지 않다
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: videoKeys.all }),
   });
 };
 

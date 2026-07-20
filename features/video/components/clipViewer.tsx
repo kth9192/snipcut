@@ -1,10 +1,11 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { ClipboardCopy } from "lucide-react";
+import { watchUrl } from "@/lib/youtube";
+import { ClipboardCopy, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useCopyToast } from "../hooks/useCopyToast";
 import { Video } from "../types/video";
-import { convertIndicatorFormat } from "../utils/time";
+import { convertIndicatorFormat, formatClipDate } from "../utils/time";
 import Player from "./player";
 import useVideoHotkeys from "../hooks/use-video-hotkeys";
 import { useRef } from "react";
@@ -20,6 +21,8 @@ function ClipViewer({ clip }: ClipViewerProps) {
 
   const range = `${convertIndicatorFormat(clip.startAt)} ~ ${convertIndicatorFormat(clip.endAt)}`;
   const leng = `${convertIndicatorFormat(clip.endAt - clip.startAt)}`;
+  const created = formatClipDate(clip.createAt);
+  const sourceUrl = watchUrl(clip.videoId, clip.startAt, clip.videoUrl);
 
   return (
     <main className="w-full min-h-screen max-w-3xl mx-auto px-4 py-16">
@@ -27,20 +30,30 @@ function ClipViewer({ clip }: ClipViewerProps) {
         <div>
           <h1 className="text-2xl font-semibold">{clip.name}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {range} · {leng}
+            {range} · {leng} ·{" "}
+            <time dateTime={new Date(clip.createAt).toISOString()}>
+              {created}
+            </time>
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="w-fit"
-          onClick={() =>
-            copyWithToast(`${window.location.origin}/clip/${clip.id}`)
-          }
-        >
-          <ClipboardCopy className="size-4" />
-          링크 복사
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              copyWithToast(`${window.location.origin}/clip/${clip.id}`)
+            }
+          >
+            <ClipboardCopy className="size-4" />
+            링크 복사
+          </Button>
+          <Button variant="ghost" size="sm" asChild>
+            <a href={sourceUrl} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="size-4" />
+              YouTube에서 원본 보기
+            </a>
+          </Button>
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-border">
