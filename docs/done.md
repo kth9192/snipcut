@@ -34,6 +34,7 @@
 | 단축키 맥락 분리 | 편집키/재생키 분리 + 시크 구간 클램프 + 현재시간 리드아웃 | 2026-07-20 | `editable` 플래그(fail-closed)로 편집키 게이트, ←/→ `[currentMin, currentMax]` 클램프, `TimeReadout` 신규. 커밋 `1a36622` (세부 아래) |
 | Phase P | 데모 배포 (Vercel) | 2026-07-20 | 마이그레이션 베이스라인 `0_init` + `build`에 `migrate deploy` 연결, `lang="ko"`, Vercel 기본 도메인 배포·정상 작동 확인. 스모크 2/3 통과, cron 401만 미검증 (세부 아래) |
 | 배포 검증 UX 결함 V-1·V-2 | 공개 토글 낙관적 갱신 + SNS 공유 카드 메타데이터 보강 | 2026-07-20 | `useToggleClipPublic` onMutate/onError/onSettled 낙관적 갱신, 루트+클립 `openGraph`·`twitter` 보강, `ogThumbnail` maxres 폴백. 렌더 태그 실측 검증 (세부 아래) |
+| V-3 즉시 개선 | 뷰어에 원본 영상 링크 + 생성일 표시 | 2026-07-20 | `watchUrl()`(시작 지점 `t=` 딥링크)·`formatClipDate()`(타임존 고정) 신규, 「YouTube에서 원본 보기」 추가. 마이그레이션 없음 (세부 아래) |
 
 ---
 
@@ -342,3 +343,19 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 > **`cache()` 미사용**: `ogThumbnail`을 React `cache()`로 감싸려다 되돌림 — `lib/youtube.ts`는 클라이언트 컴포넌트(`clipCard.tsx`)도 import하므로 서버 전용 API가 클라이언트 번들에 섞인다. `generateMetadata`에서 요청당 1회만 호출돼 불필요하기도 함.
 > **검증**: `tsc --noEmit`·`eslint`·`vitest` 4/4·`next build`(12 라우트, 경고 0) 통과. `next start` 후 실제 렌더된 meta 태그를 `/clip/4`·`/`에서 확인 — og:title·description·url·site_name·locale·image(+width/height/alt)·type, twitter:card=summary_large_image 전부 출력.
 > **잔여**: 루트 `og:image` 없음(1200×630 에셋 필요) · `convertIndicatorFormat` 자릿수 불일치(`0:33 ~ 02:35`) → `plan.md`.
+
+---
+
+## V-3 즉시 개선 — 뷰어 원본 링크 + 생성일 (2026-07-20)
+
+> V-3("만들다 만 느낌") 중 **마이그레이션 없이 가능한 최소분**. 공유받은 사람이 원본으로 갈 경로가 아예 없던 문제를 먼저 해소. G(작성자)·좋아요는 결정 대기 → `plan.md`.
+
+| 항목 | 결과 | 위치 |
+|------|------|------|
+| 원본 영상 링크 | `watchUrl()` 신규 — `watch?v=<id>&t=<startAt>s`로 **클립 시작 지점까지 딥링크**. 원본에서도 같은 구간부터 재생됨. `videoId` 없는 클립(범위 외 URL)은 저장된 `videoUrl` 폴백 | `lib/youtube.ts` |
+| 생성일 표시 | `formatClipDate()` 신규. 메타 라인이 `구간 · 길이 · 생성일`로, `<time dateTime>` 시맨틱 마크업 | `features/video/utils/time.ts` |
+| 뷰어 UI | 버튼 줄을 `flex-wrap` 그룹으로 바꿔 「링크 복사」(outline) + 「YouTube에서 원본 보기」(ghost, `ExternalLink`) 배치. `target="_blank"` + `rel="noopener noreferrer"` | `features/video/components/clipViewer.tsx` |
+
+> **하이드레이션 함정**: 날짜 포맷터는 `Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", … })`로 **로케일·타임존을 고정**했다. 고정하지 않으면 UTC로 도는 Vercel 서버와 KST 브라우저가 서로 다른 날짜 문자열을 만들어 하이드레이션 불일치가 난다.
+> **검증**: `tsc`·`eslint`·`vitest` 4/4·`next build`(경고 0) 통과. `next start`로 `/clip/4` 실측 — `href="…watch?v=LXb3EKWsInQ&t=33s"`(startAt=33 일치), `<time dateTime="2026-07-20T06:52:26.154Z">2026년 7월 20일</time>` 확인.
+> **미적용**: `clipCard`(`/explore` 카드)에는 생성일·출처를 넣지 않았다 — 카드가 이미 썸네일 위 오버레이라 정보 추가 시 레이아웃 재설계가 필요, G 작업과 함께 다루는 게 맞음.

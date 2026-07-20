@@ -64,6 +64,21 @@ export const thumbnailUrl = (videoId: string | null) => {
 };
 
 /**
+ * 원본 유튜브 영상 링크. 클립 시작 지점(`t`)까지 딥링크해 공유받은 사람이
+ * 원본에서도 같은 구간부터 볼 수 있게 한다.
+ *
+ * `videoId`가 없는 클립(플레이리스트 등 범위 외 URL)은 저장된 원본 URL을 그대로 쓴다.
+ */
+export const watchUrl = (
+  videoId: string | null,
+  startAt: number,
+  fallback: string,
+) =>
+  videoId
+    ? `https://www.youtube.com/watch?v=${videoId}&t=${Math.floor(startAt)}s`
+    : fallback;
+
+/**
  * OG 카드용 썸네일. `hqdefault`는 480×360(4:3)이라 16:9 영상이 레터박스로 들어가
  * 공유 카드가 어색해진다. 1280×720 `maxresdefault`를 우선 쓰되, 업로더가 저해상도로
  * 올린 영상은 404이므로 HEAD로 확인 후 폴백한다.
