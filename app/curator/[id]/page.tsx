@@ -1,18 +1,18 @@
 "use client";
 
 import CustomSpinner from "@/components/spinner";
-import { useInfluenceInfo } from "@/features/user/api/user";
+import { useCuratorProfile } from "@/features/curator/api/curator";
 import { usePublicClipList } from "@/features/video/api/video";
 import { useParams } from "next/navigation";
 
-function InfluencerPage() {
+function CuratorProfilePage() {
   const params = useParams<{ id: string }>();
 
   const {
-    data: influence,
-    isLoading: influenceLoading,
-    error: influenceErr,
-  } = useInfluenceInfo(params.id);
+    data: curator,
+    isLoading: curatorLoading,
+    error: curatorErr,
+  } = useCuratorProfile(params.id);
 
   const {
     data: clips,
@@ -22,12 +22,12 @@ function InfluencerPage() {
 
   return (
     <main className="flex flex-col">
-      {influenceLoading ? (
+      {curatorLoading ? (
         <CustomSpinner />
-      ) : influenceErr ? (
+      ) : curatorErr ? (
         <div>불러오기 실패</div>
       ) : (
-        <div className="">{influence?.name}</div>
+        <div className="">{curator?.name}</div>
       )}
 
       <ol>{}</ol>
@@ -35,4 +35,4 @@ function InfluencerPage() {
   );
 }
 
-export default InfluencerPage;
+export default CuratorProfilePage;
