@@ -1,4 +1,5 @@
-import { Video, VideoRequest } from "@/features/video/types/video";
+import { PublicClip, Video, VideoRequest } from "@/features/video/types/video";
+import { videoKeys } from "@/features/video/api/video.keys";
 import instance from "@/lib/axios";
 import { ApiErrorBody } from "@/lib/api";
 import { systemStore } from "@/stores/systemStore";
@@ -10,21 +11,21 @@ import {
 } from "@tanstack/react-query";
 import { AxiosError, AxiosResponse } from "axios";
 
-export const videoKeys = {
-  all: ["video"] as const,
-  list: () => [...videoKeys.all, "list"] as const,
-  publicList: () => [...videoKeys.all, "public"] as const,
-};
-
 // ── 전송 계층 (axios, 모듈 비공개) ──
 const clipListFetcher = async (): Promise<{ data: Video[] }> =>
   await instance.get("/video").then((res) => res.data);
 
 const publicClipFetcher = async (
   cursor: number | null,
-): Promise<{ result: Video[]; nextCursor: number | null }> =>
+  userId?: string,
+): Promise<{ result: PublicClip[]; nextCursor: number | null }> =>
   await instance
-    .get("/video/public", { params: cursor != null ? { cursor } : undefined })
+    .get("/video/public", {
+      params: {
+        ...(cursor != null ? { cursor } : undefined),
+        ...(userId ? { userId } : {}),
+      },
+    })
     .then((res) => res.data);
 
 const uploadVideoClip = async (
@@ -123,15 +124,14 @@ export const useToggleClipPublic = () => {
       toastApiError("공개 설정 변경에 실패했습니다. 다시 시도해주세요")(error);
     },
     // 공개 여부가 바뀌면 `/explore` 목록도 더 이상 유효하지 않다
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: videoKeys.all }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: videoKeys.all }),
   });
 };
 
-export const usePublicClipList = () => {
+export const usePublicClipList = (userId?: string) => {
   return useInfiniteQuery({
-    queryKey: videoKeys.publicList(),
-    queryFn: ({ pageParam }) => publicClipFetcher(pageParam),
+    queryKey: videoKeys.publicList(userId),
+    queryFn: ({ pageParam }) => publicClipFetcher(pageParam, userId),
     initialPageParam: null as number | null,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });

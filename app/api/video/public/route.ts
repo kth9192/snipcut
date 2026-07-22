@@ -6,18 +6,18 @@ export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
   const PAGE_SIZE = 20;
 
+  const userId = searchParams.get("userId");
   const cursorParam = searchParams.get("cursor");
   const cursor = cursorParam ? Number(cursorParam) : undefined;
 
   try {
     const videos = await client.video.findMany({
-      where: {
-        isPublic: true,
-      },
+      where: { isPublic: true, ...(userId ? { userId } : {}) },
       orderBy: {
         id: "desc",
       },
       take: PAGE_SIZE + 1,
+      include: { user: { select: { id: true, name: true } } },
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
 
