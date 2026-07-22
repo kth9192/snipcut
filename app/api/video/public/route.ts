@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
     const result = hasNext ? videos.slice(0, PAGE_SIZE) : videos;
     const nextCursor = hasNext ? result[result.length - 1].id : null;
 
-    return NextResponse.json({ result, nextCursor });
+    return NextResponse.json({ result, meta: { nextCursor } });
   } catch (error) {
     console.error(error);
 

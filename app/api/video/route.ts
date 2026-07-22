@@ -18,7 +18,7 @@ export async function GET() {
     const videoList = await client.video.findMany({
       where: { userId: session.user.id },
     });
-    return NextResponse.json({ data: videoList });
+    return NextResponse.json({ result: videoList });
   } catch (error) {
     console.error(error);
     return ApiError("Internal server error", 500);

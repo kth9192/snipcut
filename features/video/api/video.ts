@@ -1,7 +1,7 @@
 import { PublicClip, Video, VideoRequest } from "@/features/video/types/video";
 import { videoKeys } from "@/features/video/api/video.keys";
 import instance from "@/lib/axios";
-import { ApiErrorBody } from "@/lib/api";
+import { ApiErrorBody, ApiResponse } from "@/lib/api";
 import { systemStore } from "@/stores/systemStore";
 import {
   useInfiniteQuery,
@@ -12,13 +12,13 @@ import {
 import { AxiosError, AxiosResponse } from "axios";
 
 // ── 전송 계층 (axios, 모듈 비공개) ──
-const clipListFetcher = async (): Promise<{ data: Video[] }> =>
+const clipListFetcher = async (): Promise<ApiResponse<Video[]>> =>
   await instance.get("/video").then((res) => res.data);
 
 const publicClipFetcher = async (
   cursor: number | null,
   userId?: string,
-): Promise<{ result: PublicClip[]; nextCursor: number | null }> =>
+): Promise<ApiResponse<PublicClip[]>> =>
   await instance
     .get("/video/public", {
       params: {
@@ -59,7 +59,7 @@ export const useVideoClipList = () => {
     retry: false,
   });
 
-  return { data: data?.data, error, isLoading, isFetching, refetch };
+  return { data: data?.result, error, isLoading, isFetching, refetch };
 };
 
 export const useUploadClip = () => {
@@ -93,23 +93,23 @@ export const useToggleClipPublic = () => {
     AxiosResponse,
     AxiosError<ApiErrorBody>,
     { id: number; isPublic: boolean },
-    { previous?: { data: Video[] } }
+    { previous?: ApiResponse<Video[]> }
   >({
     mutationFn: ({ id, isPublic }) => toggleClipPublic(id, isPublic),
     onMutate: async ({ id, isPublic }) => {
       // 진행 중인 재조회가 낙관적 값을 덮어쓰지 않도록 먼저 취소
       await queryClient.cancelQueries({ queryKey: videoKeys.list() });
 
-      const previous = queryClient.getQueryData<{ data: Video[] }>(
+      const previous = queryClient.getQueryData<ApiResponse<Video[]>>(
         videoKeys.list(),
       );
 
-      queryClient.setQueryData<{ data: Video[] }>(
+      queryClient.setQueryData<ApiResponse<Video[]>>(
         videoKeys.list(),
         (old) =>
           old && {
             ...old,
-            data: old.data.map((video) =>
+            result: old.result.map((video) =>
               video.id === id ? { ...video, isPublic } : video,
             ),
           },
@@ -133,6 +133,6 @@ export const usePublicClipList = (userId?: string) => {
     queryKey: videoKeys.publicList(userId),
     queryFn: ({ pageParam }) => publicClipFetcher(pageParam, userId),
     initialPageParam: null as number | null,
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    getNextPageParam: (last) => last.meta?.nextCursor ?? undefined,
   });
 };
