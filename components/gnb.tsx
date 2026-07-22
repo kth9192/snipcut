@@ -4,8 +4,10 @@ import { useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandMark } from "@/components/brandMark";
+import CuratorAvatar from "@/components/curatorAvatar";
 import useSession from "@/hooks/useSession";
 import { Button } from "@/components/ui/button";
+import { DEFAULT_ANON_NAME } from "@/features/auth/components/nicknameForm";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,11 +19,15 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import Image from "next/image";
 
 function Gnb() {
   const [isPending, startTransition] = useTransition();
   const { session, isLoading, login, logout, withdraw } = useSession();
   const { push } = useRouter();
+
+  const hasNickname =
+    !!session.username && session.username !== DEFAULT_ANON_NAME;
 
   const moveToHome = () => {
     push("/");
@@ -66,6 +72,24 @@ function Gnb() {
 
         {session.isLoggedIn ? (
           <div className="flex items-center gap-2">
+            <Button variant="ghost" asChild>
+              <Link href="/settings">
+                {session.image ? (
+                  <Image
+                    src={session.image}
+                    width={"48"}
+                    alt="user avatar "
+                    className="aspect-square"
+                  />
+                ) : (
+                  <CuratorAvatar
+                    name={session.username}
+                    seed={session.userId}
+                  />
+                )}
+                {hasNickname ? session.username : "닉네임 미설정"}
+              </Link>
+            </Button>
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="ghost" disabled={isPending}>

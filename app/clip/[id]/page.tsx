@@ -12,7 +12,10 @@ const getPublicClip = cache(async (id: string) => {
 
   if (Number.isNaN(numId)) return null;
 
-  return client.video.findFirst({ where: { id: numId, isPublic: true } });
+  return client.video.findFirst({
+    where: { id: numId, isPublic: true },
+    include: { user: { select: { id: true, name: true } } },
+  });
 });
 
 export async function generateMetadata({

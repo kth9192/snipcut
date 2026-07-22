@@ -6,16 +6,18 @@ export interface CompatSession {
   userId: string;
   email: string;
   username: string;
+  image?: string;
 }
 
 export default function useSession() {
-  const { data, isPending: isLoading } = authClient.useSession();
+  const { data, isPending: isLoading, refetch } = authClient.useSession();
 
   const session: CompatSession = {
     isLoggedIn: !!data?.user,
     userId: data?.user?.id ?? "",
     email: data?.user?.email ?? "",
     username: data?.user?.name ?? "",
+    image: data?.user.image ?? "",
   };
 
   const login = () => authClient.signIn.anonymous();
@@ -33,5 +35,5 @@ export default function useSession() {
     await authClient.signOut().catch(() => {});
   };
 
-  return { session, isLoading, login, logout, withdraw };
+  return { session, isLoading, login, logout, withdraw, refetch };
 }
