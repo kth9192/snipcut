@@ -15,6 +15,7 @@ export async function GET(req: NextRequest) {
     return ApiError("unauthorized", 401);
   }
 
+  //한달
   const cutoff = new Date(Date.now() - INACTIVE_DAYS * 24 * 60 * 60 * 1000);
 
   const { count } = await client.user.deleteMany({

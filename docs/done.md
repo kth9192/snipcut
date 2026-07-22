@@ -35,6 +35,7 @@
 | Phase P | 데모 배포 (Vercel) | 2026-07-20 | 마이그레이션 베이스라인 `0_init` + `build`에 `migrate deploy` 연결, `lang="ko"`, Vercel 기본 도메인 배포·정상 작동 확인. 스모크 2/3 통과, cron 401만 미검증 (세부 아래) |
 | 배포 검증 UX 결함 V-1·V-2 | 공개 토글 낙관적 갱신 + SNS 공유 카드 메타데이터 보강 | 2026-07-20 | `useToggleClipPublic` onMutate/onError/onSettled 낙관적 갱신, 루트+클립 `openGraph`·`twitter` 보강, `ogThumbnail` maxres 폴백. 렌더 태그 실측 검증 (세부 아래) |
 | V-3 즉시 개선 | 뷰어에 원본 영상 링크 + 생성일 표시 | 2026-07-20 | `watchUrl()`(시작 지점 `t=` 딥링크)·`formatClipDate()`(타임존 고정) 신규, 「YouTube에서 원본 보기」 추가. 마이그레이션 없음 (세부 아래) |
+| API 성공 응답 봉투 통일 | 성공 응답을 `ApiResponse<T>={result,meta?}`로 정렬(에러는 기존 HTTP status+ApiError) | 2026-07-22 | 라우트 4곳·`video.ts` 캐시·`lib/api` 타입. 판별 유니온 기각. 커밋 `3b83c18` (세부 아래) |
 
 ---
 
@@ -359,3 +360,23 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 > **하이드레이션 함정**: 날짜 포맷터는 `Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", … })`로 **로케일·타임존을 고정**했다. 고정하지 않으면 UTC로 도는 Vercel 서버와 KST 브라우저가 서로 다른 날짜 문자열을 만들어 하이드레이션 불일치가 난다.
 > **검증**: `tsc`·`eslint`·`vitest` 4/4·`next build`(경고 0) 통과. `next start`로 `/clip/4` 실측 — `href="…watch?v=LXb3EKWsInQ&t=33s"`(startAt=33 일치), `<time dateTime="2026-07-20T06:52:26.154Z">2026년 7월 20일</time>` 확인.
 > **미적용**: `clipCard`(`/explore` 카드)에는 생성일·출처를 넣지 않았다 — 카드가 이미 썸네일 위 오버레이라 정보 추가 시 레이아웃 재설계가 필요, G 작업과 함께 다루는 게 맞음.
+
+---
+
+## API 성공 응답 봉투 통일 (2026-07-22)
+
+> `plan.md` 선택 잔여였던 "성공 응답 형태 통일"(`{data}`/`{result}`/`{success:true}` 혼재) 착수. 에러 계약(`ApiError`)은 이미 통일(2026-07-06)이라 이번엔 **성공** 봉투만. 설계·리뷰는 대화로, 코딩은 모델. 커밋 `3b83c18`.
+
+### 선택지 결정 — 판별 유니온 기각
+
+axios·fetch 공용 자체봉투 `{ ok:true; data } | { ok:false; error }`를 검토했으나 기각. (1) React Query는 throw로 에러를 감지 → 유니온 반환은 `isError`를 무력화, (2) 에러를 body에 담으면 항상-200이 되어 axios 401 인터셉터·HTTP 시맨틱 상실, (3) better-auth catch-all은 실제 HTTP status라 이중 모델. **"스택의 결(throw + HTTP status)"을 따르는 게 최소 비용.** (memory `api-response-envelope-convention`)
+
+| 항목 | 결과 | 위치 |
+|------|------|------|
+| 타입 | `ApiResponse<T> = { result: T; meta?: { nextCursor } }` — 페이로드=`result`, 페이지네이션=`meta`. 에러는 봉투 밖 | `lib/api.ts` |
+| `GET /api/video` | `{ data }` → `{ result }` + 클라 리플(clipListFetcher 타입·`useVideoClipList` 언랩·낙관적 갱신 캐시 `old.data`→`old.result`) | `app/api/video/route.ts`, `features/video/api/video.ts` |
+| `GET /api/video/public` | `{ result, nextCursor }` → `{ result, meta:{nextCursor} }` + fetcher·`getNextPageParam` | `app/api/video/public/route.ts`, `features/video/api/video.ts` |
+| ack 정렬 | `DELETE /api/video/[id]`·`/api/auth/clean` `{success:true}` → `{result:true}`(body 미소비라 무리플) | 〃 |
+| 예외 | `cron/cleanup`(내부 RPC `{deleted,cutoff}`)·better-auth catch-all은 규약 밖 | — |
+
+> **검증**: `tsc --noEmit` exit 0. 겸사겸사 빌드 차단하던 빈 `app/api/user/route.ts` 제거(Next 라우트 검증기 "not a module"). 런타임 스모크(explore 무한스크롤 `meta.nextCursor`·대시보드 낙관적 갱신)는 브라우저 확인 잔여.

@@ -68,7 +68,7 @@
 
 | 항목 | 문서 위치 | DB 변경 | 비고 |
 |------|-----------|---------|------|
-| **올린 사람** | Direction G(기존) | `User.nickname`·`User.isPublic` | 익명 계정에 `name` 필드는 **이미 있으나 UI 미노출**. `/u/[id]` 프로필까지 갈지는 별도 결정 |
+| **올린 사람** | Direction G(기존) | `User.nickname`·`User.isPublic` | 익명 계정에 `name` 필드는 **이미 있으나 UI 미노출**. `/curator/[id]` 프로필까지 갈지는 별도 결정 |
 | **좋아요** | **문서에 없음 — 신규** | `Like` 모델 신규(user×clip 유니크) | 아래 제약 확인 필요 |
 | 원본 영상 링크 | 없음 | 불필요 | `videoUrl` 보유 — 즉시 가능한 최소 개선 |
 | 생성 시각 | 없음 | 불필요 | `createAt` 보유 — 즉시 가능 |
@@ -79,11 +79,51 @@
 ### 즉시 가능한 것 vs 결정이 필요한 것
 
 - [x] **즉시(마이그레이션 없음)**: 뷰어에 원본 유튜브 링크 + 생성 시각 표시 → 완료 `done.md`
-- [ ] **결정 필요**: G(작성자·프로필) 범위 — `/explore` 카드에 닉네임만 붙일지, `/u/[id]` 프로필 페이지까지 갈지
+- [x] **결정됨(2026-07-21)**: G = 발견 통로. `/curator/[id]` 도착지 포함, 팔로우 그래프 제외. 공개 클립=자동 노출(마이그레이션 0), 닉네임은 GNB 설정 → 아래 **Phase G** 참조
 - [ ] **결정 필요**: 좋아요 도입 여부 + 위 TTL 제약 처리 방식
 - [ ] **후순위**: 기본 탐색 → M(집계) → N(시맨틱 검색)
 
 > **주의**: `Player.tsx` 순수 UI 유지 원칙과 디자인 시스템 계층 준수(하드코딩 hex 금지)는 여기서도 유효.
+
+---
+
+## Phase G — 큐레이터 프로필 (발견 통로) — 🚧 진행 중 (G-1b·G-2 완료 2026-07-21, G-3 데이터 계층 2026-07-22)
+
+> 근거·재정의: `product.md` Direction G(발견 통로). V-3 실사용 진단의 답.
+> **범위 한 줄**: 작성자를 "표시"가 아니라 **탭 가능한 발견 통로**로 심는다 — 공유 표면에 정체성 → `/curator/[id]` 도착지 → 큐레이터의 다른 클립.
+
+### 선결정 (locked 2026-07-21)
+
+- ✅ **프로필 노출** = 공개 클립 보유 시 자동. `User.isPublic` 없음 → **마이그레이션 0**(`name`만 사용).
+- ✅ **닉네임 설정** = 별도 `/settings` 편집 페이지(닉네임 폼, better-auth `updateUser`). GNB엔 `/settings` 진입 링크만.
+- ✅ **도착지** = `/curator/[id]`(공개 클립 0이면 404). 라우트 키 = better-auth `user.id`.
+- ⛔ **제외** = 팔로우·알림·좋아요(YAGNI + 익명 제약이 어차피 막음).
+- ✅ **아바타** = 이니셜 원형(닉네임 첫 글자 + `user.id` 해시 배경색). 결정론적, 외부 의존·저장소 0. 컴포넌트 `components/curatorAvatar.tsx`(GNB 선반영, G-4에서 카드·뷰어·프로필 재사용).
+- ✅ **닉네임 정체성**(2026-07-21 변경) = 생성 시 `generateName`으로 **구별되는 기본 닉네임 자동생성** + 사용자가 G-1에서 임의 변경. 표시 표면은 `user.name`을 그대로 읽음 → **표시-시점 fallback 헬퍼 불필요**. **근거**: 테스트 유저 전량 삭제 예정이라 기존 `"Anonymous"` 잔여 행 문제 없음 → 생성-시점 방식이 깔끔·충분(앞선 표시-헬퍼안 폐기).
+- 🎁 TTL cron은 이미 공개 클립 보유자 제외 → owner 보존에 추가 작업 없음.
+
+### 선행 검증 (R6 — 착수 전 도구로 확인, 가정 금지)
+
+- [x] **확인됨(2026-07-21)**: 익명 생성 시 닉네임 설정 **없음** — `anonymous()` 무옵션이라 **모든 익명 유저 `name = "Anonymous"` 리터럴 고정**(`anonymous/index.mjs:46` `generateName?.() || "Anonymous"`). → 미설정 fallback **필수 확정**.
+- [ ] 익명 세션에서 `authClient.updateUser({ name })` 동작·시그니처 확인(anonymous 플러그인이 허용하는지)
+
+### 체크리스트 (R4 — ✅는 방향, 구현 판정은 코드와 대조)
+
+- [x] **G-1b 닉네임 편집** — `/settings` 페이지 닉네임 폼: `updateUser({name})` + `useSession` refetch 즉시 갱신, 빈값·길이(2~20자)·Enter 저장. GNB는 `/settings` 진입 링크(`CuratorAvatar` + 닉네임/"닉네임 설정"). **브라우저 검증 완료(2026-07-21)** — 저장 후 새로고침 없이 GNB 즉시 반영·토스트·영속 확인. 파일: `app/settings/page.tsx`·`features/auth/components/nicknameForm.tsx`·`components/curatorAvatar.tsx`·`components/gnb.tsx`·`hooks/useSession.ts`
+- [ ] **G-1a 기본 닉네임 자동생성** — auth `generateName`으로 구별 기본 닉네임(예: `큐레이터-{짧은난수}`) + 기존 테스트 유저 정리. [나중에]
+- [x] **G-2 작성자 API** — 공개 목록(`/api/video/public`)·단일 클립(`clip/[id]` 조회)에 `include:{user:{select:{id,name}}}`. 공개 전용 타입 `PublicClip extends Video`(+`ClipAuthor`) 신설 → `Video`는 내 클립·토글용으로 유지. **실서버 검증 완료(2026-07-21)** — `/api/video/public` 응답에 `user{id,name}` 확인. 소비처(ClipCard·ClipViewer) prop 상향은 G-4
+- [ ] **G-3 도착지 프로필** — **데이터 계층 완료(2026-07-22)** / 표현 계층 잔여 (R4: 판정은 코드 대조)
+  - ✅ 데이터: `GET /api/curator/[id]`(`findUnique` + `select` id·name·image → PII 차단) · `CuratorProfile` DTO + zod 경계검증(`parseCuratorProfile`) · `useCuratorProfile(id)`(키 `curatorKeys.profile(id)`) · 목록은 새 라우트 대신 **`/api/video/public`에 옵션 `userId` 필터 확장**(`usePublicClipList(userId?)`, 키 `publicList(userId?)`) · 페이지 데이터 배선(`app/curator/[id]/page.tsx` `"use client"`+`useParams`)
+  - [ ] 표현: 공개 클립 그리드(`where:{userId,isPublic:true}`) · 헤더(닉네임·이니셜 아바타·클립 수) · 공개 클립 0 → `notFound` · `generateMetadata` OG
+  - ✅ URL 키 = `User.id`(`findUnique`). name 슬러그 승격은 후순위(memory `curator-profile-url-identifier`). 공개 응답에 로그인 email 노출 금지(memory `curator-profile-email-handling`)
+  - ✅ **네이밍 정합(2026-07-22)**: `curator`로 전면 통일 — 경로 `/curator/[id]`·`/api/curator/[id]`, `features/curator/`, `CuratorProfile`/`useCuratorProfile`/`curatorKeys`. 도메인 분리: `user`=계정(세션·`/settings`·탈퇴) / `curator`=공개 프로필. (앞선 `/user`·`Influence` 혼용 해소)
+- [ ] **G-4 통로 연결** — ClipCard·ClipViewer에 작성자(→`/curator/[id]` 링크) + 이니셜 원형 아바타(첫 글자+id 해시색). `/clip/[id]` OG description에 작성자명 포함(공유 시 정체성 동행)
+
+### 선행조건·리스크
+
+- **순서**: 선행검증 → G-1 → G-2 → G-3 → G-4. G-1이 G-4 표시의 전제(닉네임 없으면 fallback 라벨 도배), G-3 도착지가 있어야 G-4 링크가 통로가 됨.
+- `Player.tsx` 순수 UI 유지·하드코딩 hex 금지(디자인 시스템 계층) — 기존 원칙 유효.
+- `userId`가 URL 노출되나 익명 cuid(비-PII) → 수용.
 
 ---
 
@@ -102,7 +142,6 @@
 |------|------|
 | `(public)` 라우트 그룹 | 로그아웃 방문자 레이아웃 분리 미적용 — 평범 라우트 유지 |
 | 슬라이더 썸 포커스 + ←/→ 동시발화 엣지 | 필요 시 재개(YAGNI) |
-| API **성공** 응답 형태 통일 | `{data}`/`{result}`/`{success:true}` 혼재 — 별도 큰 건 |
 
 > **주의(플레이어 계열 작업 시)**: Player 순수 UI 유지(store 미참조). mute는 controlled prop 유지 — controls off라 우리 버튼 외 mute 변경 경로가 없어 desync 불가(YAGNI).
 
