@@ -78,8 +78,8 @@ function Gnb() {
                   <Image
                     src={session.image}
                     width={"48"}
+                    height={"48"}
                     alt="user avatar "
-                    className="aspect-square"
                   />
                 ) : (
                   <CuratorAvatar
