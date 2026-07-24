@@ -4,6 +4,13 @@ import { anonymous } from "better-auth/plugins";
 import client from "./db";
 
 export const auth = betterAuth({
+  user: {
+    additionalFields: {
+      description: {
+        type: "string",
+      },
+    },
+  },
   database: prismaAdapter(client, {
     provider: "postgresql",
   }),

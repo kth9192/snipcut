@@ -15,7 +15,7 @@ export async function GET(
       where: {
         id: id,
       },
-      select: { id: true, name: true, image: true },
+      select: { id: true, name: true, image: true, description: true },
     });
 
     if (!result) return ApiError("not found", 404);

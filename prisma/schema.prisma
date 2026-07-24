@@ -18,6 +18,7 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   isAnonymous   Boolean?
+  description   String?
   sessions      Session[]
   accounts      Account[]
   video         Video[]
