@@ -1,38 +1,65 @@
-"use client";
+import CuratorProfileView from "@/features/curator/components/curatorProfile";
+import client from "@/lib/db";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next/types";
+import { cache } from "react";
 
-import CustomSpinner from "@/components/spinner";
-import { useCuratorProfile } from "@/features/curator/api/curator";
-import { usePublicClipList } from "@/features/video/api/video";
-import { useParams } from "next/navigation";
+const getCurator = cache(async (id: string) =>
+  client.user.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      name: true,
+      image: true,
+      description: true,
+      _count: { select: { video: { where: { isPublic: true } } } },
+    },
+  }),
+);
 
-function CuratorProfilePage() {
-  const params = useParams<{ id: string }>();
+export async function generateMetadata({
+  params,
+}: PageProps<"/curator/[id]">): Promise<Metadata> {
+  const { id } = await params;
 
-  const {
-    data: curator,
-    isLoading: curatorLoading,
-    error: curatorErr,
-  } = useCuratorProfile(params.id);
+  const curator = await getCurator(id);
 
-  const {
-    data: clips,
-    isLoading: clipsLoading,
-    error: clipsErr,
-  } = usePublicClipList(params.id);
+  if (!curator) return notFound();
+
+  const count = curator._count.video;
+  const description = `공개 클립 ${count}개`;
+  const url = `/curator/${curator.id}`;
+
+  return {
+    title: curator.name,
+    description,
+    alternates: { canonical: url },
+    robots: count === 0 ? { index: false } : undefined,
+    openGraph: {
+      type: "profile",
+      siteName: "Snipcut",
+      locale: "ko_KR",
+      title: curator.name,
+      description,
+      url,
+    },
+  };
+}
+
+export default async function CuratorProfilePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+
+  const curator = await getCurator(id);
+
+  if (!curator) notFound();
 
   return (
     <main className="flex flex-col">
-      {curatorLoading ? (
-        <CustomSpinner />
-      ) : curatorErr ? (
-        <div>불러오기 실패</div>
-      ) : (
-        <div className="">{curator?.name}</div>
-      )}
-
-      <ol>{}</ol>
+      <CuratorProfileView curator={curator} clipCount={curator._count.video} />
     </main>
   );
 }
-
-export default CuratorProfilePage;
