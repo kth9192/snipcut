@@ -1,8 +1,7 @@
 import { PublicClip, Video, VideoRequest } from "@/features/video/types/video";
 import { videoKeys } from "@/features/video/api/video.keys";
-import instance from "@/lib/axios";
+import instance, { toastApiError } from "@/lib/axios";
 import { ApiErrorBody, ApiResponse } from "@/lib/api";
-import { systemStore } from "@/stores/systemStore";
 import {
   useInfiniteQuery,
   useMutation,
@@ -44,13 +43,6 @@ const toggleClipPublic = async (
   id: number,
   isPublic: boolean,
 ): Promise<AxiosResponse> => await instance.patch(`/video/${id}`, { isPublic });
-
-// 뮤테이션 공통 에러 토스트 (401은 axios 인터셉터가 전역 처리하므로 skip)
-const toastApiError =
-  (fallback: string) => (error: AxiosError<ApiErrorBody>) => {
-    if (error.response?.status === 401) return;
-    systemStore.getState().showToast(error.response?.data?.message ?? fallback);
-  };
 
 export const useVideoClipList = () => {
   const { data, error, isLoading, isFetching, refetch } = useQuery({

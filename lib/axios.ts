@@ -1,6 +1,7 @@
 import { systemStore } from "@/stores/systemStore";
 import axios, { AxiosError } from "axios";
 import { authClient } from "./authClient";
+import type { ApiErrorBody } from "./api";
 
 export const instance = axios.create({
   baseURL: `/api`,
@@ -44,5 +45,12 @@ instance.interceptors.response.use(
     return Promise.reject(error);
   },
 );
+
+// 뮤테이션 공통 에러 토스트. 401은 위 응답 인터셉터가 전역 처리하므로 여기선 skip.
+export const toastApiError =
+  (fallback: string) => (error: AxiosError<ApiErrorBody>) => {
+    if (error.response?.status === 401) return;
+    systemStore.getState().showToast(error.response?.data?.message ?? fallback);
+  };
 
 export default instance;
