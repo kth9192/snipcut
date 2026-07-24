@@ -97,3 +97,15 @@ TypeScript를 Next.js보다 먼저 올렸다가 TypeScript 6이 Next.js 14와 �
 - 잔여 메모는 **작성 시점의 스냅샷**이다. 착수 전 코드·빌드·테스트로 현재도 유효한지 확인한다.
 - 특히 "경고가 난다/설정이 없다"류는 **해당 도구를 실제로 돌려** 재현되는지부터 본다. 재현 안 되면 항목을 지운다(R4의 "체크박스 아닌 코드와 대조"를 문서 잔여에도 적용).
 - 해소된 항목은 발견 즉시 문서에서 제거해 다음 사람이 같은 판정을 반복하지 않게 한다.
+
+---
+
+## R7 — nullable Prisma 컬럼을 select에 새로 넣으면 값은 `null`로 온다 (zod는 `.nullish()`)
+
+**발생 상황 (큐레이터 bio)**
+`User.description String?`를 `/api/curator/[id]` select에 `description:true`로 추가하자 프로필이 전부 "불러오기 실패".
+컬럼이 비면 Prisma는 `undefined`가 아니라 **`null`을 반환**하는데, DTO zod가 `z.string().optional()`이라 `null`에서 throw(`.optional()`은 undefined만 허용). select에 넣기 전엔 키가 없어 `undefined`→통과였다가, 넣는 순간 `null`→깨짐.
+
+**원칙**
+- nullable 컬럼(`T?`)을 select/응답에 노출하면 값은 `null`. 경계 검증은 `.optional()`이 아니라 **`.nullish()`**(또는 `.nullable()`), 타입도 `T | null`. 같은 파일 `image: z.url().nullish()`가 이미 그 패턴이었다.
+- 일반화: **"필드를 select에 새로 추가"는 undefined→null 전환을 부르는 스키마 변경**이다. 컬럼만 추가하고 파싱 경계를 안 보면 잠복. 실제 재현(`z.string().optional().parse(null)` → throw)으로 확인 후 수정(R6의 "가정 말고 도구로").

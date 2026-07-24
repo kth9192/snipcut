@@ -166,6 +166,7 @@ components/
 model User {
   id, name, email?(@unique), emailVerified, image?, createdAt, updatedAt,
   isAnonymous?  // 익명 유저 식별 (TTL 정리 조건)
+  description?  // 공개 프로필 bio (A안: 앱 공개-프로필 필드를 User에 · memory: profile-fields-on-user)
   sessions Session[]  accounts Account[]  video Video[]
 }
 model Session {

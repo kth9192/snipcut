@@ -251,7 +251,7 @@
 - 닉네임 설정 (현재 익명 계정에는 name 필드가 있지만 UI 미노출)
 - `/explore` 피드에 큐레이터 정보(아바타, 이름) 표시
 
-**왜 지금인가**: Direction A의 /explore는 프로필 없이는 "누가 올린 클립인지 모르는 피드"가 된다. A를 구현한 직후 자연스러운 다음 단계. DB 변경은 `User.nickname`, `User.isPublic` 정도.
+**왜 지금인가**: Direction A의 /explore는 프로필 없이는 "누가 올린 클립인지 모르는 피드"가 된다. A를 구현한 직후 자연스러운 다음 단계. DB 변경 최소 — 닉네임은 `User.name` 재사용, 공개 노출은 `Video.isPublic` 보유로 판정(별도 `User.isPublic` 없음), bio만 `User.description` 추가(A안, memory: profile-fields-on-user).
 
 **익명 계정 제약 — "불가능"이 아니라 "전제 충족 시 가능" (2026-06-02 재분류)**:
 A의 기조 재설계(공개 클립 durable + TTL 정리)가 전제되면 G도 동작한다.

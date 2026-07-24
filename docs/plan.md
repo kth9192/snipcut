@@ -6,7 +6,25 @@
 
 ---
 
-## 현재 범위 — "최소 데모 먼저"
+## 🎯 지금 할 일 — 한눈에
+
+> **활성 = Phase G / G-3.** 아래 3건이면 G-3 종료. 나머지는 전부 대기·보류.
+> (이 표가 유일한 진입점 — 각 항목 상세는 해당 섹션에서)
+
+| 상태 | 항목 | 남은 내용 | 섹션 |
+|------|------|-----------|------|
+| ▶️ **활성** | **G-3** 도착지 프로필 | 클립 수(서버 count) · 유저 없음→`notFound` · `generateMetadata` OG(+0클립 noindex) | Phase G |
+| ⏭️ 다음 | **G-4** 통로 연결 | ClipCard·ClipViewer 작성자 링크 + `/clip/[id]` OG 작성자명 | Phase G |
+| ⏭️ 다음 | **G-5** bio 편집 경로 | `additionalFields`+`inferAdditionalFields`+`/settings` bio 폼 | Phase G |
+| 💤 대기 | **G-1a** 기본 닉네임 자동생성 | `generateName` + 테스트 유저 정리 [나중에] | Phase G |
+| ❓ 미결정 | **좋아요 도입** | 도입 여부 + TTL 제약(익명 정리로 카운트 감소) 처리 방식 | V-3 |
+| 🔒 검증 | **cron 인증** | 헤더 없이 401 확인 + `CRON_SECRET` Vercel 반영 확인 | Phase P 잔여 |
+| 🐛 소규모 | 루트 `og:image` 없음 · `convertIndicatorFormat` 자릿수 | 각각 별건 분리 | 배포 UX 잔여 |
+| 📦 보류 | 기본 탐색 → M(집계) → N(시맨틱) · `(public)` 라우트그룹 · 슬라이더 엣지 · eslint 9→10 | 착수 미정 | V-3 / 선택 잔여 / 리스크 |
+
+---
+
+## 📖 현재 범위 — "최소 데모 먼저" (배경)
 
 > 결정(2026-06-10): 스파인 전체가 아니라 **A + J만 먼저 출하**해 "공유되는 클립 앱"을 빠르게 띄운다. 차별점 M(집계)·N(검색·AI)은 데모 배포 후 재결정.
 >
@@ -26,7 +44,7 @@
 
 ---
 
-## Phase P 잔여 — cron 인증 검증 (배포 완료, 2026-07-20)
+## 🔒 Phase P 잔여 — cron 인증 검증 (열림 2건 · 배포는 완료 2026-07-20)
 
 > P-1~P-3 및 스모크 2/3 완료 → `done.md`. 아래 1건만 남음.
 
@@ -39,7 +57,7 @@
 
 ---
 
-## V-3 "만들다 만 느낌" — 콘텐츠·기능 깊이 부족 (2026-07-20 구체화)
+## 📖 V-3 진단 — 콘텐츠·기능 깊이 부족 (배경 서사 + 미결정 1건: 좋아요)
 
 > **사용자 진단(2026-07-20)**: 디자인 밀도가 아니라 **콘텐츠가 부족**한 것. "보여주는 것만 구현해서" 만들다 만 느낌이 든다. 두 갈래로 짚음 —
 > ① 목록이 늘어나면 **탐색 기능**이 필요하다 ② **클립이 담는 정보**가 더 있어야 한다(좋아요, 올린 사람 등).
@@ -87,37 +105,49 @@
 
 ---
 
-## Phase G — 큐레이터 프로필 (발견 통로) — 🚧 진행 중 (G-1b·G-2 완료 2026-07-21, G-3 데이터 계층 2026-07-22)
+## ▶️ Phase G — 큐레이터 프로필 (발견 통로) — **활성** (G-1b·G-2 ✅, G-3 3건 잔여)
 
 > 근거·재정의: `product.md` Direction G(발견 통로). V-3 실사용 진단의 답.
 > **범위 한 줄**: 작성자를 "표시"가 아니라 **탭 가능한 발견 통로**로 심는다 — 공유 표면에 정체성 → `/curator/[id]` 도착지 → 큐레이터의 다른 클립.
 
 ### 선결정 (locked 2026-07-21)
 
-- ✅ **프로필 노출** = 공개 클립 보유 시 자동. `User.isPublic` 없음 → **마이그레이션 0**(`name`만 사용).
+- ✅ **프로필 노출** = **유저 행이 있으면 자동**(노출 플래그 없음). `User.isPublic` 없음 → **마이그레이션 0**(`name`만 사용). ※ 기준이 "공개 클립 보유"였다가 2026-07-24 "유저 존재"로 개정 → 아래 **도착지** 참조.
 - ✅ **닉네임 설정** = 별도 `/settings` 편집 페이지(닉네임 폼, better-auth `updateUser`). GNB엔 `/settings` 진입 링크만.
-- ✅ **도착지** = `/curator/[id]`(공개 클립 0이면 404). 라우트 키 = better-auth `user.id`.
+- ✅ **도착지** = `/curator/[id]`. 라우트 키 = better-auth `user.id`. **404 기준(2026-07-24 개정)** = **유저 행이 없을 때만**. 공개 클립 0은 404가 아니라 **빈 상태 UI + `noindex`**.
+  - ⛔ **폐기된 규칙 = "공개 클립 0이면 404"**. ① **깜빡임** — 클립을 전부 비공개/삭제하면 URL이 죽고 다시 공개하면 부활. 공유된 작성자 링크·북마크의 생사가 콘텐츠 개수에 매달린다. ② **실익 없음** — 작성자 링크는 공개 클립 표면(G-4 카드·뷰어)에만 붙으므로 링크를 타고 온 프로필은 항상 클립 ≥1이고, cuid는 추측·열거 불가라 0-클립 프로필엔 도달 경로 자체가 없다.
+  - 🔒 **durable 경계는 TTL이 이미 정해뒀다** — `cleanup`이 `video:{none:{isPublic:true}}` + 30일 비활성 익명 유저의 **행 자체를 삭제**([route.ts:21-27](app/api/cron/cleanup/route.ts#L21-L27)). 그래서 "프로필 영구 존재"는 애초에 불가능하고, **정리된 뒤의 404**가 자연스러운 의미가 된다. TTL 조건은 **건드리지 않는다**(풀면 익명 행이 무한 적재).
 - ⛔ **제외** = 팔로우·알림·좋아요(YAGNI + 익명 제약이 어차피 막음).
 - ✅ **아바타** = 이니셜 원형(닉네임 첫 글자 + `user.id` 해시 배경색). 결정론적, 외부 의존·저장소 0. 컴포넌트 `components/curatorAvatar.tsx`(GNB 선반영, G-4에서 카드·뷰어·프로필 재사용).
+- ✅ **앱 공개-프로필 필드 위치**(locked 2026-07-23) = 별도 `Profile` 테이블 없이 better-auth `User`에 직접(**A안**). bio·links 등 공개-표시 필드는 `name`·`image`와 같은 관심사라 User에 응집. **다른 관심사**(비공개 설정·분석 등) 필드가 오면 그때 별도 테이블로(B 전환선). 서브에이전트 A/B 변론 후 채택. 상세 memory `profile-fields-on-user`.
 - ✅ **닉네임 정체성**(2026-07-21 변경) = 생성 시 `generateName`으로 **구별되는 기본 닉네임 자동생성** + 사용자가 G-1에서 임의 변경. 표시 표면은 `user.name`을 그대로 읽음 → **표시-시점 fallback 헬퍼 불필요**. **근거**: 테스트 유저 전량 삭제 예정이라 기존 `"Anonymous"` 잔여 행 문제 없음 → 생성-시점 방식이 깔끔·충분(앞선 표시-헬퍼안 폐기).
 - 🎁 TTL cron은 이미 공개 클립 보유자 제외 → owner 보존에 추가 작업 없음.
 
 ### 선행 검증 (R6 — 착수 전 도구로 확인, 가정 금지)
 
 - [x] **확인됨(2026-07-21)**: 익명 생성 시 닉네임 설정 **없음** — `anonymous()` 무옵션이라 **모든 익명 유저 `name = "Anonymous"` 리터럴 고정**(`anonymous/index.mjs:46` `generateName?.() || "Anonymous"`). → 미설정 fallback **필수 확정**.
-- [ ] 익명 세션에서 `authClient.updateUser({ name })` 동작·시그니처 확인(anonymous 플러그인이 허용하는지)
+- [x] **해소됨(R6)** — 익명 세션 `updateUser({name})` 동작 확인 완료. G-1b 브라우저 검증(2026-07-21)에서 저장·GNB 즉시반영·영속까지 입증 → 별도 확인 불필요.
 
 ### 체크리스트 (R4 — ✅는 방향, 구현 판정은 코드와 대조)
 
 - [x] **G-1b 닉네임 편집** — `/settings` 페이지 닉네임 폼: `updateUser({name})` + `useSession` refetch 즉시 갱신, 빈값·길이(2~20자)·Enter 저장. GNB는 `/settings` 진입 링크(`CuratorAvatar` + 닉네임/"닉네임 설정"). **브라우저 검증 완료(2026-07-21)** — 저장 후 새로고침 없이 GNB 즉시 반영·토스트·영속 확인. 파일: `app/settings/page.tsx`·`features/auth/components/nicknameForm.tsx`·`components/curatorAvatar.tsx`·`components/gnb.tsx`·`hooks/useSession.ts`
 - [ ] **G-1a 기본 닉네임 자동생성** — auth `generateName`으로 구별 기본 닉네임(예: `큐레이터-{짧은난수}`) + 기존 테스트 유저 정리. [나중에]
 - [x] **G-2 작성자 API** — 공개 목록(`/api/video/public`)·단일 클립(`clip/[id]` 조회)에 `include:{user:{select:{id,name}}}`. 공개 전용 타입 `PublicClip extends Video`(+`ClipAuthor`) 신설 → `Video`는 내 클립·토글용으로 유지. **실서버 검증 완료(2026-07-21)** — `/api/video/public` 응답에 `user{id,name}` 확인. 소비처(ClipCard·ClipViewer) prop 상향은 G-4
-- [ ] **G-3 도착지 프로필** — **데이터 계층 완료(2026-07-22)** / 표현 계층 잔여 (R4: 판정은 코드 대조)
-  - ✅ 데이터: `GET /api/curator/[id]`(`findUnique` + `select` id·name·image → PII 차단) · `CuratorProfile` DTO + zod 경계검증(`parseCuratorProfile`) · `useCuratorProfile(id)`(키 `curatorKeys.profile(id)`) · 목록은 새 라우트 대신 **`/api/video/public`에 옵션 `userId` 필터 확장**(`usePublicClipList(userId?)`, 키 `publicList(userId?)`) · 페이지 데이터 배선(`app/curator/[id]/page.tsx` `"use client"`+`useParams`)
-  - [ ] 표현: 공개 클립 그리드(`where:{userId,isPublic:true}`) · 헤더(닉네임·이니셜 아바타·클립 수) · 공개 클립 0 → `notFound` · `generateMetadata` OG
-  - ✅ URL 키 = `User.id`(`findUnique`). name 슬러그 승격은 후순위(memory `curator-profile-url-identifier`). 공개 응답에 로그인 email 노출 금지(memory `curator-profile-email-handling`)
-  - ✅ **네이밍 정합(2026-07-22)**: `curator`로 전면 통일 — 경로 `/curator/[id]`·`/api/curator/[id]`, `features/curator/`, `CuratorProfile`/`useCuratorProfile`/`curatorKeys`. 도메인 분리: `user`=계정(세션·`/settings`·탈퇴) / `curator`=공개 프로필. (앞선 `/user`·`Influence` 혼용 해소)
+- [ ] **G-3 도착지 프로필** — 데이터·헤더·bio ✅ / **아래 3건만 잔여**
+
+  **▶ 남은 것 (이게 전부 — 셋은 한 덩어리):**
+  - [ ] **클립 수** 헤더에 표시 — `clips?.length`는 무한쿼리에서 **로드된 페이지 합계**(첫 20개)라 카운트로 쓸 수 없다 → `/api/curator/[id]`에 서버 count 추가(`_count.video where isPublic`)
+  - [ ] **유저 없음 → `notFound`** — API 404(유저 행 없음)일 때만. **공개 클립 0은 빈 상태 UI**("아직 공개한 클립이 없어요"). 현재 `<div>불러오기 실패</div>` 자리를 대체. 기준 개정 근거는 위 선결정 **도착지**
+  - [ ] **`generateMetadata` OG** — 작성자명·클립 수 + **클립 0이면 `robots:{index:false}`**(빈 프로필 색인 방지는 404가 아니라 noindex로)
+  - [ ] ⚠️ **왜 한 덩어리인가** — 지금 페이지가 `"use client"`라 클라이언트 `notFound()`는 초기 HTTP 응답이 200(크롤러엔 404가 아님)이고 `generateMetadata`도 서버 컴포넌트가 전제. → **서버 페이지에서 프로필+count 조회 → 판정 → 클라이언트 자식에 전달**로 함께 리팩터
+
+  **✅ 완료 기록 (판정은 코드 대조 — R4):**
+  - 데이터: `GET /api/curator/[id]`(`findUnique`+`select`) · `CuratorProfile` DTO+zod(`parseCuratorProfile`) · `useCuratorProfile` · 목록은 `/api/video/public`에 `userId` 필터 확장(`usePublicClipList(userId?)`)
+  - 헤더: 닉네임(`h1`) · 이니셜 아바타(`CuratorAvatar`, 임시 `<Image>`서 교체→empty-src 해소) · bio(`<p>` null 조건부) · 공개 클립 그리드 렌더(`ol`+`ClipCard`)
+  - bio DB(2026-07-23): `User.description` + 마이그레이션 `add_user_description`(Phase G 첫 마이그레이션) + select. 회귀 R7(nullable select→`null`→zod `.nullish()`). ⚠️ 편집 경로 없어 값은 항상 `null`
+  - 규약: URL 키=`User.id` · `curator` 네이밍 통일 · PII/email 차단(memory `curator-profile-email-handling`, `curator-profile-url-identifier`)
 - [ ] **G-4 통로 연결** — ClipCard·ClipViewer에 작성자(→`/curator/[id]` 링크) + 이니셜 원형 아바타(첫 글자+id 해시색). `/clip/[id]` OG description에 작성자명 포함(공유 시 정체성 동행)
+- [ ] **G-5 bio 편집 경로** — 서버 `user.additionalFields.description`(`required:false`) + 클라 `inferAdditionalFields<typeof auth>()` + `/settings` bio 폼(닉네임 폼 패턴 재사용, 길이 제한). 이게 있어야 bio 값이 채워짐(현재 항상 `null`). ⚠️ **가드레일**: `additionalFields`엔 **공개-표시 필드만** — 다른 관심사 오면 별도 테이블(B 전환선, memory `profile-fields-on-user`)
 
 ### 선행조건·리스크
 
@@ -127,7 +157,7 @@
 
 ---
 
-## 배포 검증 UX 결함 — 잔여 (V-1·V-2 본체는 완료 → `done.md`)
+## 🐛 배포 검증 UX 결함 — 열림 2건 (V-1·V-2 본체는 완료 → `done.md`)
 
 - [ ] **루트 `og:image` 없음** — 홈·`/explore` 공유 시 이미지 없는 카드. 1200×630 정적 에셋이 필요해 이번 범위에서 제외.
 - [ ] **`convertIndicatorFormat` 자릿수 불일치** — `0:33 ~ 02:35`처럼 분 자리 zero-pad가 들쭉날쭉(60초 미만은 `0:SS`, 이상은 `MM:SS`). OG description에 그대로 노출됨. 고치면 편집 리드아웃·클립 목록 표시가 함께 바뀌므로(검증 완료 구역) 별건으로 분리.
@@ -136,7 +166,7 @@
 
 ---
 
-## 선택 잔여 (소규모 · 착수 미정)
+## 📦 선택 잔여 (보류 · 착수 미정)
 
 | 항목 | 내용 |
 |------|------|
@@ -147,7 +177,7 @@
 
 ---
 
-## 리스크 잔존 항목
+## 📦 리스크 잔존 (보류)
 
 | 항목             | 상태                                                                                         |
 | ---------------- | -------------------------------------------------------------------------------------------- |
@@ -157,7 +187,7 @@
 
 ---
 
-## Phase A — 공유 클립 + 기조 재설계 (완료)
+## ✅ Phase A — 공유 클립 + 기조 재설계 (완료 · 참고용 제약 보관)
 
 > 백엔드(A-0~A-4)·프론트(A-0c·A-5~A-8) 전체 완료 → `done.md`. 세부 위치·결정은 그쪽 참조.
 > **확정값(후속 Phase 전제)**: TTL 30일 비활성 · `/explore` 최신순(`id desc`) · 비활성 판정 = 최신 `Session.updatedAt` · 공개 기본값 `false`(opt-in) · 라우트 키 = DB `id`.
