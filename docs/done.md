@@ -36,6 +36,8 @@
 | 배포 검증 UX 결함 V-1·V-2 | 공개 토글 낙관적 갱신 + SNS 공유 카드 메타데이터 보강 | 2026-07-20 | `useToggleClipPublic` onMutate/onError/onSettled 낙관적 갱신, 루트+클립 `openGraph`·`twitter` 보강, `ogThumbnail` maxres 폴백. 렌더 태그 실측 검증 (세부 아래) |
 | V-3 즉시 개선 | 뷰어에 원본 영상 링크 + 생성일 표시 | 2026-07-20 | `watchUrl()`(시작 지점 `t=` 딥링크)·`formatClipDate()`(타임존 고정) 신규, 「YouTube에서 원본 보기」 추가. 마이그레이션 없음 (세부 아래) |
 | API 성공 응답 봉투 통일 | 성공 응답을 `ApiResponse<T>={result,meta?}`로 정렬(에러는 기존 HTTP status+ApiError) | 2026-07-22 | 라우트 4곳·`video.ts` 캐시·`lib/api` 타입. 판별 유니온 기각. 커밋 `3b83c18` (세부 아래) |
+| Phase G — G-1b·G-2 | 닉네임 편집(`/settings`) + 작성자 API(`user{id,name}`) | 2026-07-22 | `nicknameForm`·`CuratorAvatar`·GNB 진입 링크, `PublicClip extends Video` 타입 분리. 브라우저·실서버 검증. 커밋 `2f1db3e`·`f41be2a` (세부 아래) |
+| Phase G — G-3 | 도착지 프로필 `/curator/[id]` 서버 컴포넌트 전환 + bio 데이터 계층 | 2026-07-24 | `generateMetadata`(0클립 `noindex`)·서버 `_count`·`notFound`, `User.description` 마이그레이션. 커밋 `447bec7`·`2e3f644` (세부 아래) |
 
 ---
 
@@ -380,3 +382,50 @@ axios·fetch 공용 자체봉투 `{ ok:true; data } | { ok:false; error }`를 �
 | 예외 | `cron/cleanup`(내부 RPC `{deleted,cutoff}`)·better-auth catch-all은 규약 밖 | — |
 
 > **검증**: `tsc --noEmit` exit 0. 겸사겸사 빌드 차단하던 빈 `app/api/user/route.ts` 제거(Next 라우트 검증기 "not a module"). 런타임 스모크(explore 무한스크롤 `meta.nextCursor`·대시보드 낙관적 갱신)는 브라우저 확인 잔여.
+
+---
+
+## Phase G — G-1b 닉네임 편집 + G-2 작성자 API (2026-07-22)
+
+> Phase G(큐레이터 프로필 = 발견 통로)의 앞 두 조각. 계획·선결정은 `plan.md` Phase G, 기획 근거는 `product.md` Direction G.
+
+| 항목 | 결과 | 위치 |
+|------|------|------|
+| G-1b 닉네임 편집 | `/settings` 닉네임 폼 — `updateUser({name})` + `useSession` refetch로 새로고침 없이 반영. 빈값·길이(2~20자) 검증, Enter 저장 | `app/settings/page.tsx`, `features/auth/components/nicknameForm.tsx` |
+| GNB 진입 | 아바타 + 닉네임(미설정 시 "닉네임 설정") → `/settings` 링크 | `components/gnb.tsx`, `components/curatorAvatar.tsx` |
+| 아바타 | 이니셜 원형(첫 글자 + `user.id` 해시 배경색). 결정론적·외부 의존 0 | `components/curatorAvatar.tsx` |
+| G-2 작성자 API | `/api/video/public`·`clip/[id]` 조회에 `include:{user:{select:{id,name}}}` | `app/api/video/public/route.ts`, `app/clip/[id]/page.tsx` |
+| 타입 분리 | 공개 전용 `PublicClip extends Video` + `ClipAuthor` 신설 → `Video`는 내 클립·토글용 유지 | `features/video/types/video.ts` |
+| 도메인 분리 | 프로필 파이프라인 네이밍을 `user` → `curator`로 통일, `features/curator/` 신설 | 커밋 `2f1db3e` |
+
+> **선행 검증(R6) 결과**: 익명 생성 시 `generateName` 미설정 → 모든 익명 유저가 `name = "Anonymous"` 리터럴 고정(`anonymous/index.mjs:46` `generateName?.() || "Anonymous"`). 기본 닉네임 자동생성(G-1a)이 별도 항목으로 남은 이유.
+> **검증**: G-1b 브라우저 검증(저장 → 새로고침 없이 GNB 반영 → 토스트 → 재접속 영속), G-2는 실서버 `/api/video/public` 응답에 `user{id,name}` 확인.
+
+---
+
+## Phase G — G-3 도착지 프로필 (2026-07-24)
+
+> `/curator/[id]`를 "통로의 도착지"로 세운 단계. 커밋 `447bec7`(서버 전환·메타데이터)·`2e3f644`(bio 데이터 계층).
+
+### 서버 컴포넌트 전환 — 세 요구가 한 덩어리였던 이유
+
+클립 수·`notFound`·OG 메타데이터는 따로 못 고친다. 페이지가 `"use client"`인 한 ① 클라이언트 `notFound()`는 초기 HTTP 응답이 200이라 크롤러에겐 404가 아니고 ② `generateMetadata`는 서버 컴포넌트가 전제이며 ③ `clips?.length`는 무한쿼리의 **로드된 페이지 합계**(첫 20개)라 카운트가 될 수 없다. → 서버 페이지에서 조회·판정하고 클라이언트 자식엔 결과만 넘기는 구조로 함께 전환.
+
+| 항목 | 결과 | 위치 |
+|------|------|------|
+| 조회 | `client.user.findUnique` + `_count:{video:{where:{isPublic:true}}}`, `cache()`로 페이지·`generateMetadata` 간 1회 dedup | `app/curator/[id]/page.tsx` |
+| 404 | **유저 행이 없을 때만** `notFound()` | 〃 |
+| 메타데이터 | `title`=닉네임, `description`=`공개 클립 N개`, `openGraph type:"profile"`+`siteName`·`locale` 재기입, **0클립이면 `robots:{index:false}`** | 〃 |
+| 뷰 | 헤더(아바타·`h1` 닉네임·bio 조건부·클립 수) + 0클립 빈 상태 + `ol`/`ClipCard` 목록 | `features/curator/components/curatorProfile.tsx` |
+| 목록 | `/api/video/public`에 `userId` 필터 확장 → `usePublicClipList(userId?)` | `app/api/video/public/route.ts`, `features/video/api/video.ts` |
+| bio DB | `User.description String?` + 마이그레이션 `add_user_description`(Phase G 첫 마이그레이션) + `additionalFields.description` | `prisma/schema.prisma`, `lib/auth.ts` |
+
+### 404 기준 개정 — "공개 클립 0이면 404"를 폐기한 이유 (2026-07-24)
+
+- **깜빡임**: 클립을 전부 비공개/삭제하면 URL이 죽고 다시 공개하면 부활. 공유된 작성자 링크·북마크의 생사가 콘텐츠 개수에 매달린다.
+- **실익 없음**: 작성자 링크는 공개 클립 표면(G-4 카드·뷰어)에만 붙으므로 링크를 타고 온 프로필은 항상 클립 ≥1이고, cuid는 추측·열거 불가라 0-클립 프로필엔 도달 경로 자체가 없다.
+- **durable 경계는 TTL이 이미 정해뒀다**: `cleanup`이 공개 클립 없는 30일 비활성 익명 유저의 **행 자체를 삭제**([route.ts:21-27](app/api/cron/cleanup/route.ts#L21-L27)) → "프로필 영구 존재"는 애초에 불가능하고 **정리된 뒤의 404**가 자연스러운 의미가 된다. TTL 조건은 건드리지 않는다(풀면 익명 행이 무한 적재).
+- 결론: 빈 프로필의 색인 방지는 404가 아니라 **`noindex`**로.
+
+> **회귀 1건(R7)**: `description`을 select에 넣자 프로필이 전부 "불러오기 실패" — nullable 컬럼은 값이 없으면 `null`인데 DTO zod가 `.optional()`(undefined만 허용)이었다. `.nullish()`로 수정. 규칙 `rules.md` R7.
+> **잔재(2026-07-27 발견)**: 서버 전환으로 `GET /api/curator/[id]`·`useCuratorProfile`·`curatorKeys`가 호출자 0이 됨 + 프로필 목록에 「더보기」 미노출 → `plan.md` Phase G 「G-3 잔재」로 이관. 규칙 `rules.md` R8.
