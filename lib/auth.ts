@@ -14,7 +14,14 @@ export const auth = betterAuth({
   database: prismaAdapter(client, {
     provider: "postgresql",
   }),
-  plugins: [anonymous()],
+  plugins: [
+    anonymous({
+      generateName: () => {
+        const randomNum = Math.floor(1000 + Math.random() * 9000);
+        return `Anonymous ${randomNum}`;
+      },
+    }),
+  ],
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL,
   advanced: {

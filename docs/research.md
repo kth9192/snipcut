@@ -69,7 +69,9 @@ better-auth **stateful 세션**(DB `Session` row + 쿠키) 채택 — stateless 
 - **401 처리(구현 완료 2026-07-02)**: `lib/axios.ts` response 인터셉터 한 곳에서 토스트 + `authClient.signOut()`으로 수렴 → UI가 로그아웃 상태로 자연 복귀. 가드: `Promise.reject` 재던짐 · `/auth/*` 제외 · 병렬 dedupe 플래그. 상세 `done.md`.
 - **axios 유지(fetch 미채택)**: 401 인터셉터를 전송 계층 한 곳에 두려는 게 주 근거. axios가 비-2xx 자동 throw(→RQ 에러 인식)·JSON 파싱·인터셉터를 무료 제공(fetch면 셋 다 수동 재구현). 규모상 fetch로도 가능하나(의존성 절감) 동작·검증된 얇은 계층 교체는 이득 0·회귀 리스크라 유지(YAGNI). 대안: RQ `QueryCache onError`.
 - **프로필 필드**: 공개-표시 필드는 별도 `Profile` 테이블 없이 better-auth `User`에 직접(A안 — `name`·`image`와 같은 관심사). 앱에서 쓰려면 서버 `user.additionalFields` + 클라 `inferAdditionalFields<typeof auth>()` 양쪽이 필요하며, 현재 서버만 적용(`description`) → 편집 경로 미완(G-5). **다른 관심사**(비공개 설정·분석) 필드가 생기면 그때 별도 테이블로 분리(B 전환선). memory `profile-fields-on-user`.
-- **닉네임**: 익명 유저 `name`은 `anonymous()` 무옵션이라 전부 `"Anonymous"` 리터럴 고정(`generateName` 미설정). 편집은 `/settings`에서 `updateUser({name})`, 기본값 자동생성은 G-1a로 대기. **현행 표시 규칙**: 상수 `DEFAULT_ANON_NAME`(`nicknameForm.tsx` export)과 비교해 GNB는 "닉네임 미설정", 편집 폼은 빈칸으로 시작 — 즉 **표시-시점 폴백이 이미 존재**한다(선결정 문구와 갈림 → `plan.md` G-4).
+- **닉네임**: 익명 유저 `name`은 생성 시 `anonymous({ generateName })`으로 `Anonymous {1000~9999}` 자동 부여(G-1a, 2026-07-28). 편집은 `/settings`에서 `updateUser({name})`. **표시 규칙: 폴백 없음** — 이름은 항상 채워져 있으므로(`User.name`이 non-null) 어느 표면이든 값을 그대로 렌더한다. "미설정" 상태와 판별 상수(`DEFAULT_ANON_NAME`)는 폐기됐다.
+  - ⚠️ `generateName`이 빈 문자열을 반환하면 플러그인이 `|| "Anonymous"`로 되돌린다(`anonymous/index.mjs:46`) — 포맷을 바꿀 땐 non-empty 보장 필수.
+  - 이름에 unique 제약이 없어 4자리 중복은 가능하나, 라우트 키가 `user.id`라 기능 영향 없음(memory `curator-profile-url-identifier`).
 - **IP 미수집**: `auth.ts`에 `advanced.ipAddress.disableIpTracking: true`. `Session.ipAddress` 컬럼은 better-auth 스키마라 남아 있으나 **항상 `null`**이다.
 
 > **설계 근거(면접용)**: "익명 클립 데모라 stateless JWT 대신 better-auth stateful 세션(sliding expiration)을 택했다. 세션 연장은 서버가 자동 처리하므로 클라이언트 refresh token 로직이 불필요하고, 401은 세션 완전 만료/취소라는 예외 상황이라 단일 response 인터셉터에서 로그아웃 처리로 수렴시켰다."
@@ -87,7 +89,7 @@ app/                          # api/ 라우트는 아래 「API 명세」 표 �
    (explore·privacy·not-found·loading·layout·globals.css·queryProvider는 이름대로)
 
 features/{auth,curator,video}/  # api·components·hooks·stores·types·utils 하위 분리
-├─ auth/components/nicknameForm.tsx   # 닉네임 편집. ⚠️ DEFAULT_ANON_NAME을 여기서 export
+├─ auth/components/nicknameForm.tsx   # 닉네임 편집 — 현재 이름 prefill, 2~20자 검증
 ├─ curator/api/curator.ts             # useCuratorProfile ⚠️ 호출자 0 (G-3 잔재, keys·DTO도 동일)
 ├─ video/components/player.tsx        # react-player 3 래퍼 (currentTime 폴링 루프) — 순수 UI, store 미참조
 ├─ video/hooks/use-video-hotkeys.ts   # editable 플래그로 편집키 게이트 — fail-closed(R5)
@@ -96,7 +98,7 @@ features/{auth,curator,video}/  # api·components·hooks·stores·types·utils �
                                       #   ⚠️ minuteTickFormatter·generateRandomNumber는 호출자 0
 
 lib/
-├─ auth.ts                    # better-auth 서버 (anonymous + Prisma + additionalFields.description)
+├─ auth.ts                    # better-auth 서버 (anonymous + generateName + Prisma + additionalFields.description)
 ├─ authClient.ts              # 클라 인스턴스 — inferAdditionalFields 미적용(G-5)
 ├─ api.ts                     # ApiResponse<T>={result,meta?} + ApiError() 헬퍼
 ├─ axios.ts                   # baseURL /api — 401 인터셉터 + toastApiError

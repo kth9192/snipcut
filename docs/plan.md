@@ -8,16 +8,15 @@
 
 ## 🎯 지금 할 일 — 한눈에
 
-> **활성 = Phase G / G-4.** A·J·P와 G-1b·G-2·G-3 완료 → `done.md`. 나머지는 대기·보류.
+> **활성 = Phase G / G-4.** A·J·P와 G-1b·G-2·G-3·G-1a 완료 → `done.md`. 나머지는 대기·보류.
 > (이 표가 유일한 진입점 — 상세는 아래 해당 섹션)
 
 | 상태 | 항목 | 남은 내용 |
 |------|------|-----------|
-| ▶️ **활성** | **G-4** 통로 연결 | 작성자 링크 + OG 작성자명. **착수 전 제약 3건** ↓ |
+| ▶️ **활성** | **G-4** 통로 연결 | 작성자 링크 + OG 작성자명. 제약 1건(prop 타입 상향)만 남음 |
 | ⏭️ 다음 | **G-5** bio 편집 경로 | 클라 `inferAdditionalFields` + `/settings` bio 폼 + `required:false` 누락 |
 | 🧹 정리 | **G-3 잔재** | 미사용 데이터 경로 4개 · 프로필 목록 「더보기」 부재 |
 | 🧹 정리 | **dead code** | `time.ts` 미사용 export 2건 · 미사용 의존성 3건 |
-| 💤 대기 | **G-1a** 기본 닉네임 자동생성 | G-4의 "Anonymous" 결정에 따라 앞당겨질 수 있음 |
 | 🔒 검증 | **cron 인증** | 헤더 없이 401 확인 + `CRON_SECRET` Vercel 반영 확인 |
 | 🐛 소규모 | 루트 `og:image` 없음 · `convertIndicatorFormat` 자릿수 | 각각 별건 분리 |
 | ❓ 미결정 | **좋아요 도입** | 여부 + TTL 제약(익명 정리로 카운트 감소) 처리 방식 |
@@ -39,7 +38,7 @@
 - ✅ **아바타** = 이니셜 원형(닉네임 첫 글자 + `user.id` 해시 배경색). 외부 의존·저장소 0 → `components/curatorAvatar.tsx`
 - ✅ **공개-프로필 필드 위치**(locked 2026-07-23) = 별도 `Profile` 테이블 없이 better-auth `User`에 직접(A안). 다른 관심사 필드가 오면 그때 분리(B 전환선). memory `profile-fields-on-user`
 - ⛔ **제외** = 팔로우·알림·좋아요(YAGNI + 익명 제약)
-- ⚠️ **닉네임 정체성** = "생성 시 `generateName` 자동생성 → 표시-시점 fallback 불필요"로 정했으나 **전제(테스트 유저 전량 삭제)가 미실행이라 아직 유효하지 않다.** 상세는 G-4 제약 3번
+- ✅ **닉네임 정체성**(locked·구현 2026-07-28) = 생성 시 `Anonymous {4자리}` 자동생성, 표시-시점 폴백 없음 → G-1a로 완료. 경위는 `done.md`
 - 🎁 TTL cron은 이미 공개 클립 보유자 제외 → owner 보존에 추가 작업 없음
 
 ### 체크리스트
@@ -47,19 +46,14 @@
 - [x] **G-1b 닉네임 편집** (브라우저 검증 2026-07-21 · `f41be2a`) → `done.md`
 - [x] **G-2 작성자 API** (실서버 검증 2026-07-21 · `f41be2a`) → `done.md`
 - [x] **G-3 도착지 프로필** (2026-07-24 · `447bec7`·`2e3f644`) → `done.md`
+- [x] **G-1a 기본 닉네임 자동생성** (브라우저 검증 2026-07-28) → `done.md`
 - [ ] **G-4 통로 연결** ▶️ **활성** — ClipCard·ClipViewer에 작성자(→`/curator/[id]`) + `CuratorAvatar` 재사용. `/clip/[id]` OG description에 작성자명 포함
   - 데이터 전제 충족: `/api/video/public`·`clip/[id]` 서버 조회 모두 `user{id,name}` 반환. 현재 [clip/[id]/page.tsx:34](app/clip/[id]/page.tsx#L34) description엔 작성자명 없음
-
-  **착수 전 처리할 제약 3건** (2026-07-27 코드 대조)
-
-  1. **prop 타입이 작성자를 못 받는다** — [clipCard.tsx:8](features/video/components/clipCard.tsx#L8)·[clipViewer.tsx:14](features/video/components/clipViewer.tsx#L14)가 `Video`를 받는다. `PublicClip`으로 상향 필요(`clip/[id]/page.tsx`는 이미 `include:{user}`로 넘기지만 타입엔 안 흐름)
-  2. ⛔ **`DEFAULT_ANON_NAME` 크로스임포트 금지에 걸린다** — 상수가 [nicknameForm.tsx:14](features/auth/components/nicknameForm.tsx#L14)(`features/auth`)에 있고 [eslint.config.mjs](eslint.config.mjs)가 `features/video → features/auth`를 에러로 금지. **eslint 프로브로 실재 확인**(1 error). 상수를 중립 위치(`lib/`·`components/`)로 먼저 이동할 것 → `rules.md` R9
-  3. ❓ **"Anonymous" 표시 결정** — G-1a 미착수라 익명 유저 `name`이 **전부 `"Anonymous"`**. 지금 붙이면 `/explore` 카드가 죄다 "Anonymous"로 깔린다. ⓐ G-1a 선행 ⓑ 카드에도 폴백 문구 ⓒ 기본 이름이면 작성자 줄 숨김
-     - 위 선결정은 "표시-시점 fallback 불필요"인데 [gnb.tsx:29-30](components/gnb.tsx#L29-L30)은 이미 폴백("닉네임 미설정")을 쓴다 — **결정과 코드가 갈린 상태**라 여기서 재확정(R4)
+  - 이름 전제 충족: G-1a로 익명 이름이 구별되고 **표시-시점 폴백이 없다** → 작성자명을 그대로 렌더하면 된다(분기 불필요)
+  - **남은 제약 1건**: prop 타입이 작성자를 못 받는다 — [clipCard.tsx:8](features/video/components/clipCard.tsx#L8)·[clipViewer.tsx:14](features/video/components/clipViewer.tsx#L14)가 `Video`를 받는다. `PublicClip`으로 상향 필요(`clip/[id]/page.tsx`는 이미 `include:{user}`로 넘기지만 타입엔 안 흐름)
 - [ ] **G-5 bio 편집 경로** — 클라 `inferAdditionalFields<typeof auth>()`([lib/authClient.ts](lib/authClient.ts) 미적용) + `/settings` bio 폼(닉네임 폼 패턴 재사용). 이게 있어야 bio가 채워짐(현재 항상 `null`)
   - 서버 `additionalFields.description`은 있으나([lib/auth.ts:8-12](lib/auth.ts#L8-L12)) **`required: false`가 빠졌다** — better-auth는 미지정 시 required 취급이라 DB는 `String?`인데 입력 타입만 필수가 되는 불일치. 같이 고칠 것
   - ⚠️ `additionalFields`엔 **공개-표시 필드만** — 다른 관심사면 별도 테이블(B 전환선)
-- [ ] **G-1a 기본 닉네임 자동생성** — `generateName`으로 구별 기본 닉네임(예: `큐레이터-{짧은난수}`) + 기존 테스트 유저 정리
 
 ### 🧹 G-3 전환이 남긴 잔재 (R4·R8)
 
@@ -71,11 +65,12 @@
 ### 🧹 잔여 dead code (별건, 착수 미정)
 
 - [ ] `features/video/utils/time.ts`의 **`minuteTickFormatter`·`generateRandomNumber` 호출자 0** — 삭제 후보
+  - G-1a에서 `generateRandomNumber`를 **의도적으로 재사용하지 않았다**(시간 포맷 모듈·video 피처라 위치가 틀렸고, `lib/auth.ts`가 video에 의존하게 됨). 여전히 호출자 0이므로 예정대로 삭제
 - [ ] **미사용 의존성 3건** — `date-fns`·`@tabler/icons-react`·`classnames`(각각 `Intl.DateTimeFormat`·lucide·`cn`으로 대체됨). 위 dead export와 한 커밋으로
 
 ### 순서
 
-선행검증 → G-1b → G-2 → G-3 → **G-4** → G-5. Phase 단위 전제는 충족됐지만 **G-4는 위 제약 3건을 먼저 처리해야 착수 가능**하다.
+선행검증 → G-1b → G-2 → G-3 → G-1a → **G-4** → G-5. G-4의 선행 제약은 G-1a로 대부분 해소됐고(이름 구별·상수 소멸), prop 타입 상향 1건만 남았다.
 `userId`가 URL에 노출되나 익명 cuid(비-PII) → 수용.
 
 ---

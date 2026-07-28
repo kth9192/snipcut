@@ -9,17 +9,13 @@ import { Button } from "@/components/ui/button";
 const MIN = 2;
 const MAX = 20;
 
-// better-auth anonymous가 생성 시 넣는 기본 name. 사용자가 아직 안 정한 값이므로
-// 폼을 열 때 그대로 채우지 않고 빈칸에서 시작하게 한다.
-export const DEFAULT_ANON_NAME = "Anonymous";
-
 interface NicknameFormProps {
   name: string;
   onSaved: () => void;
 }
 
 export default function NicknameForm({ name, onSaved }: NicknameFormProps) {
-  const [value, setValue] = useState(name === DEFAULT_ANON_NAME ? "" : name);
+  const [value, setValue] = useState(name);
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 

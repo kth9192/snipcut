@@ -38,6 +38,7 @@
 | API 성공 응답 봉투 통일 | 성공 응답을 `ApiResponse<T>={result,meta?}`로 정렬(에러는 기존 HTTP status+ApiError) | 2026-07-22 | 라우트 4곳·`video.ts` 캐시·`lib/api` 타입. 판별 유니온 기각. 커밋 `3b83c18` (세부 아래) |
 | Phase G — G-1b·G-2 | 닉네임 편집(`/settings`) + 작성자 API(`user{id,name}`) | 2026-07-22 | `nicknameForm`·`CuratorAvatar`·GNB 진입 링크, `PublicClip extends Video` 타입 분리. 브라우저·실서버 검증. 커밋 `2f1db3e`·`f41be2a` (세부 아래) |
 | Phase G — G-3 | 도착지 프로필 `/curator/[id]` 서버 컴포넌트 전환 + bio 데이터 계층 | 2026-07-24 | `generateMetadata`(0클립 `noindex`)·서버 `_count`·`notFound`, `User.description` 마이그레이션. 커밋 `447bec7`·`2e3f644` (세부 아래) |
+| Phase G — G-1a | 익명 기본 닉네임 자동생성 + 표시-시점 폴백 폐기 | 2026-07-28 | `generateName`으로 `Anonymous {4자리}`, `DEFAULT_ANON_NAME`·`hasNickname` 삭제. 크로스임포트 제약이 상수 소멸로 함께 해소. 브라우저 검증 (세부 아래) |
 
 ---
 
@@ -429,6 +430,40 @@ axios·fetch 공용 자체봉투 `{ ok:true; data } | { ok:false; error }`를 �
 
 > **회귀 1건(R7)**: `description`을 select에 넣자 프로필이 전부 "불러오기 실패" — nullable 컬럼은 값이 없으면 `null`인데 DTO zod가 `.optional()`(undefined만 허용)이었다. `.nullish()`로 수정. 규칙 `rules.md` R7.
 > **잔재(2026-07-27 발견)**: 서버 전환으로 `GET /api/curator/[id]`·`useCuratorProfile`·`curatorKeys`가 호출자 0이 됨 + 프로필 목록에 「더보기」 미노출 → `plan.md` Phase G 「G-3 잔재」로 이관. 규칙 `rules.md` R8.
+
+---
+
+## Phase G — G-1a 익명 기본 닉네임 자동생성 (2026-07-28)
+
+### 문제 — 폴백을 늘릴 것인가, 상태를 없앨 것인가
+
+익명 `name`이 `anonymous()` 무옵션이라 **전부 `"Anonymous"` 리터럴 하나**였다. G-4는 작성자를 ClipCard·ClipViewer·OG에 심는 작업인데, 그대로 붙이면 `/explore`가 죄다 같은 이름으로 깔린다.
+
+코드는 이 리터럴을 **"미설정" 센티널**로 쓰고 있었다 — `DEFAULT_ANON_NAME`과 비교해 GNB는 "닉네임 미설정", 편집 폼은 빈칸 시작. 반면 `/curator/[id]` `h1`은 폴백 없이 그대로 출력 — **표시 규칙이 이미 갈려 있었고**, G-4가 분기를 3곳 더 늘릴 참이었다.
+
+선택지는 ⓐ 생성 시 이름 구별 ⓑ 카드에도 폴백 문구 ⓒ 기본 이름이면 작성자 줄 숨김이었다. ⓑ는 분기를 5곳으로 늘리고, ⓒ는 카드 대부분에서 작성자 줄이 사라져 **G-4의 목적(발견 통로) 자체를 무력화**한다. → **ⓐ 채택: 표시-시점에 가리는 대신 생성 시점에 구별시켜 "미설정" 상태 자체를 제거.**
+
+### 변경
+
+| 항목 | 내용 | 파일 |
+|------|------|------|
+| 생성기 | `anonymous({ generateName })` → `Anonymous {1000~9999}` | `lib/auth.ts` |
+| 폴백 제거 | `hasNickname`·"닉네임 미설정" 삭제 → 이름 그대로 표시 | `components/gnb.tsx` |
+| 상수 소멸 | `DEFAULT_ANON_NAME` 삭제, 폼은 현재 이름 prefill | `features/auth/components/nicknameForm.tsx` |
+| 기존 데이터 | `name = 'Anonymous'` 행을 사용자가 DB에서 직접 삭제(마이그레이션·백필 없음) | — |
+
+### 부수 효과 — R9가 예고한 크로스임포트 제약이 함께 소멸
+
+G-4 착수 전 대조에서 「`DEFAULT_ANON_NAME`을 `features/video`가 못 가져다 쓴다(eslint `no-restricted-imports`)」가 **선행 처리 대상**으로 잡혀 있었고, 해법은 "상수를 `lib/`로 이전"이었다. 그런데 ⓐ를 택하자 **상수 자체가 사라져** 이전 커밋이 불필요해졌다. → `rules.md` R9 보강.
+
+### 검증
+
+- `pnpm lint` 0 problems · `pnpm build` 통과(타입 포함)
+- `grep DEFAULT_ANON_NAME|hasNickname` → 0건 (상수 완전 제거 확인)
+- 브라우저 검증(사용자, 2026-07-28): 재로그인 시 GNB에 `Anonymous NNNN` 표시, 정상 작동 확인
+
+> **감수**: 이름이 전부 `Anonymous`로 시작해 `CuratorAvatar` 이니셜이 전원 `A`. 배경색이 `user.id` 해시라 구별은 유지되므로 수용 — 부족하면 `generateName` 포맷 1줄 교체.
+> **미검증**: 4자리라 유저가 늘면 동명이인이 난다. `name`에 unique 제약이 없고 라우트 키가 `user.id`라 기능 영향은 없다.
 
 ---
 

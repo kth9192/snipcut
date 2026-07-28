@@ -7,7 +7,6 @@ import { BrandMark } from "@/components/brandMark";
 import CuratorAvatar from "@/components/curatorAvatar";
 import useSession from "@/hooks/useSession";
 import { Button } from "@/components/ui/button";
-import { DEFAULT_ANON_NAME } from "@/features/auth/components/nicknameForm";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,9 +24,6 @@ function Gnb() {
   const [isPending, startTransition] = useTransition();
   const { session, isLoading, login, logout, withdraw } = useSession();
   const { push } = useRouter();
-
-  const hasNickname =
-    !!session.username && session.username !== DEFAULT_ANON_NAME;
 
   const moveToHome = () => {
     push("/");
@@ -87,7 +83,7 @@ function Gnb() {
                     seed={session.userId}
                   />
                 )}
-                {hasNickname ? session.username : "닉네임 미설정"}
+                {session.username}
               </Link>
             </Button>
             <AlertDialog>
