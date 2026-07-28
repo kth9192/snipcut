@@ -1,24 +1,24 @@
 import { create } from "zustand";
 
-interface SystemStoreState {
+interface useSystemStoreState {
   toastVisible: boolean;
   toastMsg: React.ReactNode;
 }
 
-interface SystemStoreAction {
+interface useSystemStoreAction {
   showToast: (msg: React.ReactNode) => void;
   hideToast: () => void;
   reset: () => void;
 }
 
-type SystemStoreType = SystemStoreState & SystemStoreAction;
+type useSystemStoreType = useSystemStoreState & useSystemStoreAction;
 
 const initState = {
   toastVisible: false,
   toastMsg: "",
 };
 
-export const systemStore = create<SystemStoreType>()((set) => ({
+export const useSystemStore = create<useSystemStoreType>()((set) => ({
   ...initState,
   showToast: (msg: React.ReactNode) =>
     set({ toastVisible: true, toastMsg: msg }),

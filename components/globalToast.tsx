@@ -1,15 +1,21 @@
 "use client";
 
-import useAlert from "@/hooks/useAlert";
-import React from "react";
+import { useEffect } from "react";
 import Toast from "./Toast";
-import { systemStore } from "@/stores/systemStore";
+import { useSystemStore } from "@/stores/systemStore";
+
+const AUTO_DISMISS_MS = 1500;
 
 function GlobalToast() {
-  const { visible } = useAlert();
-  const { toastMsg } = systemStore();
+  const { toastVisible, toastMsg, hideToast } = useSystemStore();
 
-  return visible ? <Toast toastMsg={toastMsg} /> : null;
+  useEffect(() => {
+    if (!toastVisible) return;
+    const timer = setTimeout(hideToast, AUTO_DISMISS_MS);
+    return () => clearTimeout(timer);
+  }, [toastVisible, hideToast]);
+
+  return toastVisible ? <Toast toastMsg={toastMsg} /> : null;
 }
 
 export default GlobalToast;

@@ -1,4 +1,4 @@
-import { systemStore } from "@/stores/systemStore";
+import { useSystemStore } from "@/stores/systemStore";
 import axios, { AxiosError } from "axios";
 import { authClient } from "./authClient";
 import type { ApiErrorBody } from "./api";
@@ -30,7 +30,7 @@ instance.interceptors.response.use(
 
     if (status === 401 && !isHandling401 && !exceptionUrl) {
       isHandling401 = true;
-      systemStore
+      useSystemStore
         .getState()
         .showToast("세션이 만료되었습니다. 다시 로그인해주세요");
 
@@ -50,7 +50,9 @@ instance.interceptors.response.use(
 export const toastApiError =
   (fallback: string) => (error: AxiosError<ApiErrorBody>) => {
     if (error.response?.status === 401) return;
-    systemStore.getState().showToast(error.response?.data?.message ?? fallback);
+    useSystemStore
+      .getState()
+      .showToast(error.response?.data?.message ?? fallback);
   };
 
 export default instance;

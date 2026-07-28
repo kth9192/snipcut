@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CircleCheck } from "lucide-react";
 import { authClient } from "@/lib/authClient";
-import { systemStore } from "@/stores/systemStore";
+import { useSystemStore } from "@/stores/systemStore";
 import { Button } from "@/components/ui/button";
 
 const MIN = 2;
@@ -43,7 +43,7 @@ export default function NicknameForm({ name, onSaved }: NicknameFormProps) {
     }
 
     onSaved();
-    systemStore.getState().showToast(
+    useSystemStore.getState().showToast(
       <div className="flex items-center gap-1">
         <CircleCheck className="size-4" />
         <span>닉네임이 변경됐어요</span>
