@@ -4,14 +4,15 @@ import { watchUrl } from "@/lib/youtube";
 import { ClipboardCopy, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useCopyToast } from "../hooks/useCopyToast";
-import { Video } from "../types/video";
+import { PublicClip } from "../types/video";
 import { convertIndicatorFormat, formatClipDate } from "../utils/time";
 import Player from "./player";
 import useVideoHotkeys from "../hooks/use-video-hotkeys";
 import { useRef } from "react";
+import CuratorAvatar from "@/components/curatorAvatar";
 
 interface ClipViewerProps {
-  clip: Video;
+  clip: PublicClip;
 }
 
 function ClipViewer({ clip }: ClipViewerProps) {
@@ -29,6 +30,17 @@ function ClipViewer({ clip }: ClipViewerProps) {
       <div className="mb-6 flex flex-col gap-3">
         <div>
           <h1 className="text-2xl font-semibold">{clip.name}</h1>
+          <Link
+            href={`/curator/${clip.user.id}`}
+            className="mt-2 inline-flex items-center gap-2"
+          >
+            <CuratorAvatar
+              name={clip.user.name}
+              seed={clip.user.id}
+              className="size-8 text-sm"
+            />
+            <span className="text-sm font-medium">{clip.user.name}</span>
+          </Link>
           <p className="mt-1 text-sm text-muted-foreground">
             {range} · {leng} ·{" "}
             <time dateTime={new Date(clip.createAt).toISOString()}>

@@ -1,41 +1,55 @@
-import { Video } from "../types/video";
+import { PublicClip } from "../types/video";
 import { thumbnailUrl } from "@/lib/youtube";
 import Image from "next/image";
 import Link from "next/link";
 import { convertIndicatorFormat } from "../utils/time";
+import CuratorAvatar from "@/components/curatorAvatar";
 
 interface ClipCardProps {
-  video: Video;
+  publicClip: PublicClip;
+  showAuthor?: boolean;
 }
 
-function ClipCard({ video }: ClipCardProps) {
+function ClipCard({ publicClip, showAuthor = true }: ClipCardProps) {
   return (
     <li className="flex flex-col group">
       <Link
-        href={`/clip/${video.id}`}
+        href={`/clip/${publicClip.id}`}
         className="block overflow-hidden rounded-md transition-all duration-300 group-hover:-translate-y-0.5 group-hover:scale-[1.02]"
       >
         <div className="relative aspect-video w-full overflow-hidden rounded-md bg-black">
           <Image
             src={
-              thumbnailUrl(video.videoId) ??
+              thumbnailUrl(publicClip.videoId) ??
               "/fullback_video_thumbnail_placeholder.svg"
             }
-            alt={video.name}
+            alt={publicClip.name}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
           <span className="absolute top-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white">
-            {convertIndicatorFormat(video.endAt - video.startAt)}
+            {convertIndicatorFormat(publicClip.endAt - publicClip.startAt)}
           </span>
           <div className="w-full bg-linear-to-t from-black/70 to-transparent backdrop-blur-md mask-[linear-gradient(to_top,black_40%,transparent)] absolute bottom-0 inset-x-0 pt-8 pb-2 px-3">
             <div className="text-sm font-semibold truncate text-white ">
-              {video.name}
+              {publicClip.name}
             </div>
           </div>
         </div>
       </Link>
+      {showAuthor && (
+        <Link
+          href={`/curator/${publicClip.user.id}`}
+          className="flex w-fit items-center gap-2"
+        >
+          <CuratorAvatar
+            name={publicClip.user.name}
+            seed={publicClip.user.id}
+          />
+          <span className="font-medium text-sm">{publicClip.user.name}</span>
+        </Link>
+      )}
     </li>
   );
 }

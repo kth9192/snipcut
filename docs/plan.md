@@ -8,17 +8,16 @@
 
 ## 🎯 지금 할 일 — 한눈에
 
-> **활성 = Phase G / G-4.** A·J·P와 G-1b·G-2·G-3·G-1a 완료 → `done.md`. 나머지는 대기·보류.
+> **활성 = Phase G / G-5.** A·J·P와 G-1b·G-2·G-3·G-1a·G-4 완료 → `done.md`. 나머지는 대기·보류.
 > (이 표가 유일한 진입점 — 상세는 아래 해당 섹션)
 
 | 상태 | 항목 | 남은 내용 |
 |------|------|-----------|
-| ▶️ **활성** | **G-4** 통로 연결 | 작성자 링크 + OG 작성자명. 제약 1건(prop 타입 상향)만 남음 |
-| ⏭️ 다음 | **G-5** bio 편집 경로 | 클라 `inferAdditionalFields` + `/settings` bio 폼 + `required:false` 누락 |
+| ▶️ **활성** | **G-5** bio 편집 경로 | 클라 `inferAdditionalFields` + `/settings` bio 폼 + `required:false` 누락 |
 | 🧹 정리 | **G-3 잔재** | 미사용 데이터 경로 4개 · 프로필 목록 「더보기」 부재 |
 | 🧹 정리 | **dead code** | `time.ts` 미사용 export 2건 · 미사용 의존성 3건 |
 | 🔒 검증 | **cron 인증** | 헤더 없이 401 확인 + `CRON_SECRET` Vercel 반영 확인 |
-| 🐛 소규모 | 루트 `og:image` 없음 · `convertIndicatorFormat` 자릿수 | 각각 별건 분리 |
+| 🐛 소규모 | 플레이리스트 URL 썸네일 깨짐 · 루트 `og:image` 없음 · `convertIndicatorFormat` 자릿수 | 각각 별건 분리 |
 | ❓ 미결정 | **좋아요 도입** | 여부 + TTL 제약(익명 정리로 카운트 감소) 처리 방식 |
 | 📦 보류 | 기본 탐색 → M(집계) → N(시맨틱) · `(public)` 라우트그룹 · 슬라이더 엣지 · eslint 9→10 | 착수 미정 |
 
@@ -47,11 +46,8 @@
 - [x] **G-2 작성자 API** (실서버 검증 2026-07-21 · `f41be2a`) → `done.md`
 - [x] **G-3 도착지 프로필** (2026-07-24 · `447bec7`·`2e3f644`) → `done.md`
 - [x] **G-1a 기본 닉네임 자동생성** (브라우저 검증 2026-07-28) → `done.md`
-- [ ] **G-4 통로 연결** ▶️ **활성** — ClipCard·ClipViewer에 작성자(→`/curator/[id]`) + `CuratorAvatar` 재사용. `/clip/[id]` OG description에 작성자명 포함
-  - 데이터 전제 충족: `/api/video/public`·`clip/[id]` 서버 조회 모두 `user{id,name}` 반환. 현재 [clip/[id]/page.tsx:34](app/clip/[id]/page.tsx#L34) description엔 작성자명 없음
-  - 이름 전제 충족: G-1a로 익명 이름이 구별되고 **표시-시점 폴백이 없다** → 작성자명을 그대로 렌더하면 된다(분기 불필요)
-  - **남은 제약 1건**: prop 타입이 작성자를 못 받는다 — [clipCard.tsx:8](features/video/components/clipCard.tsx#L8)·[clipViewer.tsx:14](features/video/components/clipViewer.tsx#L14)가 `Video`를 받는다. `PublicClip`으로 상향 필요(`clip/[id]/page.tsx`는 이미 `include:{user}`로 넘기지만 타입엔 안 흐름)
-- [ ] **G-5 bio 편집 경로** — 클라 `inferAdditionalFields<typeof auth>()`([lib/authClient.ts](lib/authClient.ts) 미적용) + `/settings` bio 폼(닉네임 폼 패턴 재사용). 이게 있어야 bio가 채워짐(현재 항상 `null`)
+- [x] **G-4 통로 연결** (브라우저 확인 2026-07-28) → `done.md`
+- [ ] **G-5 bio 편집 경로** ▶️ **활성** — 클라 `inferAdditionalFields<typeof auth>()`([lib/authClient.ts](lib/authClient.ts) 미적용) + `/settings` bio 폼(닉네임 폼 패턴 재사용). 이게 있어야 bio가 채워짐(현재 항상 `null`)
   - 서버 `additionalFields.description`은 있으나([lib/auth.ts:8-12](lib/auth.ts#L8-L12)) **`required: false`가 빠졌다** — better-auth는 미지정 시 required 취급이라 DB는 `String?`인데 입력 타입만 필수가 되는 불일치. 같이 고칠 것
   - ⚠️ `additionalFields`엔 **공개-표시 필드만** — 다른 관심사면 별도 테이블(B 전환선)
 
@@ -70,7 +66,7 @@
 
 ### 순서
 
-선행검증 → G-1b → G-2 → G-3 → G-1a → **G-4** → G-5. G-4의 선행 제약은 G-1a로 대부분 해소됐고(이름 구별·상수 소멸), prop 타입 상향 1건만 남았다.
+선행검증 → G-1b → G-2 → G-3 → G-1a → G-4 → **G-5**. G-5가 끝나면 Phase G는 「G-3 잔재」 정리만 남는다.
 `userId`가 URL에 노출되나 익명 cuid(비-PII) → 수용.
 
 ---
@@ -86,6 +82,16 @@
 
 **배포 UX 결함** (V-1·V-2 본체 완료 → `done.md`)
 
+- [ ] **플레이리스트 URL → `videoId` null → 썸네일이 플레이스홀더** (2026-07-28 발견, G-4 작업 중)
+  - `https://www.youtube.com/playlist?list=PL...`은 경로가 `/playlist`고 `v` 파라미터가 없어 [extractVideoId](lib/youtube.ts#L39-L55)가 **null**을 반환한다. 저장은 통과한다 — 능동 차단을 안 하기로 한 결정(2026-06-24, memory `playlist-out-of-scope`)대로다
+  - **문제는 "퇴화"가 아니라 불일치**다. 플레이어(`youtube-video-element`)는 `list` ID 폴백으로 **실제 재생에 성공**하는데, 카드만 [clipCard.tsx:23-24](features/video/components/clipCard.tsx#L23-L24)에서 `thumbnailUrl(null) → undefined`라 플레이스홀더로 뜬다. 내용은 멀쩡한데 목록에선 깨진 클립처럼 보인다
+  - OG도 같다 — [ogThumbnail](lib/youtube.ts#L89)이 `null`을 즉시 반환해 공유 카드에 이미지가 없다. 셋 중 [watchUrl](lib/youtube.ts#L77-L79)만 `fallback` 인자로 대비돼 있다
+  - 선택지: ⓐ 저장 시 거부(위 결정 번복) ⓑ `list` ID로 썸네일 유도 ⓒ 플레이스홀더를 "깨짐"이 아니라 의도된 상태로 보이게 디자인. **범위 재확인 필요** — 플레이리스트가 범위 외라면 ⓐ가 정직하다
+- [ ] **폴백 썸네일이 오류 화면처럼 읽힌다** — `public/fullback_video_thumbnail_placeholder.svg` (2026-07-28)
+  - **문구가 사실과 다르다**: 「재생할 영상이 없습니다」라고 쓰여 있으나 위 항목대로 **영상은 실제로 재생된다.** 없는 건 썸네일뿐인데 콘텐츠가 없다고 단언한다 → 「썸네일을 불러올 수 없어요」 정도의 약한 표현으로
+  - **`fullback`이 30px 텍스트로 화면에 노출된다** — `fallback` 오타이자 내부 용어다. 사용자에게 보일 이유가 없고 디버그 흔적처럼 읽힌다. 파일명도 같은 오타(`fullback_...`) — 파일명까지 고치면 [clipCard.tsx:24](features/video/components/clipCard.tsx#L24) 참조도 함께 수정
+  - 하드코딩 hex(`#1e293b`·`#0f172a`·`#94a3b8`)로 **항상 어두운 카드**라 라이트 테마에서 홀로 튄다. SVG 에셋이라 테마 토큰을 못 받는 구조 — 색을 옅게 가거나 컴포넌트로 대체할지 판단 필요(불변 제약 「하드코딩 hex 금지」의 예외 지점)
+  - 에디터 export 산물이라 모든 노드에 중복 인라인 `style`이 붙어 있다. 손볼 김에 정리
 - [ ] **루트 `og:image` 없음** — 홈·`/explore` 공유 시 이미지 없는 카드. 1200×630 정적 에셋 필요
 - [ ] **`convertIndicatorFormat` 자릿수 불일치** — `0:33 ~ 02:35`처럼 분 자리 zero-pad가 들쭉날쭉. OG description에 그대로 노출됨. 고치면 편집 리드아웃·클립 목록이 함께 바뀌므로 별건
 

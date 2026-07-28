@@ -43,7 +43,7 @@ function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
       ) : (
         <ol>
           {clips?.map((clip) => (
-            <ClipCard key={clip.id} video={clip} />
+            <ClipCard key={clip.id} publicClip={clip} showAuthor={false} />
           ))}
         </ol>
       )}

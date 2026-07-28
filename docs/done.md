@@ -39,6 +39,7 @@
 | Phase G — G-1b·G-2 | 닉네임 편집(`/settings`) + 작성자 API(`user{id,name}`) | 2026-07-22 | `nicknameForm`·`CuratorAvatar`·GNB 진입 링크, `PublicClip extends Video` 타입 분리. 브라우저·실서버 검증. 커밋 `2f1db3e`·`f41be2a` (세부 아래) |
 | Phase G — G-3 | 도착지 프로필 `/curator/[id]` 서버 컴포넌트 전환 + bio 데이터 계층 | 2026-07-24 | `generateMetadata`(0클립 `noindex`)·서버 `_count`·`notFound`, `User.description` 마이그레이션. 커밋 `447bec7`·`2e3f644` (세부 아래) |
 | Phase G — G-1a | 익명 기본 닉네임 자동생성 + 표시-시점 폴백 폐기 | 2026-07-28 | `generateName`으로 `Anonymous {4자리}`, `DEFAULT_ANON_NAME`·`hasNickname` 삭제. 크로스임포트 제약이 상수 소멸로 함께 해소. 브라우저 검증 (세부 아래) |
+| Phase G — G-4 | 통로 연결 — 카드·뷰어 작성자 링크 + OG 작성자명 | 2026-07-28 | prop 타입 `Video`→`PublicClip` 상향, `showAuthor` 플래그(프로필에선 off), OG description에 작성자명 선두 배치 (세부 아래) |
 
 ---
 
@@ -464,6 +465,39 @@ G-4 착수 전 대조에서 「`DEFAULT_ANON_NAME`을 `features/video`가 못 �
 
 > **감수**: 이름이 전부 `Anonymous`로 시작해 `CuratorAvatar` 이니셜이 전원 `A`. 배경색이 `user.id` 해시라 구별은 유지되므로 수용 — 부족하면 `generateName` 포맷 1줄 교체.
 > **미검증**: 4자리라 유저가 늘면 동명이인이 난다. `name`에 unique 제약이 없고 라우트 키가 `user.id`라 기능 영향은 없다.
+
+---
+
+## Phase G — G-4 통로 연결 (2026-07-28)
+
+작성자를 "표시"가 아니라 **탭 가능한 발견 통로**로 심는 Phase G의 본체. 공유 표면(카드·뷰어·OG)에 정체성을 붙여 `/curator/[id]` 도착지로 잇는다.
+
+### 변경
+
+| 항목 | 내용 | 파일 |
+|------|------|------|
+| prop 타입 상향 | `Video` → `PublicClip`(작성자 동봉). 호출자 2곳이 모두 `usePublicClipList`(`PublicClip[]`)를 쓰고 있어 깨지는 소비자 없음 | `clipCard.tsx`·`clipViewer.tsx` |
+| 작성자 링크 | `CuratorAvatar` + 이름 → `/curator/[id]` | 위 2개 |
+| 중복 억제 | `showAuthor?: boolean`(기본 `true`) — 프로필에선 같은 이름이 20번 반복되므로 off | `curatorProfile.tsx` |
+| OG description | `{작성자}님이 자른 {range} 구간 클립` — 공유 카드가 설명을 **뒤에서 자르므로** 작성자명을 선두에 | `app/clip/[id]/page.tsx` |
+
+### 착수 전 제약 3건 중 2건이 미리 소멸해 있었다
+
+2026-07-27 코드 대조에서 3건이 걸려 있었으나, 실제 착수 시점엔 prop 타입 1건만 남았다 — ⛔ 크로스임포트와 ❓ "Anonymous" 표시 결정은 **G-1a가 함께 해소**했다. 선행 순서를 바꾼 판단이 회수된 셈(R2).
+
+### 레이아웃 함정 3개 (페어 작업 중 발견)
+
+- **중첩 앵커**: 카드 썸네일이 이미 `<Link>`라 작성자 링크를 그 안에 넣으면 `<a>` 안의 `<a>`가 된다 → `<li>` 직속 형제로 배치
+- **`w-fit`이 카드에만 필요**: 카드의 `<li>`가 `flex flex-col`이라 자식이 `stretch`로 늘어나 이름 옆 빈 공간까지 클릭 영역이 된다. 뷰어는 부모가 평범한 `<div>`라 `inline-flex`로 충분 — **같은 마크업인데 부모에 따라 처방이 다르다**
+- **`text-white` 금지**: 앱은 기본 라이트(`layout.tsx`에 `dark` 클래스 없음)라 페이지 배경 위 흰 글씨는 사라진다. 썸네일 오버레이 안의 `text-white`는 검은 그라디언트 위라 유효 — 같은 파일 안에서도 배경이 다르면 판단이 갈린다
+- `CuratorAvatar`는 크기 오버라이드 시 `size-*`와 `text-*`를 **같이** 넘겨야 한다(기본 `size-6 text-xs`라 원만 커지고 글자가 작게 남는다)
+
+### 검증
+
+- `pnpm lint` 0 problems · `pnpm build` 통과(타입 포함)
+- 브라우저 육안 확인(사용자, 2026-07-28) — 카드 작성자 → 프로필 도착, 썸네일은 여전히 클립으로, 프로필 카드엔 작성자 미노출
+
+> **발견해 등록한 별건 2개**(`plan.md` 🐛): 플레이리스트 URL의 `videoId` null → 썸네일만 플레이스홀더인데 **영상은 재생되는 불일치** · 그 폴백 SVG가 오류 화면처럼 읽힘(문구가 사실과 다르고 `fullback` 오타 노출).
 
 ---
 

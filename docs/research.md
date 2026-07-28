@@ -93,6 +93,8 @@ features/{auth,curator,video}/  # api·components·hooks·stores·types·utils �
 ├─ curator/api/curator.ts             # useCuratorProfile ⚠️ 호출자 0 (G-3 잔재, keys·DTO도 동일)
 ├─ video/components/player.tsx        # react-player 3 래퍼 (currentTime 폴링 루프) — 순수 UI, store 미참조
 ├─ video/hooks/use-video-hotkeys.ts   # editable 플래그로 편집키 게이트 — fail-closed(R5)
+├─ video/components/clipCard.tsx      # 갤러리 카드 — PublicClip. 작성자 줄은 showAuthor로 제어(프로필에선 off)
+├─ video/components/clipViewer.tsx    # 공개 클립 상세 본문 — PublicClip, 작성자 링크 상시 노출
 ├─ video/types/video.ts               # Video · PublicClip(+ClipAuthor) · zod 요청 스키마
 └─ video/utils/time.ts                # convertSliderFormat·convertIndicatorFormat·formatClipDate
                                       #   ⚠️ minuteTickFormatter·generateRandomNumber는 호출자 0
@@ -238,8 +240,8 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 | `/explore` | 첫 페이지 서버 렌더(SEO) 미적용 — MVP 이후 |
 | 큐레이터 프로필 | ① `/api/curator/[id]`·`useCuratorProfile`·`curatorKeys`·`parseCuratorProfile` 호출자 0(처분 대기, `CuratorProfile` 타입만 prop 계약으로 생존) ② 목록 「더보기」 미노출 → 클립 21개 이상이면 헤더 count와 목록이 어긋남 |
 | bio | `User.description` 컬럼·select는 있으나 **편집 경로가 없어 값은 항상 `null`**(G-5) + `additionalFields.description`에 `required:false` 누락 |
-| 작성자 표시 | ClipCard·ClipViewer는 아직 작성자 미표시 — G-4. prop 타입도 `Video`(작성자 없음)라 `PublicClip`으로 넓혀야 함 |
 | dead code | `time.ts`의 `minuteTickFormatter`·`generateRandomNumber` 호출자 0 / 미사용 의존성 `date-fns`·`@tabler/icons-react`·`classnames` |
 | SEO | `robots.txt`·`sitemap.ts` 없음 · 루트 `og:image` 없음(하위 `/clip/[id]`만 썸네일 보유) |
+| 폴백 썸네일 | `videoId`가 null인 클립(플레이리스트 URL 등)은 플레이스홀더 SVG로 떨어지는데 **영상은 실제 재생된다** — 문구(「재생할 영상이 없습니다」)가 사실과 어긋나고 `fullback` 오타가 화면에 노출됨. `plan.md` 🐛 |
 
 > **기조 변경**: 옛 백로그의 "업로더 표시 = 프라이버시 기조와 충돌하므로 제외"는 **폐기**. 익명 계정의 표시명은 사용자가 정한 닉네임이고 실명·이메일이 아니므로(공개 응답에서 email은 차단, memory `curator-profile-email-handling`), Phase G에서 **발견 통로**로 정식 채택했다.

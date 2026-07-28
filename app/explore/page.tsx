@@ -52,7 +52,7 @@ function ExplorePage() {
           <>
             <ul className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {clips.map((video) => (
-                <ClipCard key={video.id} video={video} />
+                <ClipCard key={video.id} publicClip={video} />
               ))}
             </ul>
             {hasNextPage && (
