@@ -429,3 +429,38 @@ axios·fetch 공용 자체봉투 `{ ok:true; data } | { ok:false; error }`를 �
 
 > **회귀 1건(R7)**: `description`을 select에 넣자 프로필이 전부 "불러오기 실패" — nullable 컬럼은 값이 없으면 `null`인데 DTO zod가 `.optional()`(undefined만 허용)이었다. `.nullish()`로 수정. 규칙 `rules.md` R7.
 > **잔재(2026-07-27 발견)**: 서버 전환으로 `GET /api/curator/[id]`·`useCuratorProfile`·`curatorKeys`가 호출자 0이 됨 + 프로필 목록에 「더보기」 미노출 → `plan.md` Phase G 「G-3 잔재」로 이관. 규칙 `rules.md` R8.
+
+---
+
+## 📖 배경 서사 아카이브 (plan.md에서 이관, 2026-07-27)
+
+> plan.md 슬림화로 옮겨온 경위·결정 기록. 진행 중 작업은 `plan.md`.
+
+### 범위 결정 — "최소 데모 먼저" (2026-06-10)
+
+스파인 전체가 아니라 **A + J만 먼저 출하**해 "공유되는 클립 앱"을 빠르게 띄운다. 차별점 M(집계)·N(검색·AI)은 데모 배포 후 재결정.
+
+**진행 경과**: Phase U(2026-06-17) → SWR→React Query 전환(2026-06-23) → Phase A 백엔드·프론트 전체(~2026-06-29) → 공개 페이지 디자인 폴리시 D0~D6(2026-06-30) → Phase J(2026-07-02) → Phase P 데모 배포(2026-07-20, Vercel 기본 도메인). **A+J+P 범위 종료** → G 착수.
+
+### Phase A 확정값 (후속 Phase 전제 · 현재 값은 `research.md`)
+
+TTL 30일 비활성 · `/explore` 최신순(`id desc`) · 비활성 판정 = 최신 `Session.updatedAt` · 공개 기본값 `false`(opt-in) · 라우트 키 = DB `id`.
+
+### V-3 진단 — 콘텐츠·기능 깊이 부족 (2026-07-20)
+
+**사용자 진단**: 디자인 밀도가 아니라 **콘텐츠가 부족**한 것. "보여주는 것만 구현해서" 만들다 만 느낌. 두 갈래 — ① 목록이 늘어나면 **탐색 기능**이 필요하다 ② **클립이 담는 정보**가 더 있어야 한다(좋아요, 올린 사람 등).
+
+`product.md`가 Direction A 착수 시점에 이 결과를 예고해뒀다:
+
+> "Direction A의 /explore는 프로필 없이는 **'누가 올린 클립인지 모르는 피드'**가 된다. A를 구현한 직후 자연스러운 다음 단계." — `product.md` Direction G
+
+즉 "올린 사람이 누구인지" = **Direction G**이고 문서상 이미 "A 직후"로 지목돼 있었다. 배포 후 실사용이 이를 독립적으로 확인 → **G의 우선순위가 M·N보다 앞선다**(M·N은 G가 깔려야 의미가 붙음).
+
+처분: 올린 사람 → **Phase G로 착수**(`User.name` 재사용, `User.description`만 추가) · 원본 영상 링크·생성 시각 → **즉시 완료**(위 V-3 즉시 개선) · 좋아요 → **미결정**(`plan.md`) · 설명·태그 → Direction N 전제.
+
+### Phase P cron 인증 — fail-closed 가드 (2026-07-20)
+
+옛 인라인 비교는 `Bearer ${process.env.CRON_SECRET}`와 **문자열 비교**라, 변수가 비면 기대값이 리터럴 `"Bearer undefined"`가 됐다 → 헤더 없는 요청은 401이지만 `Bearer undefined`를 보내면 **삭제 API가 열렸다**.
+
+- `isAuthorizedCron()`(`lib/cron-help.ts`)으로 분리, `!secret`이면 비교 전에 즉시 거부 → 시크릿 미설정 시에도 뚫리지 않음. vitest 6건 추가.
+- **취약 실재 확인**: 옛 비교를 재현해 대조 → `oldCheck("Bearer undefined", undefined) === true`. 가정이 아니라 실제로 열려 있던 게 맞았음(R6).
