@@ -68,7 +68,9 @@ better-auth **stateful 세션**(DB `Session` row + 쿠키) 채택 — stateless 
 - **익명 특성**: 만료된 익명 세션은 재인증할 자격증명이 없음 → 재로그인은 갱신이 아니라 **빈 새 계정 생성**. 그래서 401은 "복구" 대상이 아니라 "종료"가 맞다.
 - **401 처리(구현 완료 2026-07-02)**: `lib/axios.ts` response 인터셉터 한 곳에서 토스트 + `authClient.signOut()`으로 수렴 → UI가 로그아웃 상태로 자연 복귀. 가드: `Promise.reject` 재던짐 · `/auth/*` 제외 · 병렬 dedupe 플래그. 상세 `done.md`.
 - **axios 유지(fetch 미채택)**: 401 인터셉터를 전송 계층 한 곳에 두려는 게 주 근거. axios가 비-2xx 자동 throw(→RQ 에러 인식)·JSON 파싱·인터셉터를 무료 제공(fetch면 셋 다 수동 재구현). 규모상 fetch로도 가능하나(의존성 절감) 동작·검증된 얇은 계층 교체는 이득 0·회귀 리스크라 유지(YAGNI). 대안: RQ `QueryCache onError`.
-- **프로필 필드**: 공개-표시 필드는 별도 `Profile` 테이블 없이 better-auth `User`에 직접(A안 — `name`·`image`와 같은 관심사). 앱에서 쓰려면 서버 `user.additionalFields` + 클라 `inferAdditionalFields<typeof auth>()` 양쪽이 필요하며, 현재 서버만 적용(`description`) → 편집 경로 미완(G-5). **다른 관심사**(비공개 설정·분석) 필드가 생기면 그때 별도 테이블로 분리(B 전환선). memory `profile-fields-on-user`.
+- **프로필 필드**: 공개-표시 필드는 별도 `Profile` 테이블 없이 better-auth `User`에 직접(A안 — `name`·`image`와 같은 관심사). 앱에서 쓰려면 **서버 `user.additionalFields` + 클라 `inferAdditionalFields<typeof auth>()` 양쪽**이 필요하다(G-5에서 둘 다 적용). **다른 관심사**(비공개 설정·분석) 필드가 생기면 그때 별도 테이블로 분리(B 전환선). memory `profile-fields-on-user`.
+  - ⚠️ `additionalFields`의 `required` **기본값은 `true`**(`@better-auth/core` `DBFieldAttributeConfig`). nullable 컬럼엔 `required: false`를 명시하지 않으면 DB 스키마와 입력 타입이 어긋난다.
+  - ⚠️ `authClient`에서 `auth`를 참조할 땐 **`import type`** — 값 임포트하면 Prisma·Neon이 브라우저 번들로 딸려간다.
 - **닉네임**: 익명 유저 `name`은 생성 시 `anonymous({ generateName })`으로 `Anonymous {1000~9999}` 자동 부여(G-1a, 2026-07-28). 편집은 `/settings`에서 `updateUser({name})`. **표시 규칙: 폴백 없음** — 이름은 항상 채워져 있으므로(`User.name`이 non-null) 어느 표면이든 값을 그대로 렌더한다. "미설정" 상태와 판별 상수(`DEFAULT_ANON_NAME`)는 폐기됐다.
   - ⚠️ `generateName`이 빈 문자열을 반환하면 플러그인이 `|| "Anonymous"`로 되돌린다(`anonymous/index.mjs:46`) — 포맷을 바꿀 땐 non-empty 보장 필수.
   - 이름에 unique 제약이 없어 4자리 중복은 가능하나, 라우트 키가 `user.id`라 기능 영향 없음(memory `curator-profile-url-identifier`).
@@ -84,12 +86,12 @@ better-auth **stateful 세션**(DB `Session` row + 쿠키) 채택 — stateless 
 app/                          # api/ 라우트는 아래 「API 명세」 표 참조
 ├─ clip/[id]/page.tsx         # 공개 클립 상세 (서버) + generateMetadata OG
 ├─ curator/[id]/page.tsx      # 프로필 (서버) — Prisma 직접 조회 + _count + 0클립 noindex
-├─ settings/page.tsx          # 닉네임 폼. bio 폼은 G-5 예정
+├─ settings/page.tsx          # 프로필 폼(닉네임+소개) 진입점
 └─ page.tsx                   # 메인 워크스페이스 (UI 상태만, 비즈니스 로직 없음)
    (explore·privacy·not-found·loading·layout·globals.css·queryProvider는 이름대로)
 
 features/{auth,curator,video}/  # api·components·hooks·stores·types·utils 하위 분리
-├─ auth/components/nicknameForm.tsx   # 닉네임 편집 — 현재 이름 prefill, 2~20자 검증
+├─ auth/components/profileForm.tsx    # 닉네임(2~20자 필수)+소개(160자, 선택) 통합 폼 — updateUser 1회
 ├─ curator/api/curator.ts             # useCuratorProfile ⚠️ 호출자 0 (G-3 잔재, keys·DTO도 동일)
 ├─ video/components/player.tsx        # react-player 3 래퍼 (currentTime 폴링 루프) — 순수 UI, store 미참조
 ├─ video/hooks/use-video-hotkeys.ts   # editable 플래그로 편집키 게이트 — fail-closed(R5)
@@ -101,7 +103,7 @@ features/{auth,curator,video}/  # api·components·hooks·stores·types·utils �
 
 lib/
 ├─ auth.ts                    # better-auth 서버 (anonymous + generateName + Prisma + additionalFields.description)
-├─ authClient.ts              # 클라 인스턴스 — inferAdditionalFields 미적용(G-5)
+├─ authClient.ts              # 클라 인스턴스 — anonymousClient + inferAdditionalFields(auth는 import type)
 ├─ api.ts                     # ApiResponse<T>={result,meta?} + ApiError() 헬퍼
 ├─ axios.ts                   # baseURL /api — 401 인터셉터 + toastApiError
 ├─ cron-help.ts               # isAuthorizedCron() — 시크릿 미설정 시 fail-closed
@@ -239,7 +241,6 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 | 배포 | `BETTER_AUTH_SECRET` 미설정 시 재시작마다 세션 무효화 / `CRON_SECRET` 필요 |
 | `/explore` | 첫 페이지 서버 렌더(SEO) 미적용 — MVP 이후 |
 | 큐레이터 프로필 | ① `/api/curator/[id]`·`useCuratorProfile`·`curatorKeys`·`parseCuratorProfile` 호출자 0(처분 대기, `CuratorProfile` 타입만 prop 계약으로 생존) ② 목록 「더보기」 미노출 → 클립 21개 이상이면 헤더 count와 목록이 어긋남 |
-| bio | `User.description` 컬럼·select는 있으나 **편집 경로가 없어 값은 항상 `null`**(G-5) + `additionalFields.description`에 `required:false` 누락 |
 | dead code | `time.ts`의 `minuteTickFormatter`·`generateRandomNumber` 호출자 0 / 미사용 의존성 `date-fns`·`@tabler/icons-react`·`classnames` |
 | SEO | `robots.txt`·`sitemap.ts` 없음 · 루트 `og:image` 없음(하위 `/clip/[id]`만 썸네일 보유) |
 | 폴백 썸네일 | `videoId`가 null인 클립(플레이리스트 URL 등)은 플레이스홀더 SVG로 떨어지는데 **영상은 실제 재생된다** — 문구(「재생할 영상이 없습니다」)가 사실과 어긋나고 `fullback` 오타가 화면에 노출됨. `plan.md` 🐛 |

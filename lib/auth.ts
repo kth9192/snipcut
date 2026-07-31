@@ -8,6 +8,7 @@ export const auth = betterAuth({
     additionalFields: {
       description: {
         type: "string",
+        required: false,
       },
     },
   },

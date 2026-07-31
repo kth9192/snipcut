@@ -8,13 +8,12 @@
 
 ## 🎯 지금 할 일 — 한눈에
 
-> **활성 = Phase G / G-5.** A·J·P와 G-1b·G-2·G-3·G-1a·G-4 완료 → `done.md`. 나머지는 대기·보류.
+> **Phase G 체크리스트 전항 완료**(G-1a·G-1b·G-2·G-3·G-4·G-5) → `done.md`. 남은 건 **G-3 잔재 정리**뿐.
 > (이 표가 유일한 진입점 — 상세는 아래 해당 섹션)
 
 | 상태 | 항목 | 남은 내용 |
 |------|------|-----------|
-| ▶️ **활성** | **G-5** bio 편집 경로 | 클라 `inferAdditionalFields` + `/settings` bio 폼 + `required:false` 누락 |
-| 🧹 정리 | **G-3 잔재** | 미사용 데이터 경로 4개 · 프로필 목록 「더보기」 부재 |
+| ▶️ **활성** | **G-3 잔재** | 미사용 데이터 경로 4개 · 프로필 목록 「더보기」 부재. 이것만 끝나면 Phase G 종료 |
 | 🧹 정리 | **dead code** | `time.ts` 미사용 export 2건 · 미사용 의존성 3건 |
 | 🔒 검증 | **cron 인증** | 헤더 없이 401 확인 + `CRON_SECRET` Vercel 반영 확인 |
 | 🐛 소규모 | 플레이리스트 URL 썸네일 깨짐 · 루트 `og:image` 없음 · `convertIndicatorFormat` 자릿수 | 각각 별건 분리 |
@@ -47,11 +46,11 @@
 - [x] **G-3 도착지 프로필** (2026-07-24 · `447bec7`·`2e3f644`) → `done.md`
 - [x] **G-1a 기본 닉네임 자동생성** (브라우저 검증 2026-07-28) → `done.md`
 - [x] **G-4 통로 연결** (브라우저 확인 2026-07-28) → `done.md`
-- [ ] **G-5 bio 편집 경로** ▶️ **활성** — 클라 `inferAdditionalFields<typeof auth>()`([lib/authClient.ts](lib/authClient.ts) 미적용) + `/settings` bio 폼(닉네임 폼 패턴 재사용). 이게 있어야 bio가 채워짐(현재 항상 `null`)
-  - 서버 `additionalFields.description`은 있으나([lib/auth.ts:8-12](lib/auth.ts#L8-L12)) **`required: false`가 빠졌다** — better-auth는 미지정 시 required 취급이라 DB는 `String?`인데 입력 타입만 필수가 되는 불일치. 같이 고칠 것
-  - ⚠️ `additionalFields`엔 **공개-표시 필드만** — 다른 관심사면 별도 테이블(B 전환선)
+- [x] **G-5 bio 편집 경로** (브라우저 검증 2026-07-28) → `done.md`
 
-### 🧹 G-3 전환이 남긴 잔재 (R4·R8)
+> ⚠️ 유지 규칙: `additionalFields`엔 **공개-표시 필드만** 넣는다. 다른 관심사(비공개 설정·분석)면 별도 테이블(B 전환선).
+
+### 🧹 G-3 전환이 남긴 잔재 (R4·R8) — ▶️ **활성**
 
 - [ ] **미사용 데이터 경로 처분** — 서버 컴포넌트가 Prisma를 직접 부르며 **호출자 0**이 됨: `app/api/curator/[id]/route.ts` · `useCuratorProfile` · `curatorKeys` · `parseCuratorProfile`(`CuratorProfile` 타입만 prop으로 생존)
   - **① 삭제 권장**(YAGNI, 복구는 git) — 남겨두면 API 응답에 `_count`가 없어 페이지와 형태가 갈린 채 방치된다
@@ -66,7 +65,7 @@
 
 ### 순서
 
-선행검증 → G-1b → G-2 → G-3 → G-1a → G-4 → **G-5**. G-5가 끝나면 Phase G는 「G-3 잔재」 정리만 남는다.
+선행검증 → G-1b → G-2 → G-3 → G-1a → G-4 → G-5 **완료**. 남은 건 위 「G-3 잔재」 2건이며, 그게 끝나면 Phase G 종료 → M·N·I·H·F·C 재평가.
 `userId`가 URL에 노출되나 익명 cuid(비-PII) → 수용.
 
 ---

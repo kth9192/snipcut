@@ -40,6 +40,7 @@
 | Phase G — G-3 | 도착지 프로필 `/curator/[id]` 서버 컴포넌트 전환 + bio 데이터 계층 | 2026-07-24 | `generateMetadata`(0클립 `noindex`)·서버 `_count`·`notFound`, `User.description` 마이그레이션. 커밋 `447bec7`·`2e3f644` (세부 아래) |
 | Phase G — G-1a | 익명 기본 닉네임 자동생성 + 표시-시점 폴백 폐기 | 2026-07-28 | `generateName`으로 `Anonymous {4자리}`, `DEFAULT_ANON_NAME`·`hasNickname` 삭제. 크로스임포트 제약이 상수 소멸로 함께 해소. 브라우저 검증 (세부 아래) |
 | Phase G — G-4 | 통로 연결 — 카드·뷰어 작성자 링크 + OG 작성자명 | 2026-07-28 | prop 타입 `Video`→`PublicClip` 상향, `showAuthor` 플래그(프로필에선 off), OG description에 작성자명 선두 배치 (세부 아래) |
+| Phase G — G-5 | bio 편집 경로 — `inferAdditionalFields` + 프로필 폼 통합 | 2026-07-28 | `required:false` 보정, 닉네임 폼을 `profileForm`으로 통합(저장 1회), bio 160자. 브라우저 왕복 검증 **→ Phase G 체크리스트 종료** (세부 아래) |
 
 ---
 
@@ -498,6 +499,34 @@ G-4 착수 전 대조에서 「`DEFAULT_ANON_NAME`을 `features/video`가 못 �
 - 브라우저 육안 확인(사용자, 2026-07-28) — 카드 작성자 → 프로필 도착, 썸네일은 여전히 클립으로, 프로필 카드엔 작성자 미노출
 
 > **발견해 등록한 별건 2개**(`plan.md` 🐛): 플레이리스트 URL의 `videoId` null → 썸네일만 플레이스홀더인데 **영상은 재생되는 불일치** · 그 폴백 SVG가 오류 화면처럼 읽힘(문구가 사실과 다르고 `fullback` 오타 노출).
+
+---
+
+## Phase G — G-5 bio 편집 경로 (2026-07-28)
+
+`User.description` 컬럼과 서버 `additionalFields`는 G-3에서 이미 있었으나 **편집 경로가 없어 값이 항상 `null`** 이었다. 프로필의 bio 자리가 영원히 비는 상태를 푼다.
+
+### 변경
+
+| 항목 | 내용 | 파일 |
+|------|------|------|
+| `required` 보정 | `additionalFields.description`에 `required: false`. 소스 확인 결과 **기본값이 `true`**(`@better-auth/core` `DBFieldAttributeConfig`)라 Prisma `String?`와 어긋나 있었다 | `lib/auth.ts` |
+| 클라 타입 추론 | `inferAdditionalFields<typeof auth>()` 플러그인 추가 — 이게 있어야 `description`이 클라 세션·`updateUser` 타입에 뜬다 | `lib/authClient.ts` |
+| 세션 노출 | `CompatSession`에 `description: string`(비옵셔널 — 항상 `?? ""`로 채워지므로) | `hooks/useSession.ts` |
+| 폼 통합 | `nicknameForm` → `profileForm`. 닉네임+소개를 **한 번의 `updateUser`로 저장**(버튼 1개). 소개는 160자 상한, 하한 없음 | `features/auth/components/profileForm.tsx` |
+
+### 폼을 합친 이유
+
+별도 `bioForm`을 두면 저장 버튼이 2개가 되는데, `/settings`는 "프로필 정보를 관리하세요"라는 단일 화면이고 `updateUser`가 두 필드를 한 번에 받는다. 분리하면 중복 코드 + 사용자에게 저장 두 번을 요구한다.
+
+검증 규칙은 필드마다 갈린다 — **닉네임은 2~20자 필수, 소개는 비워도 되고 160자 상한만.** 비운 경우 `""`를 그대로 보낸다(`null` 강제 변환 없음): 표시 측이 `{curator.description && ...}`로 falsy를 거르므로 결과가 같고, `type: "string"` 필드에 `null`을 보내는 위험을 피한다.
+
+### 검증
+
+- `pnpm lint` 0 problems · `pnpm build` 통과
+- 브라우저 왕복 검증(사용자, 2026-07-28): 저장 → **새로고침 후 유지** → `/curator/[id]` 표시 → 비우고 저장 시 사라짐 → 닉네임만 바꿔도 소개 유지. 새로고침 유지가 핵심 관문이었다 — `required:false`와 `inferAdditionalFields` 중 하나만 어긋나도 저장은 성공처럼 보이고 값이 안 남는다
+
+> **폼 라이브러리 판단(2026-07-28)**: TanStack Form 도입을 검토했으나 **보류**. 호환성 문제는 없으나(React 19.2.7·Next 16.2.9 지원, 공개 API가 `use` 접두사를 지켜 R3 위험 없음) 코드베이스 전체에 `<form>`이 이 하나뿐이고 필드 2개·검증 두 줄이라 YAGNI. 도입 신호: 폼 3개 이상 / 필드별 비동기 검증(닉네임 중복 등) / 멀티스텝 폼 상태.
 
 ---
 

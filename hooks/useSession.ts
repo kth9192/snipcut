@@ -6,6 +6,7 @@ export interface CompatSession {
   userId: string;
   email: string;
   username: string;
+  description: string;
   image?: string;
 }
 
@@ -17,6 +18,7 @@ export default function useSession() {
     userId: data?.user?.id ?? "",
     email: data?.user?.email ?? "",
     username: data?.user?.name ?? "",
+    description: data?.user.description ?? "",
     image: data?.user.image ?? "",
   };
 

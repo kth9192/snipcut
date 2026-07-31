@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import useSession from "@/hooks/useSession";
-import NicknameForm from "@/features/auth/components/nicknameForm";
+import ProfileForm from "@/features/auth/components/profileForm";
 import { Button } from "@/components/ui/button";
 
 function SettingsPage() {
@@ -21,7 +21,11 @@ function SettingsPage() {
         <p className="text-sm text-muted-foreground">불러오는 중…</p>
       ) : session.isLoggedIn ? (
         <section className="rounded-xl border border-border p-6">
-          <NicknameForm name={session.username} onSaved={() => refetch()} />
+          <ProfileForm
+            name={session.username}
+            description={session.description}
+            onSaved={() => refetch()}
+          />
         </section>
       ) : (
         <section className="flex flex-col items-start gap-3 rounded-xl border border-border p-6">
