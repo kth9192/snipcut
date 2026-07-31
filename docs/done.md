@@ -432,6 +432,34 @@ axios·fetch 공용 자체봉투 `{ ok:true; data } | { ok:false; error }`를 �
 
 > **회귀 1건(R7)**: `description`을 select에 넣자 프로필이 전부 "불러오기 실패" — nullable 컬럼은 값이 없으면 `null`인데 DTO zod가 `.optional()`(undefined만 허용)이었다. `.nullish()`로 수정. 규칙 `rules.md` R7.
 > **잔재(2026-07-27 발견)**: 서버 전환으로 `GET /api/curator/[id]`·`useCuratorProfile`·`curatorKeys`가 호출자 0이 됨 + 프로필 목록에 「더보기」 미노출 → `plan.md` Phase G 「G-3 잔재」로 이관. 규칙 `rules.md` R8.
+> **처분 완료(2026-07-28)**: 위 데이터 경로 4개 삭제 ↓ 「G-3 잔재 — 데이터 경로 처분」. 「더보기」는 계속 열림.
+
+---
+
+## G-3 잔재 — 죽은 데이터 경로 처분 (2026-07-28)
+
+G-3 서버 전환이 **HTTP 경계 자체를 없앴는데** 그 경계에 붙어 있던 사슬(라우트 → axios → zod 파싱 → RQ 캐시)이 사흘간 남아 있었다. R8이 예고한 청구서를 별도 작업으로 치른 것.
+
+### 삭제 내역
+
+| 대상 | 처분 | 근거 |
+|------|------|------|
+| `app/api/curator/[id]/route.ts` | 전체 삭제 | 유일한 HTTP 소비자가 `curatorProfileFetcher`인데 그것도 함께 죽음 |
+| `features/curator/api/curator.ts` | 전체 삭제 | `useCuratorProfile` — 임포트하는 파일 0 |
+| `features/curator/api/curator.keys.ts` | 전체 삭제 | `curatorKeys` — 소비자가 위 파일뿐 |
+| `features/curator/types/curator.ts` | **부분** — zod 스키마·`parseCuratorProfile`·`import z` 제거, `CuratorProfile` 인터페이스 존치 | 런타임 파싱 경로는 죽었으나 **타입 계약은 살아 있다**(`curatorProfile.tsx` prop) |
+
+### 왜 "호출자 0"이 아니라 "경계 소멸"로 판단했나
+
+zod 스키마는 *HTTP 경계에서 `unknown`을 검증*하려고 있었다. 서버 컴포넌트가 Prisma를 직접 부르면서 넘어오는 값에 이미 타입이 붙었고, **검증할 경계가 사라졌다.** 반면 컴포넌트 경계는 그대로라 타입만 남았다. 그래서 파일 단위가 아니라 심볼 단위로 갈렸다.
+
+**남겨두는 쪽이 더 위험했다**: 서버 페이지는 `_count`(공개 클립 수)를 DB에서 세어 오는데 지운 API의 select엔 `_count`가 없었다. 같은 "프로필 데이터"의 형태가 둘로 갈린 상태였고, 다음 소비자가 훅 쪽을 집으면 클립 수 없는 반쪽을 받아 **G-3이 풀었던 문제를 처음부터 다시 밟는다**. YAGNI 정리가 아니라 오답 재발 방지.
+
+### 검증
+
+`pnpm lint` 0 · `pnpm build` 통과(`/api/curator/[id]`가 라우트 목록에서 사라지고 `/curator/[id]`는 유지) · `pnpm test` 10/10.
+
+> `/api/curator/[id]`는 배포된 공개 URL이라 삭제 후 404가 된다. 문서화해 공개한 API가 아니고 우리 클라 전용이라 외부 소비자는 없다.
 
 ---
 

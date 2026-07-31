@@ -92,7 +92,7 @@ app/                          # api/ 라우트는 아래 「API 명세」 표 �
 
 features/{auth,curator,video}/  # api·components·hooks·stores·types·utils 하위 분리
 ├─ auth/components/profileForm.tsx    # 닉네임(2~20자 필수)+소개(160자, 선택) 통합 폼 — updateUser 1회
-├─ curator/api/curator.ts             # useCuratorProfile ⚠️ 호출자 0 (G-3 잔재, keys·DTO도 동일)
+├─ curator/types/curator.ts           # CuratorProfile — 서버 페이지 → 뷰 prop 계약(런타임 파서 없음)
 ├─ video/components/player.tsx        # react-player 3 래퍼 (currentTime 폴링 루프) — 순수 UI, store 미참조
 ├─ video/hooks/use-video-hotkeys.ts   # editable 플래그로 편집키 게이트 — fail-closed(R5)
 ├─ video/components/clipCard.tsx      # 갤러리 카드 — PublicClip. 작성자 줄은 showAuthor로 제어(프로필에선 off)
@@ -180,14 +180,15 @@ model Video {
 | PATCH | `/api/video/[id]` | `isPublic` 토글 (인증 + 소유권) |
 | DELETE | `/api/video/[id]` | 클립 삭제 (인증 + 소유권) |
 | GET | `/api/video/public` | 공개 목록 (커서 페이지네이션·최신순, `?userId=`로 큐레이터 필터, `user{id,name}` 동봉) |
-| GET | `/api/curator/[id]` | 공개 프로필 (`id·name·image·description`) ⚠️ **현재 호출자 0** — G-3 서버 컴포넌트 전환 잔재 |
 | GET | `/api/cron/cleanup` | TTL 정리 (Bearer `CRON_SECRET`, 30일 비활성·공개 없는 익명 계정. `isAuthorizedCron`으로 fail-closed) |
+
+> **프로필엔 API가 없다**(2026-07-28 `/api/curator/[id]` 삭제). `/curator/[id]`는 서버 컴포넌트가 Prisma를 직접 조회하는 유일한 읽기 경로다 — `_count`(클립 수)가 필요한데 API 응답엔 없어 형태가 갈렸기 때문. 프로필 데이터가 또 필요해지면 API를 되살리지 말고 서버 조회를 재사용할 것.
 
 > **응답 봉투**: 성공은 `ApiResponse<T> = { result: T; meta?: { nextCursor } }`, 에러는 봉투 밖 HTTP status + `{ message }`(`ApiError`). 예외는 `cron/cleanup`(내부 RPC)·better-auth catch-all. memory `api-response-envelope-convention`.
 
 ### React Query 훅
 
-`videoKeys`(`features/video/api/video.keys.ts`) · `curatorKeys`(`features/curator/api/curator.keys.ts`) 키 팩토리 + axios 전송 계층(모듈 비공개).
+`videoKeys`(`features/video/api/video.keys.ts`) 키 팩토리 + axios 전송 계층(모듈 비공개). 큐레이터 훅·키팩토리는 없다(위 「프로필엔 API가 없다」).
 
 | 훅 | 종류 | 용도 |
 |----|------|------|
@@ -196,7 +197,6 @@ model Video {
 | `useRemoveClip` | `useMutation` | 삭제 → `list` 무효화 |
 | `useToggleClipPublic` | `useMutation` | 공개 토글 → 낙관적 갱신 + `list` 무효화 |
 | `usePublicClipList(userId?)` | `useInfiniteQuery` | `/explore` 갤러리 + 큐레이터 프로필 목록 (서버 `nextCursor:null` → RQ `undefined` 매핑) |
-| `useCuratorProfile` | `useQuery` | ⚠️ **호출자 0** — 프로필이 서버 조회로 바뀌며 미사용 (처분 대기, `plan.md` G-3 잔재) |
 
 ---
 
@@ -240,7 +240,7 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 | ESLint | 9→10 보류: `eslint-plugin-react`(전이 의존)가 eslint 10 비호환(`context.getFilename` 제거) |
 | 배포 | `BETTER_AUTH_SECRET` 미설정 시 재시작마다 세션 무효화 / `CRON_SECRET` 필요 |
 | `/explore` | 첫 페이지 서버 렌더(SEO) 미적용 — MVP 이후 |
-| 큐레이터 프로필 | ① `/api/curator/[id]`·`useCuratorProfile`·`curatorKeys`·`parseCuratorProfile` 호출자 0(처분 대기, `CuratorProfile` 타입만 prop 계약으로 생존) ② 목록 「더보기」 미노출 → 클립 21개 이상이면 헤더 count와 목록이 어긋남 |
+| 큐레이터 프로필 | 목록 「더보기」 미노출 → 클립 21개 이상이면 헤더 count와 목록이 어긋남 (+ 빈 상태가 생 `<div>`이고 error 분기 없음 — `/explore`의 `EmptyState`와 불일치) |
 | dead code | `time.ts`의 `minuteTickFormatter`·`generateRandomNumber` 호출자 0 / 미사용 의존성 `date-fns`·`@tabler/icons-react`·`classnames` |
 | SEO | `robots.txt`·`sitemap.ts` 없음 · 루트 `og:image` 없음(하위 `/clip/[id]`만 썸네일 보유) |
 | 폴백 썸네일 | `videoId`가 null인 클립(플레이리스트 URL 등)은 플레이스홀더 SVG로 떨어지는데 **영상은 실제 재생된다** — 문구(「재생할 영상이 없습니다」)가 사실과 어긋나고 `fullback` 오타가 화면에 노출됨. `plan.md` 🐛 |

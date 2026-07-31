@@ -13,7 +13,7 @@
 
 | 상태 | 항목 | 남은 내용 |
 |------|------|-----------|
-| ▶️ **활성** | **G-3 잔재** | 미사용 데이터 경로 4개 · 프로필 목록 「더보기」 부재. 이것만 끝나면 Phase G 종료 |
+| ▶️ **활성** | **G-3 잔재** | 데이터 경로 4개 삭제 완료 → **프로필 목록 「더보기」 부재**만 남음. 이것만 끝나면 Phase G 종료 |
 | 🧹 정리 | **dead code** | `time.ts` 미사용 export 2건 · 미사용 의존성 3건 |
 | 🔒 검증 | **cron 인증** | 헤더 없이 401 확인 + `CRON_SECRET` Vercel 반영 확인 |
 | 🐛 소규모 | 플레이리스트 URL 썸네일 깨짐 · 루트 `og:image` 없음 · `convertIndicatorFormat` 자릿수 | 각각 별건 분리 |
@@ -52,8 +52,7 @@
 
 ### 🧹 G-3 전환이 남긴 잔재 (R4·R8) — ▶️ **활성**
 
-- [ ] **미사용 데이터 경로 처분** — 서버 컴포넌트가 Prisma를 직접 부르며 **호출자 0**이 됨: `app/api/curator/[id]/route.ts` · `useCuratorProfile` · `curatorKeys` · `parseCuratorProfile`(`CuratorProfile` 타입만 prop으로 생존)
-  - **① 삭제 권장**(YAGNI, 복구는 git) — 남겨두면 API 응답에 `_count`가 없어 페이지와 형태가 갈린 채 방치된다
+- [x] **미사용 데이터 경로 처분** (2026-07-28 삭제) → `done.md`
 - [ ] **프로필 목록 「더보기」 부재** — [curatorProfile.tsx:15](features/curator/components/curatorProfile.tsx#L15)가 `usePublicClipList`(무한쿼리)를 쓰면서 `fetchNextPage`/`hasNextPage` 미노출. 헤더는 서버 count를 보여주는데 목록은 20개에서 멈춰 **어긋난다**(클립 21개 이상에서 발현). `/explore`엔 있음([explore/page.tsx:58-69](app/explore/page.tsx#L58-L69))
   - 같이: 프로필은 빈 상태가 생 `<div>`이고 error 분기가 없음 — `/explore`의 `EmptyState`와 불일치
 
