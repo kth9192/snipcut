@@ -135,6 +135,10 @@ test/                         # vitest — 앱 코드가 아니라 루트에 분
 
 ## DB 스키마
 
+> ⚠️ **`DATABASE_URL`은 Neon의 unpooled 엔드포인트여야 한다** (호스트에 `-pooler`가 **없는** 쪽).
+> `build`가 `prisma migrate deploy && next build`이고 datasource에 `directUrl`이 없어 **URL 하나가 런타임 쿼리와 마이그레이션을 겸한다.** pooled(`-pooler` = PgBouncer 트랜잭션 모드)로 바꾸면 마이그레이션이 쓰는 advisory lock·prepared statement가 살아남지 못해 **런타임은 멀쩡한데 배포 빌드만 깨진다** — 원인 찾기 고약한 형태다.
+> Neon 대시보드는 pooled 문자열을 기본으로 내미니 **재설정할 때 호스트를 눈으로 확인할 것.**
+
 ```prisma
 // relationMode = "prisma" (DB FK 없이 앱 레벨 관계)
 
