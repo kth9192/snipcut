@@ -13,6 +13,8 @@
 
 **브랜드**: 이름 `Snipcut` + 디스크립터 `유튜브에서 좋아하는 구간만`. 카피 단일 소스는 `lib/brand.ts`, 마크+이름 조합은 `components/wordmark.tsx`. 소프트웨어 맥락에서 `snip`은 Windows Snipping Tool 때문에 **화면 캡처**로 먼저 읽히므로(같은 이름의 스크린샷 도구가 실존) 이름을 혼자 두지 않고 디스크립터를 항상 붙인다 — 경위는 `done.md`.
 
+**현재 주소**(2026-08-03 이전 완료): 저장소 `kth9192/snipcut` · 배포 `snipcut-app.vercel.app`. `snipcut.vercel.app`은 제3자 점유라 못 쓴다. `.vercel.app` 서브도메인은 **Vercel 프로젝트 이름**에서 파생되며 Domains 탭에서 고르는 값이 아니다 — 바꾸려면 프로젝트 이름을 바꾼다. 경위·함정은 `done.md`.
+
 포트폴리오 공개 버전이므로 구글 계정 대신 익명 계정으로 운영된다.
 
 ### 사용자 플로우

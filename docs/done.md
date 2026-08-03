@@ -746,6 +746,64 @@ npm i subset-font   # 임시 작업 디렉터리에서
 
 ---
 
+## 저장소·도메인 이전 + 앱 주소 단일화 (2026-08-03)
+
+브랜딩을 코드에 넣고 나니 저장소 이름(`youtube-cutter-renew`)과 배포 도메인이 브랜드와 어긋나 있었다. **공유된 클립 링크가 0개인 지금이 마지막으로 공짜인 순간**이라 판단해 이전.
+
+### 결과
+
+| | 이전 | 이후 |
+|---|---|---|
+| GitHub | `kth9192/youtube-cutter-renew` | **`kth9192/snipcut`** |
+| Vercel 도메인 | `youtube-cutter-renew.vercel.app` | **`snipcut-app.vercel.app`** |
+| 배포 환경변수 | 5개 | **3개**(`DATABASE_URL`·`BETTER_AUTH_SECRET`·`CRON_SECRET`) |
+
+### 알아낸 Vercel 동작 (추측이 여러 번 빗나간 구간)
+
+- **GitHub 저장소 이름 변경은 무해하다.** 옛 URL이 자동 리다이렉트되고 Vercel 연결도 안 끊긴다(repo **ID**로 붙어 있음). 옛 remote로 push해도 새 위치로 안내하며 통과했다.
+- **저장소 이름을 바꿔도 Vercel 도메인은 안 바뀐다.** `.vercel.app`은 **Vercel 프로젝트 이름**에서 파생되지, 저장소 이름과 무관하다.
+- **Vercel 프로젝트 이름을 바꿔도 도메인이 안 바뀔 수 있다** — 원하는 서브도메인이 **이미 점유돼 있으면** 조용히 기존 도메인을 유지한다. `snipcut.vercel.app`이 제3자 것이라 그랬다.
+- **Domains 탭은 "내가 산 도메인을 붙이는" 곳**이지 `.vercel.app` 서브도메인을 고르는 곳이 아니다. 서브도메인을 바꾸려면 **프로젝트 이름을 바꾼다**(`snipcut-app`으로 확인됨).
+
+> ⚠️ **`*.vercel.app`의 404는 "비어 있음"을 뜻하지 않는다.** 점유됐지만 서빙 안 하는 도메인도 404다. 이 판독으로 두 번 틀렸다(`snipcut.vercel.app`을 비었다고 판단 → 실제로는 제3자 점유). 가용 여부의 유일한 권위자는 **Vercel이 이름을 할당해 줄 때**다 — 새 프로젝트가 `snipcut-two`를 받은 것이 그 답이었다.
+
+### 앱 주소 단일화 — `lib/appUrl.ts`
+
+이전 중에 **배포 빌드가 깨졌다**: `BETTER_AUTH_URL`에 스킴 없는 호스트(`snipcut-two.vercel.app`)가 들어가 `/_not-found` 프리렌더에서 `Invalid base URL`.
+
+원인은 값 두 개를 따로 관리한 것. `metadataBase`와 better-auth `baseURL`은 **auth 서버가 같은 앱 안에 있어 항상 같은 값**인데 `NEXT_PUBLIC_APP_URL`·`BETTER_AUTH_URL` 두 이름으로 갈려 있었고, 도메인이 바뀌자 한쪽만 갱신됐다.
+
+→ `lib/appUrl.ts` 단일 소스. `NEXT_PUBLIC_APP_URL` → `VERCEL_PROJECT_PRODUCTION_URL` → localhost 순. **Vercel이 주는 값에는 스킴이 없어 코드에서 `https://`를 붙인다.**
+
+**중간에 한 번 더 틀렸던 것**: 처음 작성한 식이 `(A ?? B) ? ... : ...` 형태여서 `NEXT_PUBLIC_APP_URL`이 **참/거짓 판정에만 쓰이고 값은 버려졌다.** 로컬은 `https://undefined`, 커스텀 도메인은 오버라이드 무시. `??`가 삼항 **전체**를 감싸야 한다.
+
+### `BETTER_AUTH_URL`은 삭제가 맞다 (런타임 검증)
+
+코드에서 `baseURL`을 명시해도 **잘못된 `BETTER_AUTH_URL`은 여전히 빌드를 깨뜨린다** — 우리가 넘긴 건 서버 인스턴스 것이고, `authClient`는 `baseURL`이 없어 별도로 폴백을 탄다(프리렌더엔 `window`가 없다).
+
+즉 **"있으면 된다"가 아니라 "없어야 안전하다".** 값이 있으면 폴백이 무조건 `new URL()`에 넣기 때문이다.
+
+환경변수를 지운 상태로 실서버를 띄워 확인:
+
+| 검증 | 결과 |
+|---|---|
+| 전 페이지 렌더 | 200 |
+| `POST /api/auth/sign-in/anonymous` | 200, 계정 생성 |
+| 쿠키로 세션 재조회 | 유지됨 |
+| `DELETE /api/auth/clean` | 200 (테스트 계정 회수, 잔재 없음) |
+
+### 배포 검증 (`snipcut-app.vercel.app`)
+
+`og:image`가 `https://snipcut-app.vercel.app/...`로 정확히 찍혔다 — 도메인이 `snipcut-two` → `snipcut-app`으로 바뀌는 동안 **환경변수를 하나도 건드리지 않았는데** 따라왔다. 자동 도출이 의도대로 동작한 실증.
+
+전 페이지 200 · og:image 실물 200(PNG 24KB) · `get-session` 200 · **cron 무인증 호출 401**(fail-closed 가드 배포 확인) · 브라우저 로그인 사용자 확인 완료.
+
+### 개명하지 않은 이유
+
+`Snipcut`이 선점됐다는 제보로 시작했으나 실체는 **미용실**과 **MS Store 스크린샷 도구**였다. 동종 SaaS가 아니고 비상업 포트폴리오라 분쟁·SEO 경쟁 모두 약해 **개명 기각**. 대신 그 스크린샷 도구가 알려준 진짜 문제(`snip` = 화면 캡처로 읽힘)는 디스크립터로 해결했다(위 항목).
+
+---
+
 ## 📖 배경 서사 아카이브 (plan.md에서 이관, 2026-07-27)
 
 > plan.md 슬림화로 옮겨온 경위·결정 기록. 진행 중 작업은 `plan.md`.
