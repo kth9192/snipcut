@@ -1,4 +1,5 @@
 import CuratorProfileView from "@/features/curator/components/curatorProfile";
+import { BRAND_NAME } from "@/lib/brand";
 import client from "@/lib/db";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next/types";
@@ -37,7 +38,7 @@ export async function generateMetadata({
     robots: count === 0 ? { index: false } : undefined,
     openGraph: {
       type: "profile",
-      siteName: "Snipcut",
+      siteName: BRAND_NAME,
       locale: "ko_KR",
       title: curator.name,
       description,

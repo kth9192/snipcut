@@ -2,6 +2,7 @@ import { QueryProvider } from "@/app/queryProvider";
 import Footer from "@/components/footer";
 import GlobalToast from "@/components/globalToast";
 import Gnb from "@/components/gnb";
+import { BRAND_DESCRIPTION, BRAND_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
@@ -20,24 +21,23 @@ export const viewport: Viewport = {
 };
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:8080";
-const DESCRIPTION = "유튜브 영상의 구간을 잘라 저장하고 공유하는 클립 도구";
 
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
-  title: { default: "Snipcut", template: "%s · Snipcut" },
-  description: DESCRIPTION,
+  title: { default: BRAND_NAME, template: `%s · ${BRAND_NAME}` },
+  description: BRAND_DESCRIPTION,
   openGraph: {
     type: "website",
-    siteName: "Snipcut",
+    siteName: BRAND_NAME,
     locale: "ko_KR",
     url: "/",
-    title: "Snipcut",
-    description: DESCRIPTION,
+    title: BRAND_NAME,
+    description: BRAND_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Snipcut",
-    description: DESCRIPTION,
+    title: BRAND_NAME,
+    description: BRAND_DESCRIPTION,
   },
 };
 

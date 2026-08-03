@@ -1,10 +1,11 @@
+import { BRAND_NAME } from "@/lib/brand";
 import Link from "next/link";
 
 function Footer() {
   return (
     <footer className="border-t border-border bg-footer text-footer-foreground">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-10 text-sm sm:flex-row sm:items-center sm:justify-between lg:px-8">
-        <p className="text-footer-foreground/60">© 2026 Snipcut</p>
+        <p className="text-footer-foreground/60">© 2026 {BRAND_NAME}</p>
         <nav className="flex items-center gap-6">
           <Link
             href="/privacy"

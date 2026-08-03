@@ -1,7 +1,9 @@
+import { BRAND_NAME } from "@/lib/brand";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "개인정보처리방침 — Snipcut",
+  // 루트 template(`%s · Snipcut`)이 붙으므로 제목에는 서비스명을 다시 적지 않는다
+  title: "개인정보처리방침",
 };
 
 function PrivacyPage() {
@@ -16,7 +18,7 @@ function PrivacyPage() {
         <section>
           <h2 className="text-lg font-semibold">1. 운영 방식</h2>
           <p className="mt-2 text-muted-foreground">
-            Snipcut은 개인이 운영하는 비상업 도구로, 유튜브 영상의 구간을 잘라
+            {BRAND_NAME}은 개인이 운영하는 비상업 도구로, 유튜브 영상의 구간을 잘라
             저장하고 공유하는 기능을 제공합니다. 회원가입 없이 자동 생성되는 익명
             계정으로 동작하며, 이메일·실명 등 개인을 직접 식별하는 정보는
             수집하지 않습니다.

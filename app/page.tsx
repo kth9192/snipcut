@@ -1,6 +1,7 @@
 "use client";
 
-import { BrandMark } from "@/components/brandMark";
+import { Wordmark } from "@/components/wordmark";
+import { BRAND_DESCRIPTOR } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -56,12 +57,11 @@ export default function Home() {
       <div className="flex w-full max-w-5xl flex-col items-center gap-14">
         {/* 히어로 */}
         <header className="flex flex-col items-center gap-3 text-center">
-          <h1 className="flex items-center gap-3 font-heading text-5xl font-bold tracking-tight">
-            <BrandMark className="size-10" />
-            Snipcut
+          <h1>
+            <Wordmark size="lg" />
           </h1>
           <p className="text-sm font-medium text-muted-foreground">
-            좋아하는 유튜브 영상의 구간을 잘라 저장하고 공유해 보세요
+            {BRAND_DESCRIPTOR}
           </p>
         </header>
 
