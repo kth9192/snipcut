@@ -9,7 +9,9 @@
 
 **핵심 가치**: 유튜브 영상의 특정 구간을 저장하고 구간 반복 재생 + 공개 클립 공유·발견.
 
-쇼츠 개념이 생기기 전에 만들어진 서비스로, 사용자가 직접 원하는 구간을 잘라 반복 소비하는 방식 — 쇼츠의 원형이라 할 수 있다. 현재 리뉴얼은 이 기획을 쇼츠가 보편화된 지금 시점으로 현대화하는 것이 목표. 브랜드명은 **Snipcut**.
+쇼츠 개념이 생기기 전에 만들어진 서비스로, 사용자가 직접 원하는 구간을 잘라 반복 소비하는 방식 — 쇼츠의 원형이라 할 수 있다. 현재 리뉴얼은 이 기획을 쇼츠가 보편화된 지금 시점으로 현대화하는 것이 목표.
+
+**브랜드**: 이름 `Snipcut` + 디스크립터 `유튜브에서 좋아하는 구간만`. 카피 단일 소스는 `lib/brand.ts`, 마크+이름 조합은 `components/wordmark.tsx`. 소프트웨어 맥락에서 `snip`은 Windows Snipping Tool 때문에 **화면 캡처**로 먼저 읽히므로(같은 이름의 스크린샷 도구가 실존) 이름을 혼자 두지 않고 디스크립터를 항상 붙인다 — 경위는 `done.md`.
 
 포트폴리오 공개 버전이므로 구글 계정 대신 익명 계정으로 운영된다.
 
@@ -229,6 +231,8 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 
 색 변경은 반드시 1단계(`:root` CSS 변수)에서만. 하드코딩 hex·비시스템 Tailwind 클래스 금지.
 
+> **예외 1곳**: `app/opengraph-image.tsx`. Satori는 CSS 변수도 Tailwind도 해석하지 못해 인라인 스타일에 sRGB 값을 직접 넣어야 한다(`--primary` → `#e6001b`). 팔레트를 바꾸면 이 파일도 함께 고칠 것.
+
 ---
 
 ## 잔여 이슈 / 백로그
@@ -238,7 +242,7 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 | ESLint | 9→10 보류: `eslint-plugin-react`(전이 의존)가 eslint 10 비호환(`context.getFilename` 제거) |
 | 배포 | `BETTER_AUTH_SECRET` 미설정 시 재시작마다 세션 무효화 / `CRON_SECRET` 필요 |
 | `/explore` | 첫 페이지 서버 렌더(SEO) 미적용 — MVP 이후 |
-| SEO | `robots.txt`·`sitemap.ts` 없음 · 루트 `og:image` 없음(하위 `/clip/[id]`만 썸네일 보유) |
-| 폴백 썸네일 | `videoId`가 null인 클립(플레이리스트 URL 등)은 플레이스홀더 SVG로 떨어지는데 **영상은 실제 재생된다** — 문구(「재생할 영상이 없습니다」)가 사실과 어긋나고 `fullback` 오타가 화면에 노출됨. `plan.md` 🐛 |
+| SEO | `robots.txt`·`sitemap.ts` 없음 (루트 `og:image`는 2026-08-03 해결 — `app/opengraph-image.tsx`) |
+| 폴백 썸네일 | 해결(2026-08-03) — 정적 SVG 폐기, `clipThumbnailFallback` 컴포넌트(브랜드 마크만, 테마 토큰). `done.md` |
 
 > **기조 변경**: 옛 백로그의 "업로더 표시 = 프라이버시 기조와 충돌하므로 제외"는 **폐기**. 익명 계정의 표시명은 사용자가 정한 닉네임이고 실명·이메일이 아니므로(공개 응답에서 email은 차단, memory `curator-profile-email-handling`), Phase G에서 **발견 통로**로 정식 채택했다.

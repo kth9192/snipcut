@@ -662,6 +662,90 @@ G-4 착수 전 대조에서 「`DEFAULT_ANON_NAME`을 `features/video`가 못 �
 
 ---
 
+## 폴백 썸네일 — SVG 에셋 → 컴포넌트 (2026-08-03)
+
+바로 위 항목의 남은 짝. 「재생할 영상이 없습니다」라는 **틀린 문구**와 `fullback` 오타가 30px로 화면에 노출되고 있었다(`public/fullback_video_thumbnail_placeholder.svg`).
+
+### 왜 문구가 틀렸나
+
+없는 건 **썸네일뿐**이고 영상은 실제로 재생된다. 오류 화면처럼 읽히는데 사실은 오류가 아니었다. `fullback`은 브랜드명도 아니다 — 브랜드는 `Snipcut`([layout.tsx:27](app/layout.tsx#L27)) — 그냥 `fallback` 오타이자 내부 용어라 사용자에게 보일 이유가 없었다.
+
+**추가로**: viewBox가 `710×450`(1.58:1)인데 배경 `rect`는 `680×383`이라 우·하단에 빈 여백이 있었고, 카드는 `aspect-video`(1.78:1) + `object-cover`라 **위아래가 잘렸다.** 즉 잘 읽히지도 않는 자리에서 틀린 내용만 차지하고 있었다.
+
+### 결정: 설명 문구를 없애고 브랜드 마크만
+
+「썸네일을 불러올 수 없어요」류로 **약하게 고쳐 쓰는 안은 기각**했다. 카드 크기에서 어차피 읽히지 않으면서 "무언가 실패했다"는 인상만 남긴다. 대신 `BrandMark` + `Snipcut` 워드마크만 두어 빈 칸이 **의도된 상태**로 읽히게 했다.
+
+### 구현: 정적 에셋 → React 컴포넌트
+
+SVG 파일이라 테마 토큰을 못 받아 하드코딩 hex(`#1e293b`·`#0f172a`·`#94a3b8`)로 **항상 어두운 카드**였다 — 라이트 전용 테마에서 홀로 튀는데다 불변 제약 「하드코딩 hex 금지」의 예외 지점이었다.
+
+`features/video/components/clipThumbnailFallback.tsx` 신설로 `bg-muted`·`text-muted-foreground`를 그대로 받게 하니 **예외 자체가 소멸**했다. `clipCard`는 `thumbnailUrl() ?? "/fullback_...svg"` 폴백을 삼항 분기로 바꿔 `<Image>`와 컴포넌트를 가른다. 폴백은 순수 장식이므로 `aria-hidden`(클립 제목은 이미 카드 오버레이에 있다).
+
+에디터 export 산물이라 모든 노드에 붙어 있던 중복 인라인 `style`, 오타 파일명(`fullback_...`) 모두 파일 삭제로 함께 정리됐다.
+
+### 검증
+
+`tsc --noEmit` 0 · eslint 0. 참조는 `clipCard.tsx` 한 곳뿐이라 삭제 후 잔여 참조 없음.
+
+---
+
+## 브랜드 락업 + 루트 og:image (2026-08-03)
+
+### 경위 — 이름을 바꾸려다 안 바꿨다
+
+`Snipcut`이 선점된 이름이라는 제보로 시작했으나, 확인 결과 **미용실**과 **MS Store 스크린샷 도구**였다. 둘 다 동종 SaaS가 아니고 비상업 포트폴리오라 분쟁 소지도 SEO 경쟁도 약하다 → **개명 기각**(Looplet·Curio 등 후보군 폐기).
+
+**대신 그 스크린샷 도구가 진짜 문제를 알려줬다.** 소프트웨어 맥락에서 `snip`은 Windows Snipping Tool 때문에 **화면 캡처**로 먼저 읽힌다. 같은 이름의 스크린샷 도구가 실제로 존재한다는 게 그 증거다. 이름을 버릴 이유는 아니고, **혼자 두지 말라**는 신호다.
+
+### 결정: 카테고리 디스크립터를 워드마크에 고정
+
+시적인 태그라인이 아니라 카테고리를 못박는 짧은 말이 필요했다 — 기존 카피(meta description·히어로 문장)는 길어서 썸네일 크기에서 그 역할을 못 한다.
+
+**`유튜브에서 좋아하는 구간만`** 확정. 「유튜브」가 들어갈 것을 제약으로 뒀다(오독 차단이 목적이므로).
+
+`lib/brand.ts`에 `BRAND_NAME`·`BRAND_DESCRIPTOR`·`BRAND_DESCRIPTION` 단일 소스 신설. 코드 곳곳에 흩어져 있던 `"Snipcut"` 리터럴 7곳을 흡수했다.
+
+`components/wordmark.tsx`(마크+이름, `sm`/`md`/`lg`) 신설 → GNB·홈 히어로·폴백 썸네일이 같은 비율을 공유한다. 색은 상속(`BrandMark`가 `stroke-current`)이라 폴백에선 `text-muted-foreground` 하나로 전체가 죽는다.
+
+### og:image — 정적 에셋이 아니라 `ImageResponse`
+
+「1200×630 이미지 제작 선행이라 코딩 작업이 아님」으로 미뤄뒀던 항목인데, `next/og`의 `ImageResponse`를 쓰면 **코드로 끝난다**. `app/opengraph-image.tsx` 하나로 홈·`/explore`·`/privacy`·`/settings` 전부 커버(런타임 확인).
+
+디자인은 앱의 작업 패널과 같은 카드 형태 — 공유 카드에서도 같은 제품으로 읽히게.
+
+### 걸린 것 ① — Satori는 `woff2`를 못 읽는다
+
+저장소 본문 폰트는 `PretendardVariable.woff2` 하나뿐이라 그대로 두면 **한글이 두부(□)로 나온다.** 정적 TTF 원본은 2.6MB씩이라 그대로 커밋할 수도 없었다.
+
+→ **서브셋**. 이 이미지에 실제로 그려지는 글자 + ASCII만 남겨 **2.6MB → 46KB/48KB**.
+
+재생성 절차(문구를 바꾸면 다시 떠야 한다):
+
+```
+# Pretendard v1.3.9 릴리스 zip에서 public/static/alternative/*.ttf 추출
+npm i subset-font   # 임시 작업 디렉터리에서
+# subsetFont(buf, ASCII + 그릴 문자열, { targetFormat: "truetype" })
+#   Bold   → app/fonts/Pretendard-og-Bold.ttf     (워드마크 "Snipcut")
+#   Medium → app/fonts/Pretendard-og-Medium.ttf   (디스크립터)
+```
+
+### 걸린 것 ② — Satori는 CSS 변수도 Tailwind도 모른다
+
+인라인 스타일에 실제 색을 넣어야 해서 `globals.css :root`의 oklch를 sRGB로 환산해 수동 동기화했다(`--primary` `oklch(0.577 0.241 26)` → `#e6001b`). 불변 제약 「하드코딩 hex 금지」가 닿지 않는 **렌더러 밖** 영역이라 파일 상단에 명시.
+
+### 부수 수정 2건
+
+- **`/privacy` 제목이 두 번 붙고 있었다** — `title: "개인정보처리방침 — Snipcut"`인데 루트 template이 `%s · Snipcut`이라 실제 렌더는 `개인정보처리방침 — Snipcut · Snipcut`. 서비스명을 빼서 `개인정보처리방침 · Snipcut`으로 교정
+- **`videoId=null` 클립의 공유 카드에 이미지가 아예 없었다** — `images: []`(빈 배열)은 "이미지 없음"으로 확정돼 루트 `opengraph-image`까지 덮는다. `undefined`로 바꿔 폴백되게 함. *DB가 비어 있어 런타임 확인은 못 함 — 형제 라우트 상속만 확인.*
+
+### 검증
+
+`tsc --noEmit` 0 · eslint 0 · build 통과 · `pnpm test` 21/21.
+`next start`로 실제 PNG를 받아 **육안 확인**(한글 정상, 두부 없음) + `/privacy`·`/explore`·`/settings` og:image 상속 확인.
+
+---
+
 ## 📖 배경 서사 아카이브 (plan.md에서 이관, 2026-07-27)
 
 > plan.md 슬림화로 옮겨온 경위·결정 기록. 진행 중 작업은 `plan.md`.
