@@ -241,7 +241,16 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 
 색 변경은 반드시 1단계(`:root` CSS 변수)에서만. 하드코딩 hex·비시스템 Tailwind 클래스 금지.
 
-> **예외 1곳**: `app/opengraph-image.tsx`. Satori는 CSS 변수도 Tailwind도 해석하지 못해 인라인 스타일에 sRGB 값을 직접 넣어야 한다(`--primary` → `#e6001b`). 팔레트를 바꾸면 이 파일도 함께 고칠 것.
+**예외 3곳** — 전부 *Tailwind/CSS 캐스케이드 밖*이라 토큰을 못 받는 지점이다. 팔레트를 바꾸면 여기도 함께 고쳐야 한다.
+
+| 위치 | 이유 | 상태 |
+|---|---|---|
+| `components/curatorAvatar.tsx` | 시드 해시로 만든 *생성된 정체성 색* — 애초에 테마 토큰이 아님 | 의도됨(HSL 계산값) |
+| `app/opengraph-image.tsx` | Satori가 CSS 변수·Tailwind를 해석 못 함 | 의도됨(sRGB 환산 수동 동기화) |
+| `features/video/components/slider.tsx` | `react-range`의 `getTrackBackground()`가 **문자열 색**으로 gradient를 만든다 | ⚠️ **토큰과 어긋남** |
+
+> ⚠️ slider의 `#e60023`은 `--primary`의 실제 sRGB인 **`#e6001b`와 다르다**(Phase D 당시 Pinterest 원색을 그대로 적었고, 이후 토큰이 oklch로 재정의되며 갈라졌다). `#dadad3` 역시 `--border`(`#d0d4da`)와 다르다. 트랙만 미세하게 다른 빨강·회색을 쓰는 상태다.
+> `getTrackBackground`는 결과를 `linear-gradient(...)` 문자열로 만들 뿐이라 **`var(--primary)`를 그대로 넣으면 예외 자체가 사라질 가능성**이 있다 — 미검증. 손볼 때 먼저 시도할 것.
 
 ---
 

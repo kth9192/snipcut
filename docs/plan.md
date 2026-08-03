@@ -2,7 +2,7 @@
 
 > 기준 문서: `research.md` | 작업 규칙: `rules.md` | 완료 이력: `done.md`
 >
-> **불변 제약**(모든 후속 작업에 유효): `Player.tsx` 순수 UI 유지(store 미참조, props만) · cascade(`onDelete: Cascade`) 유지 · 하드코딩 hex 금지(디자인 시스템 계층). 현재 값·근거는 `research.md`.
+> **불변 제약**(모든 후속 작업에 유효): `Player.tsx` 순수 UI 유지(store 미참조, props만) · cascade(`onDelete: Cascade`) 유지 · 하드코딩 hex 금지 — **단 Tailwind/CSS 캐스케이드 밖 3곳은 예외**(목록·이유는 `research.md` 스타일 시스템). 현재 값·근거는 `research.md`.
 
 ---
 
