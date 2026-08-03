@@ -76,6 +76,9 @@ better-auth **stateful 세션**(DB `Session` row + 쿠키) 채택 — stateless 
   - ⚠️ `generateName`이 빈 문자열을 반환하면 플러그인이 `|| "Anonymous"`로 되돌린다(`anonymous/index.mjs:46`) — 포맷을 바꿀 땐 non-empty 보장 필수.
   - 이름에 unique 제약이 없어 4자리 중복은 가능하나, 라우트 키가 `user.id`라 기능 영향 없음(memory `curator-profile-url-identifier`).
 - **IP 미수집**: `auth.ts`에 `advanced.ipAddress.disableIpTracking: true`. `Session.ipAddress` 컬럼은 better-auth 스키마라 남아 있으나 **항상 `null`**이다.
+- **앱 주소는 `lib/appUrl.ts` 한 곳**(2026-08-03). `metadataBase`(og 절대주소)와 better-auth `baseURL`은 auth 서버가 같은 앱 안에 있어 **항상 같은 값**이므로 단일 소스로 합쳤다. Vercel에선 `VERCEL_PROJECT_PRODUCTION_URL`에서 자동 도출되므로 도메인이 바뀌어도 환경변수를 손댈 필요가 없다(커스텀 도메인은 `NEXT_PUBLIC_APP_URL`로 오버라이드).
+  - ⚠️ **`BETTER_AUTH_URL` 환경변수는 코드가 안 읽어도 better-auth가 직접 읽는다.** `authClient`에 `baseURL`이 없어 브라우저에선 `window.location.origin`으로 풀리는데, **프리렌더 중엔 `window`가 없어** 이 환경변수로 폴백한다. 스킴 없는 값(`snipcut.vercel.app`)이 들어 있으면 `/_not-found` 프리렌더에서 `Invalid base URL`로 **빌드가 깨진다**. 값이 아예 없으면 정상 통과하므로, 배포 환경에는 **두지 않는 쪽이 맞다**.
+  - ⚠️ Vercel이 주는 도메인 값에는 스킴이 없다 — `https://`를 코드에서 붙인다.
 
 > **설계 근거(면접용)**: "익명 클립 데모라 stateless JWT 대신 better-auth stateful 세션(sliding expiration)을 택했다. 세션 연장은 서버가 자동 처리하므로 클라이언트 refresh token 로직이 불필요하고, 401은 세션 완전 만료/취소라는 예외 상황이라 단일 response 인터셉터에서 로그아웃 처리로 수렴시켰다."
 
