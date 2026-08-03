@@ -16,7 +16,7 @@ export async function DELETE() {
       where: { id: session.user.id },
     });
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ result: true });
   } catch (error) {
     console.error(error);
     return ApiError('Internal server error', 500);

@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandMark } from "@/components/brandMark";
+import CuratorAvatar from "@/components/curatorAvatar";
 import useSession from "@/hooks/useSession";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +18,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import Image from "next/image";
 
 function Gnb() {
   const [isPending, startTransition] = useTransition();
@@ -66,6 +68,24 @@ function Gnb() {
 
         {session.isLoggedIn ? (
           <div className="flex items-center gap-2">
+            <Button variant="ghost" asChild>
+              <Link href="/settings">
+                {session.image ? (
+                  <Image
+                    src={session.image}
+                    width={"48"}
+                    height={"48"}
+                    alt="user avatar "
+                  />
+                ) : (
+                  <CuratorAvatar
+                    name={session.username}
+                    seed={session.userId}
+                  />
+                )}
+                {session.username}
+              </Link>
+            </Button>
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="ghost" disabled={isPending}>

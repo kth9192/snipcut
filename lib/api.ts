@@ -6,6 +6,13 @@ export type ApiErrorBody = {
   fieldErrors?: Record<string, string[]>;
 };
 
+// 클라가 읽는 성공 응답 계약. 페이로드는 항상 result, 부가정보(커서 페이지네이션 등)는 meta.
+// 에러는 이 봉투에 담지 않는다 — 비-2xx + ApiError(위)가 담당하며 axios가 자동 reject한다.
+export type ApiResponse<T> = {
+  result: T;
+  meta?: { nextCursor: number | null };
+};
+
 export const ApiError = (
   message: string,
   status: number,

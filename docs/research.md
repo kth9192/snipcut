@@ -1,6 +1,6 @@
 # 코드베이스 현황
 
-> 마지막 업데이트: 2026-06-30 (Phase U·A + 공개 페이지 디자인 폴리시 완료 기준)
+> 마지막 업데이트: 2026-07-27 (Phase A·J·P 완료 + Phase G의 G-1b·G-2·G-3까지 반영 · **전 항목 코드 대조 완료**)
 > 완료 이력은 `done.md`, 진행 계획은 `plan.md`.
 
 ---
@@ -41,31 +41,21 @@
 
 ---
 
-## 기술 스택
+## 기술 스택 — 선택 근거만
 
-| 분류 | 기술 | 버전 |
-|------|------|------|
-| 프레임워크 | Next.js (App Router, Turbopack) | 16.2.9 |
-| 런타임 | React / React-DOM | 19.2.7 |
-| 언어 | TypeScript | 6.0.3 (target: ES2022) |
-| 스타일링 | Tailwind CSS | 4.3.1 |
-| 상태관리 | Zustand | 5.0.14 |
-| 서버 상태 | **@tanstack/react-query** | 5.101.0 |
-| HTTP | Axios | 1.18.0 |
-| 인증 | better-auth (anonymous 플러그인) | 1.6.19 |
-| ORM | Prisma + @prisma/adapter-neon | 7.8.0 |
-| DB | NeonDB (PostgreSQL serverless) / @neondatabase/serverless | 1.1.0 |
-| 영상 | react-player | 3.4.0 |
-| 슬라이더 | react-range | 1.8.14 |
-| 아이콘 | lucide-react | 1.18.0 |
-| UI 프리미티브 | radix-ui / shadcn | 1.6.0 / cli 4 |
-| 테스트 | vitest | 4.1.9 |
-| 린터 | ESLint 9 flat config + eslint-plugin-react-hooks | 9.39.4 |
-| 패키지 매니저 | pnpm | — |
+> 패키지·버전 목록은 `package.json`이 정본. 여기엔 **파일을 봐도 안 나오는 이유**만 적는다.
 
-> **SWR → React Query 전환 완료**(커밋 `d4036e4`). 서버 상태는 전부 `@tanstack/react-query`.
-> **React Compiler 비활성**: `babel-plugin-react-compiler`가 devDeps에 있으나 켜지 않음 — better-auth `useSession`과 훅 순서 충돌(memory: `react-compiler-better-auth-incompat`, `rules.md` R3).
-> **ESLint 10 보류**: `eslint-plugin-react`가 eslint 10 비호환(U-4).
+Next.js 16 App Router + Prisma/NeonDB + better-auth(anonymous) 조합. 서버 상태는 React Query, 클라 상태는 Zustand, 경계 검증은 zod.
+
+- **SWR → React Query 전환 완료**(커밋 `d4036e4`). 서버 상태는 전부 `@tanstack/react-query`.
+- **React Compiler 활성**(2026-07-28, `reactCompiler: true` · `compilationMode` 기본 `'infer'`). 한 달간 "라이브러리 비호환"으로 꺼뒀으나 **실제 원인은 우리 코드의 훅 명명 위반** — zustand 스토어가 `systemStore`라 컴파일러가 훅으로 못 알아보고 조건문 안으로 넣었다. `useSystemStore`로 개명해 해소(R3, memory `react-compiler-hook-naming`).
+  - ⚠️ **스토어·커스텀 훅은 예외 없이 `use` 접두사.** 어기면 린트(`react-hooks/incompatible-library`)도 컴파일러도 못 잡는다 — 둘 다 이름으로 판별한다.
+  - ⚠️ `babel-plugin-react-compiler` `1.0.0` vs Next 16.2.9가 테스트한 `0.0.0-experimental-1371fcb-20260227`. peer가 `"*"`(optional)이라 어긋나도 경고 없음.
+- **ESLint 10 보류** — `eslint-plugin-react`가 eslint 10 비호환(`context.getFilename` 제거). **직접 의존이 아니라 `eslint-config-next` 경유 전이 의존**이라 우리가 못 고치고 상류 갱신을 기다려야 한다(U-4).
+- ⚠️ **미사용 잔존 의존성**(2026-07-27) — `date-fns`·`@tabler/icons-react`·`classnames` import 0건. 각각 `Intl.DateTimeFormat`(`formatClipDate`)·lucide·`cn`으로 대체됨.
+- **모듈 경계 룰** — `eslint.config.mjs`가 `features/auth` ↔ `features/video` 상호 임포트를 **에러로 금지**한다. 두 feature가 공유할 상수·타입은 feature 밖(`lib/`·`components/`)에 둘 것 → R9.
+- **테스트 위치** — 앱 코드가 아니라 루트 `test/`(`youtube.test.ts`·`cron-auth.test.ts`).
+- **빌드** — `build`가 `prisma migrate deploy && next build`라 **배포 시 마이그레이션이 자동 적용**된다. dev 포트는 8080.
 
 ---
 
@@ -78,6 +68,13 @@ better-auth **stateful 세션**(DB `Session` row + 쿠키) 채택 — stateless 
 - **익명 특성**: 만료된 익명 세션은 재인증할 자격증명이 없음 → 재로그인은 갱신이 아니라 **빈 새 계정 생성**. 그래서 401은 "복구" 대상이 아니라 "종료"가 맞다.
 - **401 처리(구현 완료 2026-07-02)**: `lib/axios.ts` response 인터셉터 한 곳에서 토스트 + `authClient.signOut()`으로 수렴 → UI가 로그아웃 상태로 자연 복귀. 가드: `Promise.reject` 재던짐 · `/auth/*` 제외 · 병렬 dedupe 플래그. 상세 `done.md`.
 - **axios 유지(fetch 미채택)**: 401 인터셉터를 전송 계층 한 곳에 두려는 게 주 근거. axios가 비-2xx 자동 throw(→RQ 에러 인식)·JSON 파싱·인터셉터를 무료 제공(fetch면 셋 다 수동 재구현). 규모상 fetch로도 가능하나(의존성 절감) 동작·검증된 얇은 계층 교체는 이득 0·회귀 리스크라 유지(YAGNI). 대안: RQ `QueryCache onError`.
+- **프로필 필드**: 공개-표시 필드는 별도 `Profile` 테이블 없이 better-auth `User`에 직접(A안 — `name`·`image`와 같은 관심사). 앱에서 쓰려면 **서버 `user.additionalFields` + 클라 `inferAdditionalFields<typeof auth>()` 양쪽**이 필요하다(G-5에서 둘 다 적용). **다른 관심사**(비공개 설정·분석) 필드가 생기면 그때 별도 테이블로 분리(B 전환선). memory `profile-fields-on-user`.
+  - ⚠️ `additionalFields`의 `required` **기본값은 `true`**(`@better-auth/core` `DBFieldAttributeConfig`). nullable 컬럼엔 `required: false`를 명시하지 않으면 DB 스키마와 입력 타입이 어긋난다.
+  - ⚠️ `authClient`에서 `auth`를 참조할 땐 **`import type`** — 값 임포트하면 Prisma·Neon이 브라우저 번들로 딸려간다.
+- **닉네임**: 익명 유저 `name`은 생성 시 `anonymous({ generateName })`으로 `Anonymous {1000~9999}` 자동 부여(G-1a, 2026-07-28). 편집은 `/settings`에서 `updateUser({name})`. **표시 규칙: 폴백 없음** — 이름은 항상 채워져 있으므로(`User.name`이 non-null) 어느 표면이든 값을 그대로 렌더한다. "미설정" 상태와 판별 상수(`DEFAULT_ANON_NAME`)는 폐기됐다.
+  - ⚠️ `generateName`이 빈 문자열을 반환하면 플러그인이 `|| "Anonymous"`로 되돌린다(`anonymous/index.mjs:46`) — 포맷을 바꿀 땐 non-empty 보장 필수.
+  - 이름에 unique 제약이 없어 4자리 중복은 가능하나, 라우트 키가 `user.id`라 기능 영향 없음(memory `curator-profile-url-identifier`).
+- **IP 미수집**: `auth.ts`에 `advanced.ipAddress.disableIpTracking: true`. `Session.ipAddress` 컬럼은 better-auth 스키마라 남아 있으나 **항상 `null`**이다.
 
 > **설계 근거(면접용)**: "익명 클립 데모라 stateless JWT 대신 better-auth stateful 세션(sliding expiration)을 택했다. 세션 연장은 서버가 자동 처리하므로 클라이언트 refresh token 로직이 불필요하고, 401은 세션 완전 만료/취소라는 예외 상황이라 단일 response 인터셉터에서 로그아웃 처리로 수렴시켰다."
 
@@ -86,74 +83,48 @@ better-auth **stateful 세션**(DB `Session` row + 쿠키) 채택 — stateless 
 ## 디렉터리 구조
 
 ```
-app/
-├─ api/
-│  ├─ auth/
-│  │  ├─ [...all]/route.ts    # better-auth 핸들러 (로그인/로그아웃/세션)
-│  │  └─ clean/route.ts       # 유저 DB 삭제 (Video cascade) — 탈퇴
-│  ├─ cron/
-│  │  └─ cleanup/route.ts     # TTL 정리 cron (Bearer CRON_SECRET, 30일 비활성)
-│  └─ video/
-│     ├─ route.ts             # GET(내 목록) POST(저장, videoId 채움)
-│     ├─ [id]/route.ts        # GET(공개만) PATCH(isPublic) DELETE(소유권)
-│     └─ public/route.ts      # GET 공개 목록 (커서 페이지네이션·최신순)
-├─ clip/[id]/
-│  ├─ page.tsx                # 공개 클립 정규 상세 (서버) + generateMetadata OG
-│  └─ not-found.tsx           # 클립 전용 not-found (EmptyState 재사용)
-├─ explore/page.tsx           # 공개 갤러리 (useInfiniteQuery + 더보기)
-├─ privacy/page.tsx           # 개인정보처리방침 (정적 서버)
-├─ globals.css                # CSS 변수(:root), @theme inline 브리지, @layer base
-├─ queryProvider.tsx          # React Query Provider (구 swrProvider)
-├─ layout.tsx                 # gnb·footer·GlobalToast 마운트, Pretendard 폰트
-├─ not-found.tsx              # 루트 not-found (EmptyState)
-├─ loading.tsx
-├─ icon.svg                   # 파비콘 (file convention)
+app/                          # api/ 라우트는 아래 「API 명세」 표 참조
+├─ clip/[id]/page.tsx         # 공개 클립 상세 (서버) + generateMetadata OG
+├─ curator/[id]/page.tsx      # 프로필 (서버) — Prisma 직접 조회 + _count + 0클립 noindex
+├─ settings/page.tsx          # 프로필 폼(닉네임+소개) 진입점
 └─ page.tsx                   # 메인 워크스페이스 (UI 상태만, 비즈니스 로직 없음)
+   (explore·privacy·not-found·loading·layout·globals.css·queryProvider는 이름대로)
 
-features/
-├─ auth/
-│  └─ api/user.ts             # deleteTmpUserData() — 탈퇴 시 계정 삭제 호출
-└─ video/
-   ├─ api/video.ts            # videoKeys 키팩토리 + RQ 훅(아래 표)
-   ├─ components/
-   │  ├─ player.tsx           # react-player 3 래퍼 (currentTime 폴링 구간 반복) — 순수 UI
-   │  ├─ slider.tsx           # react-range 기반 시간 범위 선택
-   │  ├─ clipList.tsx         # 내 저장 클립 목록 (Clip 렌더)
-   │  ├─ clip.tsx             # 클립 1건 (공개 Switch·복사·삭제, 인라인 뮤테이션)
-   │  ├─ clipViewer.tsx       # /clip/[id] 클라 래퍼 (Player 재사용)
-   │  ├─ clipCard.tsx         # /explore 갤러리 카드 (썸네일·길이 배지·hover)
-   │  └─ gridSkeleton.tsx     # explore 로딩 스켈레톤
-   ├─ hooks/
-   │  ├─ useVideoControl.ts   # setVideo(url)·handleDuration·loadClip·saveClip
-   │  └─ useCopyToast.tsx     # 클립보드 복사 + showToast 공통 훅
-   ├─ stores/videoStore.ts    # videoId·videoUrl·title·currentMin·currentMax·fullLeng
-   ├─ types/video.ts          # Video, VideoRequest 타입
-   └─ utils/time.ts           # convertSliderFormat·convertIndicatorFormat·minuteTickFormatter
+features/{auth,curator,video}/  # api·components·hooks·stores·types·utils 하위 분리
+├─ auth/components/profileForm.tsx    # 닉네임(2~20자 필수)+소개(160자, 선택) 통합 폼 — updateUser 1회
+├─ curator/types/curator.ts           # CuratorProfile — 서버 페이지 → 뷰 prop 계약(런타임 파서 없음)
+├─ video/components/player.tsx        # react-player 3 래퍼 (currentTime 폴링 루프) — 순수 UI, store 미참조
+├─ video/hooks/use-video-hotkeys.ts   # editable 플래그로 편집키 게이트 — fail-closed(R5)
+├─ video/components/clipCard.tsx      # 갤러리 카드 — PublicClip. 작성자 줄은 showAuthor로 제어(프로필에선 off)
+├─ video/components/clipViewer.tsx    # 공개 클립 상세 본문 — PublicClip, 작성자 링크 상시 노출
+├─ video/types/video.ts               # Video · PublicClip(+ClipAuthor) · zod 요청 스키마
+└─ video/utils/time.ts                # convertSliderFormat·convertIndicatorFormat·formatClipDate
+                                      #   ⚠️ minuteTickFormatter·generateRandomNumber는 호출자 0
 
 lib/
-├─ auth.ts                    # better-auth 서버 인스턴스 (anonymous + Prisma 어댑터)
-├─ authClient.ts              # better-auth 클라이언트 인스턴스
-├─ db.ts                      # Prisma + NeonDB 클라이언트 (PrismaNeon)
-├─ axios.ts                   # Axios 인스턴스 (baseURL: /api) — 401 인터셉터: 세션만료→토스트+signOut (인증·세션 전략)
-├─ youtube.ts                 # extractVideoId(url), thumbnailUrl(videoId)
-└─ utils.ts                   # cn() — shadcn 전용
+├─ auth.ts                    # better-auth 서버 (anonymous + generateName + Prisma + additionalFields.description)
+├─ authClient.ts              # 클라 인스턴스 — anonymousClient + inferAdditionalFields(auth는 import type)
+├─ api.ts                     # ApiResponse<T>={result,meta?} + ApiError() 헬퍼
+├─ axios.ts                   # baseURL /api — 401 인터셉터 + toastApiError
+├─ cron-help.ts               # isAuthorizedCron() — 시크릿 미설정 시 fail-closed
+└─ youtube.ts                 # extractVideoId(url) · thumbnailUrl·ogThumbnail·watchUrl
+   (db.ts=PrismaNeon, utils.ts=cn)
 
-stores/systemStore.ts         # toastVisible, toastMsg / showToast·hideToast·reset
-hooks/
-├─ useAlert.ts                # Toast 1.5초 자동소멸 타이머
-└─ useSession.ts              # 세션 훅 — login·logout·withdraw 노출
+components/gnb.tsx            # 전역 헤더. 아바타 + 닉네임(미설정 시 폴백 문구)→/settings
+components/curatorAvatar.tsx  # 이니셜 원형 (닉네임 첫 글자 + user.id 해시 hue)
+   (footer·brandMark·spinner·Toast·globalToast·emptyState·ui/*는 이름대로)
 
-components/
-├─ ui/                        # shadcn 자동 생성 (button, switch, alert-dialog 등)
-├─ gnb.tsx                    # 전역 헤더 (브랜드·둘러보기·로그인/로그아웃/탈퇴) — 구 Header
-├─ footer.tsx                 # 전역 푸터 (쿨다크 토큰)
-├─ brandMark.tsx              # 인라인 SVG 로고 마크
-├─ Toast.tsx                  # 토스트 표시 컴포넌트 (props)
-├─ globalToast.tsx            # useAlert + Toast 래퍼 (layout 1회 마운트)
-└─ emptyState.tsx             # 빈/에러/not-found 공통 컴포넌트
+test/                         # vitest — 앱 코드가 아니라 루트에 분리
 ```
 
-> **구조 변화**: 인증 헤더 `features/auth/components/Header.tsx` → 앱 전역 `components/gnb.tsx`로 승격(브랜딩·둘러보기·탈퇴 포함). `features/auth/components/`는 더 이상 없음.
+> 전체 파일 목록은 `ls`/`find`로 확인. 위에는 **이름만 봐선 모르는 것**만 남겼다.
+
+**설정 파일 중 함정 2가지**
+
+- `next.config.ts` `allowedDevOrigins: ["*.trycloudflare.com"]` — **YouTube 임베드가 localhost를 봇월로 막아** 터널 경유로 테스트해야 한다. 지우면 개발 중 영상이 안 뜬다.
+- `next.config.ts` `images.remotePatterns`에 `i.ytimg.com` — 썸네일이 여기서 온다. 빠지면 `next/image`가 거부한다.
+
+> **구조 변화**: ① `features/auth/components/Header.tsx` → 앱 전역 `components/gnb.tsx`로 승격. ② Phase G에서 `features/curator/` 신설. ③ 프로필 페이지는 **서버 컴포넌트가 Prisma를 직접 조회** — API·RQ 훅을 경유하지 않는 유일한 읽기 경로.
 
 ---
 
@@ -166,11 +137,12 @@ components/
 model User {
   id, name, email?(@unique), emailVerified, image?, createdAt, updatedAt,
   isAnonymous?  // 익명 유저 식별 (TTL 정리 조건)
+  description?  // 공개 프로필 bio (A안: 앱 공개-프로필 필드를 User에 · memory: profile-fields-on-user)
   sessions Session[]  accounts Account[]  video Video[]
 }
 model Session {
-  id, expiresAt, token(@unique), createdAt, updatedAt,
-  ipAddress?, userAgent?,  // 처리방침 고지 대상 + TTL 비활성 판정(updatedAt)
+  id, expiresAt, token(@unique), createdAt, updatedAt,  // updatedAt = TTL 비활성 판정 기준
+  ipAddress?, userAgent?,  // better-auth 기본 스키마. ipAddress는 disableIpTracking으로 항상 null
   userId  @@index([userId])
 }
 model Account { ... }       // better-auth
@@ -204,23 +176,27 @@ model Video {
 | DELETE | `/api/auth/clean` | 유저 DB 삭제 (Video cascade) — 탈퇴 |
 | GET | `/api/video` | 내 클립 목록 |
 | POST | `/api/video` | 클립 저장 (`extractVideoId`로 `videoId` 채움) |
-| GET | `/api/video/[id]` | 공개 클립 단건 (`isPublic:true`만, 아니면 404) |
+| GET | `/api/video/[id]` | 공개 클립 단건 (`isPublic:true`만, 아니면 404). ⚠️ **`user` 미동봉** — 작성자가 붙은 건 `/video/public`과 `/clip/[id]` 서버 조회뿐 |
 | PATCH | `/api/video/[id]` | `isPublic` 토글 (인증 + 소유권) |
 | DELETE | `/api/video/[id]` | 클립 삭제 (인증 + 소유권) |
-| GET | `/api/video/public` | 공개 목록 (커서 페이지네이션·최신순) |
-| GET | `/api/cron/cleanup` | TTL 정리 (Bearer `CRON_SECRET`, 30일 비활성·공개 없는 익명 계정) |
+| GET | `/api/video/public` | 공개 목록 (커서 페이지네이션·최신순, `?userId=`로 큐레이터 필터, `user{id,name}` 동봉) |
+| GET | `/api/cron/cleanup` | TTL 정리 (Bearer `CRON_SECRET`, 30일 비활성·공개 없는 익명 계정. `isAuthorizedCron`으로 fail-closed) |
 
-### React Query 훅 (`features/video/api/video.ts`)
+> **프로필엔 API가 없다**(2026-07-28 `/api/curator/[id]` 삭제). `/curator/[id]`는 서버 컴포넌트가 Prisma를 직접 조회하는 유일한 읽기 경로다 — `_count`(클립 수)가 필요한데 API 응답엔 없어 형태가 갈렸기 때문. 프로필 데이터가 또 필요해지면 API를 되살리지 말고 서버 조회를 재사용할 것.
 
-`videoKeys = { all, list(), publicList() }` 키 팩토리 + axios 전송 계층(모듈 비공개).
+> **응답 봉투**: 성공은 `ApiResponse<T> = { result: T; meta?: { nextCursor } }`, 에러는 봉투 밖 HTTP status + `{ message }`(`ApiError`). 예외는 `cron/cleanup`(내부 RPC)·better-auth catch-all. memory `api-response-envelope-convention`.
+
+### React Query 훅
+
+`videoKeys`(`features/video/api/video.keys.ts`) 키 팩토리 + axios 전송 계층(모듈 비공개). 큐레이터 훅·키팩토리는 없다(위 「프로필엔 API가 없다」).
 
 | 훅 | 종류 | 용도 |
 |----|------|------|
 | `useVideoClipList` | `useQuery` | 내 클립 목록 |
 | `useUploadClip` | `useMutation` | 저장 → `list` 무효화 |
 | `useRemoveClip` | `useMutation` | 삭제 → `list` 무효화 |
-| `useToggleClipPublic` | `useMutation` | 공개 토글 → `list` 무효화 |
-| `usePublicClipList` | `useInfiniteQuery` | `/explore` 갤러리 (서버 `nextCursor:null` → RQ `undefined` 매핑) |
+| `useToggleClipPublic` | `useMutation` | 공개 토글 → 낙관적 갱신 + `list` 무효화 |
+| `usePublicClipList(userId?)` | `useInfiniteQuery` | `/explore` 갤러리 + 큐레이터 프로필 목록 (서버 `nextCursor:null` → RQ `undefined` 매핑). `retry:false` — 실패 시 즉시 에러 화면, 복구는 새로고침 |
 
 ---
 
@@ -228,10 +204,12 @@ model Video {
 
 | 스토어 | 상태 | 액션 |
 |--------|------|------|
-| `systemStore` | `toastVisible`, `toastMsg`(ReactNode) | `showToast(msg)`, `hideToast()`, `reset()` |
-| `videoStore` | `videoId?`, `videoUrl`, `title`, `currentMin`, `currentMax`, `fullLeng` | 각 setter + `reset()` |
+| `useSystemStore` | `toastVisible`, `toastMsg`(ReactNode) | `showToast(msg)`, `hideToast()`, `reset()` |
+| `useVideoStore` | `videoId?`, `videoUrl`, `title`, `currentMin`, `currentMax`, `fullLeng` | 각 setter + `reset()` |
 
-> `videoStore`가 영상 상태 단일 진실 공급원. `Player`는 store 미참조(순수 UI, props만). Toast는 `showToast`로 전역 호출(D0) → `GlobalToast`가 `layout.tsx`에 1회 마운트.
+> `useVideoStore`가 영상 상태 단일 진실 공급원. `Player`는 store 미참조(순수 UI, props만). Toast는 `showToast`로 전역 호출(D0) → `GlobalToast`가 `layout.tsx`에 1회 마운트.
+> ⚠️ **이름은 반드시 `use` 접두사**(파일명은 `stores/systemStore.ts` 그대로). React Compiler·린트가 이름으로 훅을 판별하므로 어기면 조용히 깨진다 — R3.
+> 구독은 컴포넌트에서 훅으로, 이벤트 핸들러·인터셉터 등 렌더 밖에서는 `useSystemStore.getState()`로. 후자는 훅이 아니라 구독도 안 걸린다.
 
 ---
 
@@ -259,7 +237,11 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 
 | 위치 | 내용 |
 |------|------|
-| ESLint | 9→10 보류: `eslint-plugin-react`가 eslint 10 비호환(`context.getFilename` 제거) |
+| ESLint | 9→10 보류: `eslint-plugin-react`(전이 의존)가 eslint 10 비호환(`context.getFilename` 제거) |
 | 배포 | `BETTER_AUTH_SECRET` 미설정 시 재시작마다 세션 무효화 / `CRON_SECRET` 필요 |
 | `/explore` | 첫 페이지 서버 렌더(SEO) 미적용 — MVP 이후 |
-| 업로더 표시 | 공개 갤러리 신원 노출은 프라이버시 기조와 충돌 → 제외(후속 동의 UX 필요) |
+| dead code | `time.ts`의 `minuteTickFormatter`·`generateRandomNumber` 호출자 0 / 미사용 의존성 `date-fns`·`@tabler/icons-react`·`classnames` |
+| SEO | `robots.txt`·`sitemap.ts` 없음 · 루트 `og:image` 없음(하위 `/clip/[id]`만 썸네일 보유) |
+| 폴백 썸네일 | `videoId`가 null인 클립(플레이리스트 URL 등)은 플레이스홀더 SVG로 떨어지는데 **영상은 실제 재생된다** — 문구(「재생할 영상이 없습니다」)가 사실과 어긋나고 `fullback` 오타가 화면에 노출됨. `plan.md` 🐛 |
+
+> **기조 변경**: 옛 백로그의 "업로더 표시 = 프라이버시 기조와 충돌하므로 제외"는 **폐기**. 익명 계정의 표시명은 사용자가 정한 닉네임이고 실명·이메일이 아니므로(공개 응답에서 email은 차단, memory `curator-profile-email-handling`), Phase G에서 **발견 통로**로 정식 채택했다.

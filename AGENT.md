@@ -4,7 +4,6 @@
 
 다음 지시사항을 따라야합니다.
 
-- 해당 파일을 전체 작업에 참조할 것.
 - 이하 문서에서 @@으로 시작하는 텍스트는 사용자가 추가한 주석. 주석을 참고해 문서를 건드리게 되면 주석은 삭제할 것.
 - 모든 작업은 코드베이스를 분석한 reasearch.md를 기반으로 하며 특정 폴더나 기능을 깊이있게 이해하는 작업을 수행한다면 반드시 결과를 research.md에 정리/수정해야함
 - 모든 구현 전 plan.md를 작성해야 하며 사용자의 plan.md 검토 후 허가없이 코딩을 시도하지 말 것
@@ -14,6 +13,7 @@
 - 유효하다고 판단되는 경우 sonnet/haiku 하위 에이전트를 만들어서 실행하도록 허용함
 - 모든 단계는 한번에 구현되는 것이 아니라 단계적으로 실행되고 의사소통 될 것
 - 편집하는 모든 md파일을 간결하게 유지하려 노력할 것
+- 사용자의 감정보호보다는 검증가능한 사실에 더 집중할 것
 - 이하 소프트웨어 개발 원칙을 지킬것
   - keep it simeple stupid
   - you ain't gonna need it
@@ -45,9 +45,4 @@
 
 ## 사용기술
 
-- Next.js 16 / React 19 / TypeScript 6
-- Tailwind CSS 4 / better-auth
-- Zustand / React-query / axios
-- Prisma / NeonDB (PostgreSQL serverless)
-- react-player / react-range
-- pnpm
+`package.json`이 정본. 버전·미사용 의존성·모듈 경계 룰 해설은 `docs/research.md`.

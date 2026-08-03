@@ -12,7 +12,10 @@ const getPublicClip = cache(async (id: string) => {
 
   if (Number.isNaN(numId)) return null;
 
-  return client.video.findFirst({ where: { id: numId, isPublic: true } });
+  return client.video.findFirst({
+    where: { id: numId, isPublic: true },
+    include: { user: { select: { id: true, name: true } } },
+  });
 });
 
 export async function generateMetadata({
@@ -28,7 +31,7 @@ export async function generateMetadata({
   const range = `${convertIndicatorFormat(clip.startAt)} ~ ${convertIndicatorFormat(
     clip.endAt,
   )}`;
-  const description = `유튜브 영상의 ${range} 구간 클립`;
+  const description = `${clip.user.name}님이 자른 ${range} 구간 클립`;
   const url = `/clip/${clip.id}`;
   const thumbnail = await ogThumbnail(clip.videoId);
   const images = thumbnail ? [{ ...thumbnail, alt: clip.name }] : [];

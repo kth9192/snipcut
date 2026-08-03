@@ -1,9 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // React Compiler off: better-auth useSession(useSyncExternalStore 기반)과 충돌해
-  // "Rules of Hooks(훅 순서)" 런타임 에러 발생. better-auth 호환 확인 전까지 비활성.
-  reactCompiler: false,
+  // React Compiler on (2026-07-28). 오래 "라이브러리 비호환"으로 꺼뒀으나 실제 원인은
+  // 우리 코드였다 — zustand 스토어를 `systemStore`로 명명해 컴파일러가 훅으로 인식하지 못하고
+  // 조건문 안으로 호이스팅 → "훅 순서 변경" 런타임 에러. `useSystemStore`로 고쳐 해소.
+  // ⚠️ 스토어·커스텀 훅은 반드시 `use` 접두사로. 어기면 린트도 컴파일러도 못 잡는다. rules.md R3.
+  reactCompiler: true,
 
   compiler: {
     removeConsole: process.env.NODE_ENV === "production",

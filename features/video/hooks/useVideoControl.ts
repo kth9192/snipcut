@@ -1,7 +1,7 @@
 import { useUploadClip } from "@/features/video/api/video";
 import { useVideoStore } from "@/features/video/stores/use-video-store";
 import { Video, videoRequestSchema } from "@/features/video/types/video";
-import { systemStore } from "@/stores/systemStore";
+import { useSystemStore } from "@/stores/systemStore";
 
 export function useVideoControl() {
   const { mutate: uploadClip } = useUploadClip();
@@ -68,7 +68,7 @@ export function useVideoControl() {
         startAt: "클립 구간을 다시 설정해주세요",
         endAt: "클립 구간을 다시 설정해주세요",
       };
-      systemStore
+      useSystemStore
         .getState()
         .showToast(messages[field] ?? "입력값을 확인해주세요");
       return;

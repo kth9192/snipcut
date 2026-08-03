@@ -11,6 +11,15 @@ export interface Video {
   isPublic: boolean;
 }
 
+export interface ClipAuthor {
+  id: string;
+  name: string;
+}
+
+export interface PublicClip extends Video {
+  user: ClipAuthor;
+}
+
 // 클립 생성 요청 — API 경계 런타임 검증 + 타입 추론(단일 소스)
 export const videoRequestSchema = z
   .object({

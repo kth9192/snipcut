@@ -1,7 +1,7 @@
-import { Video, VideoRequest } from "@/features/video/types/video";
-import instance from "@/lib/axios";
-import { ApiErrorBody } from "@/lib/api";
-import { systemStore } from "@/stores/systemStore";
+import { PublicClip, Video, VideoRequest } from "@/features/video/types/video";
+import { videoKeys } from "@/features/video/api/video.keys";
+import instance, { toastApiError } from "@/lib/axios";
+import { ApiErrorBody, ApiResponse } from "@/lib/api";
 import {
   useInfiniteQuery,
   useMutation,
@@ -10,21 +10,21 @@ import {
 } from "@tanstack/react-query";
 import { AxiosError, AxiosResponse } from "axios";
 
-export const videoKeys = {
-  all: ["video"] as const,
-  list: () => [...videoKeys.all, "list"] as const,
-  publicList: () => [...videoKeys.all, "public"] as const,
-};
-
 // ── 전송 계층 (axios, 모듈 비공개) ──
-const clipListFetcher = async (): Promise<{ data: Video[] }> =>
+const clipListFetcher = async (): Promise<ApiResponse<Video[]>> =>
   await instance.get("/video").then((res) => res.data);
 
 const publicClipFetcher = async (
   cursor: number | null,
-): Promise<{ result: Video[]; nextCursor: number | null }> =>
+  userId?: string,
+): Promise<ApiResponse<PublicClip[]>> =>
   await instance
-    .get("/video/public", { params: cursor != null ? { cursor } : undefined })
+    .get("/video/public", {
+      params: {
+        ...(cursor != null ? { cursor } : undefined),
+        ...(userId ? { userId } : {}),
+      },
+    })
     .then((res) => res.data);
 
 const uploadVideoClip = async (
@@ -44,13 +44,6 @@ const toggleClipPublic = async (
   isPublic: boolean,
 ): Promise<AxiosResponse> => await instance.patch(`/video/${id}`, { isPublic });
 
-// 뮤테이션 공통 에러 토스트 (401은 axios 인터셉터가 전역 처리하므로 skip)
-const toastApiError =
-  (fallback: string) => (error: AxiosError<ApiErrorBody>) => {
-    if (error.response?.status === 401) return;
-    systemStore.getState().showToast(error.response?.data?.message ?? fallback);
-  };
-
 export const useVideoClipList = () => {
   const { data, error, isLoading, isFetching, refetch } = useQuery({
     queryKey: videoKeys.list(),
@@ -58,7 +51,7 @@ export const useVideoClipList = () => {
     retry: false,
   });
 
-  return { data: data?.data, error, isLoading, isFetching, refetch };
+  return { data: data?.result, error, isLoading, isFetching, refetch };
 };
 
 export const useUploadClip = () => {
@@ -92,23 +85,23 @@ export const useToggleClipPublic = () => {
     AxiosResponse,
     AxiosError<ApiErrorBody>,
     { id: number; isPublic: boolean },
-    { previous?: { data: Video[] } }
+    { previous?: ApiResponse<Video[]> }
   >({
     mutationFn: ({ id, isPublic }) => toggleClipPublic(id, isPublic),
     onMutate: async ({ id, isPublic }) => {
       // 진행 중인 재조회가 낙관적 값을 덮어쓰지 않도록 먼저 취소
       await queryClient.cancelQueries({ queryKey: videoKeys.list() });
 
-      const previous = queryClient.getQueryData<{ data: Video[] }>(
+      const previous = queryClient.getQueryData<ApiResponse<Video[]>>(
         videoKeys.list(),
       );
 
-      queryClient.setQueryData<{ data: Video[] }>(
+      queryClient.setQueryData<ApiResponse<Video[]>>(
         videoKeys.list(),
         (old) =>
           old && {
             ...old,
-            data: old.data.map((video) =>
+            result: old.result.map((video) =>
               video.id === id ? { ...video, isPublic } : video,
             ),
           },
@@ -123,16 +116,16 @@ export const useToggleClipPublic = () => {
       toastApiError("공개 설정 변경에 실패했습니다. 다시 시도해주세요")(error);
     },
     // 공개 여부가 바뀌면 `/explore` 목록도 더 이상 유효하지 않다
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: videoKeys.all }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: videoKeys.all }),
   });
 };
 
-export const usePublicClipList = () => {
+export const usePublicClipList = (userId?: string) => {
   return useInfiniteQuery({
-    queryKey: videoKeys.publicList(),
-    queryFn: ({ pageParam }) => publicClipFetcher(pageParam),
+    queryKey: videoKeys.publicList(userId),
+    queryFn: ({ pageParam }) => publicClipFetcher(pageParam, userId),
     initialPageParam: null as number | null,
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    getNextPageParam: (last) => last.meta?.nextCursor ?? undefined,
+    retry: false,
   });
 };

@@ -85,7 +85,7 @@ export async function DELETE(
     await client.video.delete({
       where: { id: Number(id), userId: session.user.id },
     });
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ result: true });
   } catch (error) {
     console.error(error);
     return ApiError("Internal server error", 500);
