@@ -59,6 +59,8 @@ Next.js 16 App Router + Prisma/NeonDB + better-auth(anonymous) 조합. 서버 �
 - **모듈 경계 룰** — `eslint.config.mjs`가 `features/auth` ↔ `features/video` 상호 임포트를 **에러로 금지**한다. 두 feature가 공유할 상수·타입은 feature 밖(`lib/`·`components/`)에 둘 것 → R9.
 - **테스트 위치** — 앱 코드가 아니라 루트 `test/`. `vitest.config.ts`가 `@/` alias를 tsconfig와 맞춘다 — **없으면 `@/`를 임포트하는 모듈은 테스트에서 못 불러온다**(2026-08-03 추가).
 - **빌드** — `build`가 `prisma migrate deploy && next build`라 **배포 시 마이그레이션이 자동 적용**된다. dev 포트는 8080.
+- **pnpm 설정은 `pnpm-workspace.yaml`이 정본** — pnpm 11에서 `overrides`·`allowBuilds`가 이리로 옮겨갔다. `package.json`의 `pnpm.*`에 쓰면 **경고 없이 무시된다**(2026-08-03 실측, R11). `package.json`에 남은 `pnpm.onlyBuiltDependencies`는 그래서 죽은 값이다.
+- **`overrides:` 10건은 취약점 해소용 부채** — 전부 상위가 아직 안 올려서 당긴 것이라 상위가 따라오면 지운다. ⚠️ **`sharp`(0.35.3)만 next가 선언한 `optionalDependencies: ^0.34.5` 범위 밖**이다 — 해소선이 0.35.0인데 next가 아직 안 올렸다. `/_next/image` 실호출로 동작은 확인했으나(`done.md`), **next 업그레이드 때마다 재확인 대상**.
 
 ---
 

@@ -804,6 +804,40 @@ npm i subset-font   # 임시 작업 디렉터리에서
 
 ---
 
+## 의존성 취약점 34건 → 0건 (2026-08-03)
+
+`dev` 푸시 때 GitHub이 Dependabot 44건(경로별 계수)을 보고했고 `pnpm audit`으로는 34건이었다. plan.md엔 **"`next`·`better-auth`는 이미 최신에 가까우니 단순 버전 올리기로 안 끝날 수 있다"**고 적혀 있었는데 — **틀린 추정이었다.** 셋 다 패치 릴리스가 이미 나와 있었다. 교훈은 R11.
+
+### 도달 경로로 가른 결과 — 진짜 위험은 `next` 하나였다
+
+34건 중 런타임에 닿는 건 `next` 9건뿐. 나머지는 전부 개발 도구 체인이다.
+
+| 판정 | 패키지 | 근거 |
+|---|---|---|
+| **런타임 도달** | `next` (high 4·moderate 5) | 앱 그 자체 |
+| **경로 없음** | `better-auth` (high 1) | 권고가 magic-link·email-OTP 로그인 경로인데 이 앱은 `anonymous()` 플러그인만 쓴다 |
+| 빌드 타임 | `postcss` | CSS 처리. 공격에 attacker-controlled CSS가 필요 |
+| 개발 전용 | `hono`·`@hono/node-server`·`valibot`·`fast-uri` | 전부 `prisma > @prisma/dev`. **`prisma dev`를 호출하는 스크립트가 저장소에 없다** |
+| 개발 전용 | `brace-expansion`·`js-yaml`·`body-parser` | eslint · shadcn cosmiconfig · `@modelcontextprotocol/sdk` |
+
+### 실측한 것 (커밋에 안 남는 것들)
+
+- **`/_next/image` 실호출로 sharp 검증.** `next start` 후 실제 `i.ytimg.com` 썸네일을 최적화시켰다 — `200 image/jpeg`, **21011 → 14251 바이트**. 리사이즈가 실제로 일어났으므로 sharp가 돌았다는 증거다. 빌드 통과만으로는 여기까지 못 간다(빌드는 이미지 최적화를 돌리지 않는다).
+- **`prisma migrate status` 통과** — `@prisma/dev`의 전이 의존을 여럿 당겼고 `@hono/node-server`는 메이저까지 넘겼으므로(1.19.x→2.0.12), 빌드 스크립트가 타는 `migrate` 경로를 따로 확인했다. `Database schema is up to date!`
+- **`pnpm audit`과 GitHub의 개수가 다른 건 계수 방식 차이**다(GitHub은 경로별). 어느 쪽이든 같은 11개 패키지에서 나온다.
+
+### 기각·보류
+
+- **`js-yaml`을 최신 5.2.3으로 올리지 않았다** — 해소선은 4.3.0이고 상위(eslint·cosmiconfig)가 4.x API를 기대한다. 같은 이유로 `fast-uri`도 3.x에 머문다(최신 4.1.2, 해소선 3.1.4). **override는 해소된 메이저 안에 가둔다.**
+- **`sharp`만 예외로 그 원칙을 깼다** — next 16.2.12가 `optionalDependencies: sharp ^0.34.5`를 선언하는데 해소선은 0.35.0이다. 즉 **상위가 아직 안 올린 케이스**라 당길 수밖에 없었고, 위험을 감수한 대신 위의 실호출 검증으로 확정했다. **next를 올릴 때마다 이 조합을 재확인해야 한다.**
+- **`package.json`의 `pnpm.onlyBuiltDependencies`가 이미 죽은 설정임을 발견했지만 지우지 않았다** — 별건이고 현재 동작에 영향이 없다. 살아있는 건 `pnpm-workspace.yaml`의 `allowBuilds:`다.
+
+### 걸린 것 — `package.json`에 쓴 overrides가 조용히 무시됐다
+
+`pnpm.overrides`에 9건을 넣고 `pnpm install` → **`Already up to date`**. `--force`도 동일. 경고도 에러도 없다. pnpm 11에선 설정 자리가 `pnpm-workspace.yaml`로 옮겨갔고(이 저장소는 이미 `allowBuilds:`를 쓰고 있었다), **옛 자리에 쓴 값은 소리 없이 죽는다.** lockfile에 `overrides:` 섹션이 안 생긴 걸로 잡았다. → R11
+
+---
+
 ## 📖 배경 서사 아카이브 (plan.md에서 이관, 2026-07-27)
 
 > plan.md 슬림화로 옮겨온 경위·결정 기록. 진행 중 작업은 `plan.md`.
