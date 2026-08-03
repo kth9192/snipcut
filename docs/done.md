@@ -312,7 +312,7 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 | P-3 정합 | `lang="en"` → `"ko"`(스크린리더 발음) | `app/layout.tsx` |
 | 인증 URL 일원화 | 클라이언트 `baseURL` 제거 → 배포 도메인이 환경변수로만 결정. 커밋 `c16f87c` | `lib/authClient.ts` |
 
-> **스모크 결과(2026-07-20)**: ✅ 익명 로그인 → 클립 저장 → 공개 토글 → `/clip/[id]` 비로그인 타 브라우저 열람 / ✅ `/explore` 목록 노출 + OG 카드(카카오톡·트위터) / ⏳ `/api/cron/cleanup` 401은 미검증 → `plan.md` 잔여.
+> **스모크 결과(2026-07-20)**: ✅ 익명 로그인 → 클립 저장 → 공개 토글 → `/clip/[id]` 비로그인 타 브라우저 열람 / ✅ `/explore` 목록 노출 + OG 카드(카카오톡·트위터) / ⏳ `/api/cron/cleanup` 401은 미검증 → `plan.md` 잔여. **(2026-08-03 해소** — fail-closed 가드 배포 후 프로덕션 무인증 호출이 401 반환 확인**)**
 > **DB**: 프로덕션 = 개발용과 동일 Neon DB("일단"). 대가(개발 클립이 `/explore` 노출·개발 중 로그아웃이 데모 데이터 삭제·TTL cron이 개발 계정 청소)는 수용됨. 분리 시 `DATABASE_URL`만 교체하면 빈 DB에 `deploy`가 자동 적용.
 > **회고(rules R6)**: 착수 전 `next build`로 재검증해 잔여 3건(`not-found.tsx`·`Video.createdAt`·`metadataBase`)이 이미 무효임을 확인하고 목록에서 삭제 — 문서 스냅샷을 그대로 작업 후보로 올리지 않음.
 
