@@ -103,7 +103,7 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 | A-5(부분) | 링크 복사 → `/clip/[id]` URL로 수정 | `features/video/components/clipList.tsx` |
 | A-0c | 프론트 공통: `Video` 타입에 `videoId`/`isPublic` 추가, `extractVideoId` nocookie 호스트 지원, `thumbnailUrl(videoId)` 헬퍼(null→폴백은 컴포넌트 책임), next/image `i.ytimg.com` 허용 | `features/video/types/video.ts`, `lib/youtube.ts`, `next.config.ts` |
 
-> **범위 제약**: 플레이리스트/비유튜브 = 범위 외 → `videoId` nullable + 컴포넌트 폴백, 능동 차단 안 함. (memory: `playlist-out-of-scope`)
+> **범위 제약**: 플레이리스트/비유튜브 = 범위 외 → `videoId` nullable + 컴포넌트 폴백, 능동 차단 안 함.
 
 ---
 
@@ -375,7 +375,7 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 
 ### 선택지 결정 — 판별 유니온 기각
 
-axios·fetch 공용 자체봉투 `{ ok:true; data } | { ok:false; error }`를 검토했으나 기각. (1) React Query는 throw로 에러를 감지 → 유니온 반환은 `isError`를 무력화, (2) 에러를 body에 담으면 항상-200이 되어 axios 401 인터셉터·HTTP 시맨틱 상실, (3) better-auth catch-all은 실제 HTTP status라 이중 모델. **"스택의 결(throw + HTTP status)"을 따르는 게 최소 비용.** (memory `api-response-envelope-convention`)
+axios·fetch 공용 자체봉투 `{ ok:true; data } | { ok:false; error }`를 검토했으나 기각. (1) React Query는 throw로 에러를 감지 → 유니온 반환은 `isError`를 무력화, (2) 에러를 body에 담으면 항상-200이 되어 axios 401 인터셉터·HTTP 시맨틱 상실, (3) better-auth catch-all은 실제 HTTP status라 이중 모델. **"스택의 결(throw + HTTP status)"을 따르는 게 최소 비용.**
 
 | 항목 | 결과 | 위치 |
 |------|------|------|
@@ -493,7 +493,7 @@ zod 스키마는 *HTTP 경계에서 `unknown`을 검증*하려고 있었다. 서
 - **도착지** = `/curator/[id]`, 라우트 키 = better-auth `user.id`. **404는 유저 행이 없을 때만**(2026-07-24 개정) — 공개 클립 0은 빈 상태 + `noindex`
 - **닉네임 설정** = `/settings`(`updateUser`). GNB엔 진입 링크만
 - **아바타** = 이니셜 원형(닉네임 첫 글자 + `user.id` 해시 hue). 외부 의존·저장소 0
-- **공개-프로필 필드 위치** = 별도 `Profile` 테이블 없이 better-auth `User`에 직접(A안). **다른 관심사 필드가 오면 그때 분리**(B 전환선). memory `profile-fields-on-user`
+- **공개-프로필 필드 위치** = 별도 `Profile` 테이블 없이 better-auth `User`에 직접(A안). **다른 관심사 필드가 오면 그때 분리**(B 전환선).
 - **닉네임 정체성** = 생성 시 `Anonymous {4자리}` 자동생성, **표시-시점 폴백 없음**
 - ⛔ **제외** = 팔로우·알림·좋아요(YAGNI + 익명 제약)
 - `userId`가 URL에 노출되나 익명 cuid(비-PII) → 수용
@@ -637,7 +637,7 @@ G-4 착수 전 대조에서 「`DEFAULT_ANON_NAME`을 `features/video`가 못 �
 
 ②에서 개별 영상을 뽑는 건 **파싱으로 불가능**하다 — URL에 영상 정보가 없다. YouTube Data API로 조회해도 "몇 번째를 고를 것인가"는 우리가 찍는 것이다. 즉 *못 다루는 형식*이 아니라 **사용자가 영상을 지정하지 않은 입력**이라, 거부하고 안내하는 게 정직하다.
 
-정식 지원도 결국 개별 영상 ID로 환원된다(`list`+인덱스는 순서가 바뀌면 깨짐) — 그건 ①이 이미 하는 일이다. "여러 영상에 걸친 클립"은 별도 디렉션(memory `playlist-out-of-scope`).
+정식 지원도 결국 개별 영상 ID로 환원된다(`list`+인덱스는 순서가 바뀌면 깨짐) — 그건 ①이 이미 하는 일이다. "여러 영상에 걸친 클립"은 별도 디렉션`done.md` 「플레이리스트 페이지 URL 거부」.
 
 ### 구현
 

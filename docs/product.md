@@ -255,7 +255,7 @@
 - 닉네임 설정 (✅ `/settings`. 익명 계정 `name` 재사용)
 - `/explore` 피드·공유 뷰어에 큐레이터 정보(아바타·이름) 표시 (✅ G-4)
 
-**왜 지금인가**: Direction A의 /explore는 프로필 없이는 "누가 올린 클립인지 모르는 피드"가 된다. A를 구현한 직후 자연스러운 다음 단계. DB 변경 최소 — 닉네임은 `User.name` 재사용, bio만 `User.description` 추가(A안, memory: profile-fields-on-user).
+**왜 지금인가**: Direction A의 /explore는 프로필 없이는 "누가 올린 클립인지 모르는 피드"가 된다. A를 구현한 직후 자연스러운 다음 단계. DB 변경 최소 — 닉네임은 `User.name` 재사용, bio만 `User.description` 추가(A안).
 
 > **구현 중 개정(2026-07-24)**: 프로필의 존재 판정은 "공개 클립 보유"가 아니라 **유저 행의 존재**다. 개수로 판정하면 클립을 비공개로 돌릴 때마다 URL이 죽었다 살아나 공유 링크가 깜빡인다. 빈 프로필의 색인 방지는 404가 아니라 `noindex`로 처리. 근거 `done.md` G-3.
 
