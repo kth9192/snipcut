@@ -8,15 +8,14 @@
 
 ## 🎯 지금 할 일 — 한눈에
 
-> **Phase G 종료**(2026-07-28) → `done.md`. **활성 작업 없음 — 다음 방향 결정이 먼저다.**
+> **Phase G 종료**(2026-08-03) → `done.md`. **활성 작업 없음 — 다음 방향 결정이 먼저다.**
 > (이 표가 유일한 진입점 — 상세는 아래 해당 섹션)
 
 | 상태 | 항목 | 남은 내용 |
 |------|------|-----------|
 | ❓ **결정 필요** | **다음 방향** | G 종료로 개발 항목이 비었다. 기본 탐색(정렬·검색·필터) → M(집계) → N(시맨틱) 순이 유력하나 착수 미정 |
-| 🧹 정리 | **dead code** | `time.ts` 미사용 export 2건 · 미사용 의존성 3건. 짧고 독립적이라 언제든 |
-| ⚠️ **배포 격차** | **main 병합** | `feature/curator`가 main보다 **21커밋 앞섬**. cron fail-closed 가드를 포함한 Phase G 전체가 프로덕션에 없다 |
-| 🐛 소규모 | 플레이리스트 URL 썸네일 깨짐 · 루트 `og:image` 없음 · `convertIndicatorFormat` 자릿수 | 각각 별건 분리 |
+| ⚠️ **배포 격차** | **`dev` → `main` 병합** | dev가 main보다 크게 앞섬. cron fail-closed 가드 + Phase G 전체 + FK 제약 마이그레이션이 프로덕션에 없다. PR만 만들면 됨 |
+| 🔐 별건 | **의존성 취약점** | Dependabot 44건(high 21). 직접 의존 3종 포함 — 저장소 공개 전환 전엔 정리 |
 | ❓ 미결정 | **좋아요 도입** | 여부 + TTL 제약(익명 정리로 카운트 감소) 처리 방식 |
 | 📦 보류 | 기본 탐색 → M(집계) → N(시맨틱) · `(public)` 라우트그룹 · 슬라이더 엣지 · eslint 9→10 | 착수 미정 |
 
@@ -24,7 +23,7 @@
 
 ---
 
-## 🏁 Phase G — 종료 (2026-07-28)
+## 🏁 Phase G — 종료 (2026-08-03)
 
 큐레이터 프로필(발견 통로) 전 단계 완료 → **선결정·경위·잔재 처분 전부 `done.md`**. 유지 규칙 2건만 여기 남긴다:
 
@@ -35,46 +34,48 @@
 
 ---
 
-## 🧹 잔여 dead code (별건, 착수 미정)
-
-- [ ] `features/video/utils/time.ts`의 **`minuteTickFormatter`·`generateRandomNumber` 호출자 0** — 삭제 후보
-  - G-1a에서 `generateRandomNumber`를 **의도적으로 재사용하지 않았다**(시간 포맷 모듈·video 피처라 위치가 틀렸고, `lib/auth.ts`가 video에 의존하게 됨). 여전히 호출자 0이므로 예정대로 삭제
-- [ ] **미사용 의존성 3건** — `date-fns`·`@tabler/icons-react`·`classnames`(각각 `Intl.DateTimeFormat`·lucide·`cn`으로 대체됨). 위 dead export와 한 커밋으로
-
----
 
 ## 🔒 열림 — 검증·소규모 (별건)
 
-**cron 인증** — ⚠️ **fail-closed 가드가 프로덕션에 없다** (2026-07-28 확인)
+**cron 인증** — ✅ **동작 확인 완료** (2026-08-03) / ⚠️ fail-closed 가드는 아직 미배포
 
-- [x] `CRON_SECRET`이 Vercel Production에 설정됨 (2026-07-28 대시보드 확인)
-- [x] 401 판정 로직은 `test/cron-auth.test.ts` 6케이스로 커버(헤더 없음·스킴·대소문자·공백·빈 시크릿·`Bearer undefined`) — 별도 네트워크 프로브 불필요
-- [ ] **`feature/curator` → `main` 병합** ← 실질 잔여 항목
+- [x] `CRON_SECRET`이 Vercel Production에 설정됨 (대시보드 확인)
+- [x] **실제 호출 검증** — 프로덕션에 정상 시크릿으로 요청 → `200 {"deleted":0,"cutoff":"2026-07-04T00:45:12.311Z"}`. 라우트·시크릿·DB 접근 3단 전부 확인. `cutoff`가 정확히 30일 전이라 `INACTIVE_DAYS` 계산도 정상(`deleted:0`은 조건 대상이 없다는 뜻이지 실패가 아니다)
+- [x] 401 판정 로직은 `test/cron-auth.test.ts` 6케이스로 커버(헤더 없음·스킴·대소문자·공백·빈 시크릿·`Bearer undefined`)
+- [ ] **`dev` → `main` 병합** ← 실질 잔여 항목
 
-**상황**: `lib/cron-help.ts`(fail-closed)는 `feature/curator`에만 있고 `origin/main`엔 없다. 프로덕션 라우트는 아직 `authorization !== \`Bearer ${process.env.CRON_SECRET}\`` 직접 비교라, **시크릿이 없으면 기대값이 리터럴 `"Bearer undefined"`가 되어 그 문자열만으로 `deleteMany`가 열린다**(`test/cron-auth.test.ts`가 회귀 방지로 박아둔 케이스).
+**남은 이유**: `lib/cron-help.ts`(fail-closed)는 `dev`까지만 올라가 있고 `origin/main`엔 없다. 프로덕션 라우트는 아직 `authorization !== \`Bearer ${process.env.CRON_SECRET}\`` 직접 비교라, **시크릿이 비면 기대값이 리터럴 `"Bearer undefined"`가 되어 그 문자열만으로 `deleteMany`가 열린다**(`test/cron-auth.test.ts`가 회귀 방지로 박아둔 케이스).
 
-지금은 시크릿이 설정돼 있어 **실제 위험은 없다.** 다만 안전이 *환경변수 존재*에만 걸려 있어, 키 회전 중 공백·환경 이전·실수로 인한 삭제 시 그 순간 열린다. Vercel Cron은 **프로덕션 배포에서만** 돌므로 preview/브랜치엔 해당 없음.
+지금은 시크릿이 있어 **실제 위험이 없다.** 다만 안전이 *환경변수 존재*에만 걸려 있어, 키 회전 중 공백·환경 이전 시 그 순간 열린다. Vercel Cron은 **프로덕션 배포에서만** 돌므로 preview/브랜치엔 해당 없음.
 
-> ⚠️ 확인용으로 `Bearer undefined`를 프로덕션에 보내지 말 것 — 뚫려 있으면 그 호출 자체가 계정·클립을 cascade 삭제한다. 판정은 대시보드·테스트로.
-
-- [ ] 병합 후 Vercel Cron Logs에서 최근 실행이 `200 {deleted:N}`인지 확인 (401이면 시크릿 불일치, 실행 기록 없으면 cron 미등록)
+> ⚠️ 확인용으로 `Bearer undefined`를 프로덕션에 보내지 말 것 — 뚫려 있으면 그 호출 자체가 계정·클립을 cascade 삭제한다.
+> 💡 Hobby 플랜은 로그 보존이 짧아 지난 실행 이력을 못 본다. 판정은 위처럼 **정상 시크릿 직접 호출**이 가장 확실하다(cron이 어차피 매일 하는 일이라 추가 위험 없음).
 
 **배포 UX 결함** (V-1·V-2 본체 완료 → `done.md`)
 
-- [ ] **플레이리스트 URL → `videoId` null → 썸네일이 플레이스홀더** (2026-07-28 발견, G-4 작업 중)
-  - `https://www.youtube.com/playlist?list=PL...`은 경로가 `/playlist`고 `v` 파라미터가 없어 [extractVideoId](lib/youtube.ts#L39-L55)가 **null**을 반환한다. 저장은 통과한다 — 능동 차단을 안 하기로 한 결정(2026-06-24, memory `playlist-out-of-scope`)대로다
-  - **문제는 "퇴화"가 아니라 불일치**다. 플레이어(`youtube-video-element`)는 `list` ID 폴백으로 **실제 재생에 성공**하는데, 카드만 [clipCard.tsx:23-24](features/video/components/clipCard.tsx#L23-L24)에서 `thumbnailUrl(null) → undefined`라 플레이스홀더로 뜬다. 내용은 멀쩡한데 목록에선 깨진 클립처럼 보인다
-  - OG도 같다 — [ogThumbnail](lib/youtube.ts#L89)이 `null`을 즉시 반환해 공유 카드에 이미지가 없다. 셋 중 [watchUrl](lib/youtube.ts#L77-L79)만 `fallback` 인자로 대비돼 있다
-  - 선택지: ⓐ 저장 시 거부(위 결정 번복) ⓑ `list` ID로 썸네일 유도 ⓒ 플레이스홀더를 "깨짐"이 아니라 의도된 상태로 보이게 디자인. **범위 재확인 필요** — 플레이리스트가 범위 외라면 ⓐ가 정직하다
-- [ ] **폴백 썸네일이 오류 화면처럼 읽힌다** — `public/fullback_video_thumbnail_placeholder.svg` (2026-07-28)
-  - **문구가 사실과 다르다**: 「재생할 영상이 없습니다」라고 쓰여 있으나 위 항목대로 **영상은 실제로 재생된다.** 없는 건 썸네일뿐인데 콘텐츠가 없다고 단언한다 → 「썸네일을 불러올 수 없어요」 정도의 약한 표현으로
-  - **`fullback`이 30px 텍스트로 화면에 노출된다** — `fallback` 오타이자 내부 용어다. 사용자에게 보일 이유가 없고 디버그 흔적처럼 읽힌다. 파일명도 같은 오타(`fullback_...`) — 파일명까지 고치면 [clipCard.tsx:24](features/video/components/clipCard.tsx#L24) 참조도 함께 수정
-  - 하드코딩 hex(`#1e293b`·`#0f172a`·`#94a3b8`)로 **항상 어두운 카드**라 라이트 테마에서 홀로 튄다. SVG 에셋이라 테마 토큰을 못 받는 구조 — 색을 옅게 가거나 컴포넌트로 대체할지 판단 필요(불변 제약 「하드코딩 hex 금지」의 예외 지점)
-  - 에디터 export 산물이라 모든 노드에 중복 인라인 `style`이 붙어 있다. 손볼 김에 정리
-- [ ] **루트 `og:image` 없음** — 홈·`/explore` 공유 시 이미지 없는 카드. 1200×630 정적 에셋 필요
-- [ ] **`convertIndicatorFormat` 자릿수 불일치** — `0:33 ~ 02:35`처럼 분 자리 zero-pad가 들쭉날쭉. OG description에 그대로 노출됨. 고치면 편집 리드아웃·클립 목록이 함께 바뀌므로 별건
+- [x] **플레이리스트 페이지 URL 거부** (2026-08-03) → `done.md`
+- [x] **폴백 썸네일이 오류 화면처럼 읽힌다** (2026-08-03) → `done.md`
+- [x] **루트 `og:image` + 브랜드 락업** (2026-08-03) → `done.md`
+- [x] **`convertIndicatorFormat` 자릿수 불일치** (2026-08-03) → `done.md`
 
-> `robots.txt`/`sitemap.ts`는 범위 밖.
+> `robots.txt`/`sitemap.ts`는 범위 밖. 이 묶음은 **전부 종료**.
+
+**의존성 취약점** (2026-08-03 등록 — `dev` 푸시 때 GitHub이 보고)
+
+- [ ] **Dependabot 44건 정리** — high 21 · moderate 22 · low 1
+
+`pnpm audit`으로 세면 34건(high 16 · moderate 17 · low 1)이다. GitHub은 경로별로 세어 수가 더 크게 잡히는데, **어느 쪽이든 같은 11개 패키지**에서 나온다.
+
+| 구분 | 패키지 |
+|---|---|
+| **직접 의존** | `next`(16.2.9) · `better-auth`(^1.6.19) · `postcss`(8.5.15) |
+| 전이 의존 | `sharp` · `hono` · `@hono/node-server` · `js-yaml` · `brace-expansion` · `body-parser` · `fast-uri` · `valibot` |
+
+**단순 버전 올리기로 안 끝날 수 있다** — `next`·`better-auth`는 이미 최신에 가깝다. 즉 남은 건 "업그레이드를 안 해서 생긴 부채"가 아니라 상위에서 아직 안 풀린 권고이거나, 해소하려면 메이저 이동이 필요한 쪽일 가능성이 있다. **먼저 개별 권고를 읽고 실제 도달 가능한 경로인지 판단할 것**(대부분 빌드 타임·서버 전용이라 이 앱에서 트리거되지 않을 수 있다).
+
+**시급하지 않은 이유**: 비공개 저장소 · 비상업 데모 · 익명 계정(개인식별정보 미수집). 다만 포트폴리오라 **저장소를 공개로 전환하는 순간 Security 탭이 첫인상에 포함된다** — 공개 전환이 트리거다.
+
+> `eslint` 9→10 보류(📦)와는 별건. 그쪽은 `eslint-plugin-react` 비호환이 원인이다.
 
 ---
 

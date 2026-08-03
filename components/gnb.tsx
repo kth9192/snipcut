@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BrandMark } from "@/components/brandMark";
+import { Wordmark } from "@/components/wordmark";
 import CuratorAvatar from "@/components/curatorAvatar";
 import useSession from "@/hooks/useSession";
 import { Button } from "@/components/ui/button";
@@ -56,10 +56,7 @@ function Gnb() {
             className="h-auto cursor-pointer px-2 py-1"
             onClick={moveToHome}
           >
-            <BrandMark className="size-5" />
-            <span className="font-heading text-xl font-bold tracking-tight">
-              Snipcut
-            </span>
+            <Wordmark size="sm" />
           </Button>
           <Button variant="ghost" asChild>
             <Link href="/explore">둘러보기</Link>

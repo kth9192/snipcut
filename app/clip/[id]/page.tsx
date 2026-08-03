@@ -1,5 +1,6 @@
 import ClipViewer from "@/features/video/components/clipViewer";
 import { convertIndicatorFormat } from "@/features/video/utils/time";
+import { BRAND_NAME } from "@/lib/brand";
 import client from "@/lib/db";
 import { ogThumbnail } from "@/lib/youtube";
 import { Metadata } from "next";
@@ -34,7 +35,9 @@ export async function generateMetadata({
   const description = `${clip.user.name}님이 자른 ${range} 구간 클립`;
   const url = `/clip/${clip.id}`;
   const thumbnail = await ogThumbnail(clip.videoId);
-  const images = thumbnail ? [{ ...thumbnail, alt: clip.name }] : [];
+  // 썸네일이 없으면 `images`를 아예 넘기지 않는다 — 빈 배열은 "이미지 없음"으로
+  // 확정돼 루트 `opengraph-image`까지 덮어버린다. 생략해야 그쪽으로 폴백된다.
+  const images = thumbnail ? [{ ...thumbnail, alt: clip.name }] : undefined;
 
   return {
     title: clip.name,
@@ -44,7 +47,7 @@ export async function generateMetadata({
       // Next는 하위 라우트의 openGraph로 루트 것을 **대체**한다(병합 아님).
       // siteName·locale을 여기 다시 적지 않으면 공유 카드에서 서비스명이 사라진다.
       type: "video.other",
-      siteName: "Snipcut",
+      siteName: BRAND_NAME,
       locale: "ko_KR",
       title: clip.name,
       description,
@@ -55,7 +58,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title: clip.name,
       description,
-      images: images.map((image) => image.url),
+      images: images?.map((image) => image.url),
     },
   };
 }

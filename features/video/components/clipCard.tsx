@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { convertIndicatorFormat } from "../utils/time";
 import CuratorAvatar from "@/components/curatorAvatar";
+import ClipThumbnailFallback from "./clipThumbnailFallback";
 
 interface ClipCardProps {
   publicClip: PublicClip;
@@ -11,6 +12,8 @@ interface ClipCardProps {
 }
 
 function ClipCard({ publicClip, showAuthor = true }: ClipCardProps) {
+  const thumbnail = thumbnailUrl(publicClip.videoId);
+
   return (
     <li className="flex flex-col group">
       <Link
@@ -18,16 +21,17 @@ function ClipCard({ publicClip, showAuthor = true }: ClipCardProps) {
         className="block overflow-hidden rounded-md transition-all duration-300 group-hover:-translate-y-0.5 group-hover:scale-[1.02]"
       >
         <div className="relative aspect-video w-full overflow-hidden rounded-md bg-black">
-          <Image
-            src={
-              thumbnailUrl(publicClip.videoId) ??
-              "/fullback_video_thumbnail_placeholder.svg"
-            }
-            alt={publicClip.name}
-            fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
-          />
+          {thumbnail ? (
+            <Image
+              src={thumbnail}
+              alt={publicClip.name}
+              fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              className="object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          ) : (
+            <ClipThumbnailFallback />
+          )}
           <span className="absolute top-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white">
             {convertIndicatorFormat(publicClip.endAt - publicClip.startAt)}
           </span>

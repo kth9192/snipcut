@@ -64,13 +64,13 @@ export function useVideoControl() {
       const field = String(parsed.error.issues[0]?.path[0] ?? "");
       const messages: Record<string, string> = {
         name: "클립 이름을 입력해주세요",
-        videoUrl: "영상을 먼저 불러와주세요",
         startAt: "클립 구간을 다시 설정해주세요",
         endAt: "클립 구간을 다시 설정해주세요",
       };
+
       useSystemStore
         .getState()
-        .showToast(messages[field] ?? "입력값을 확인해주세요");
+        .showToast(messages[field] ?? parsed.error.issues[0].message);
       return;
     }
 

@@ -40,8 +40,8 @@
 | Phase G — G-3 | 도착지 프로필 `/curator/[id]` 서버 컴포넌트 전환 + bio 데이터 계층 | 2026-07-24 | `generateMetadata`(0클립 `noindex`)·서버 `_count`·`notFound`, `User.description` 마이그레이션. 커밋 `447bec7`·`2e3f644` (세부 아래) |
 | Phase G — G-1a | 익명 기본 닉네임 자동생성 + 표시-시점 폴백 폐기 | 2026-07-28 | `generateName`으로 `Anonymous {4자리}`, `DEFAULT_ANON_NAME`·`hasNickname` 삭제. 크로스임포트 제약이 상수 소멸로 함께 해소. 브라우저 검증 (세부 아래) |
 | Phase G — G-4 | 통로 연결 — 카드·뷰어 작성자 링크 + OG 작성자명 | 2026-07-28 | prop 타입 `Video`→`PublicClip` 상향, `showAuthor` 플래그(프로필에선 off), OG description에 작성자명 선두 배치 (세부 아래) |
-| Phase G — G-5 | bio 편집 경로 — `inferAdditionalFields` + 프로필 폼 통합 | 2026-07-28 | `required:false` 보정, 닉네임 폼을 `profileForm`으로 통합(저장 1회), bio 160자. 브라우저 왕복 검증 (세부 아래) |
-| Phase G — 잔재 정리 | 죽은 데이터 경로 삭제 + 프로필 목록 「더보기」·상태 화면 | 2026-07-28 | 라우트·훅·키팩토리·DTO 파서 제거(타입만 존치), `fetchNextPage`+`EmptyState`+error 분기. **→ Phase G 종료** (세부 아래) |
+| Phase G — G-5 | bio 편집 경로 — `inferAdditionalFields` + 프로필 폼 통합 | 2026-07-31 | `required:false` 보정, 닉네임 폼을 `profileForm`으로 통합(저장 1회), bio 160자. 브라우저 왕복 검증 (세부 아래) |
+| Phase G — 잔재 정리 | 죽은 데이터 경로 삭제 + 프로필 목록 「더보기」·상태 화면 | 2026-07-31 · 08-03 | 라우트·훅·키팩토리·DTO 파서 제거(타입만 존치), `fetchNextPage`+`EmptyState`+error 분기. **→ Phase G 종료** (세부 아래) |
 
 ---
 
@@ -433,11 +433,11 @@ axios·fetch 공용 자체봉투 `{ ok:true; data } | { ok:false; error }`를 �
 
 > **회귀 1건(R7)**: `description`을 select에 넣자 프로필이 전부 "불러오기 실패" — nullable 컬럼은 값이 없으면 `null`인데 DTO zod가 `.optional()`(undefined만 허용)이었다. `.nullish()`로 수정. 규칙 `rules.md` R7.
 > **잔재(2026-07-27 발견)**: 서버 전환으로 `GET /api/curator/[id]`·`useCuratorProfile`·`curatorKeys`가 호출자 0이 됨 + 프로필 목록에 「더보기」 미노출 → `plan.md` Phase G 「G-3 잔재」로 이관. 규칙 `rules.md` R8.
-> **처분 완료(2026-07-28)**: 위 데이터 경로 4개 삭제 ↓ 「G-3 잔재 — 데이터 경로 처분」. 「더보기」는 계속 열림.
+> **처분 완료(2026-07-31)**: 위 데이터 경로 4개 삭제 ↓ 「G-3 잔재 — 데이터 경로 처분」. 「더보기」는 2026-08-03 완료.
 
 ---
 
-## G-3 잔재 — 죽은 데이터 경로 처분 (2026-07-28)
+## G-3 잔재 — 죽은 데이터 경로 처분 (2026-07-31)
 
 G-3 서버 전환이 **HTTP 경계 자체를 없앴는데** 그 경계에 붙어 있던 사슬(라우트 → axios → zod 파싱 → RQ 캐시)이 사흘간 남아 있었다. R8이 예고한 청구서를 별도 작업으로 치른 것.
 
@@ -462,7 +462,7 @@ zod 스키마는 *HTTP 경계에서 `unknown`을 검증*하려고 있었다. 서
 
 > `/api/curator/[id]`는 배포된 공개 URL이라 삭제 후 404가 된다. 문서화해 공개한 API가 아니고 우리 클라 전용이라 외부 소비자는 없다.
 
-### 프로필 목록 「더보기」 + 상태 화면 정합 (2026-07-28)
+### 프로필 목록 「더보기」 + 상태 화면 정합 (2026-08-03)
 
 헤더는 서버 `_count`로 **정확한 클립 수**를 보여주는데 목록은 무한쿼리 첫 페이지(20개)에서 멈춰 있었다 — 클립 21개 이상인 큐레이터에서 둘이 어긋난다.
 
@@ -481,7 +481,7 @@ zod 스키마는 *HTTP 경계에서 `unknown`을 검증*하려고 있었다. 서
 
 ---
 
-## 🏁 Phase G 종료 (2026-07-28)
+## 🏁 Phase G 종료 (2026-08-03)
 
 **범위**: 작성자를 "표시"가 아니라 **탭 가능한 발견 통로**로 심는다 — 공유 표면에 정체성 → `/curator/[id]` 도착지 → 큐레이터의 다른 클립.
 
@@ -570,7 +570,7 @@ G-4 착수 전 대조에서 「`DEFAULT_ANON_NAME`을 `features/video`가 못 �
 
 ---
 
-## Phase G — G-5 bio 편집 경로 (2026-07-28)
+## Phase G — G-5 bio 편집 경로 (2026-07-31)
 
 `User.description` 컬럼과 서버 `additionalFields`는 G-3에서 이미 있었으나 **편집 경로가 없어 값이 항상 `null`** 이었다. 프로필의 bio 자리가 영원히 비는 상태를 푼다.
 
@@ -592,9 +592,157 @@ G-4 착수 전 대조에서 「`DEFAULT_ANON_NAME`을 `features/video`가 못 �
 ### 검증
 
 - `pnpm lint` 0 problems · `pnpm build` 통과
-- 브라우저 왕복 검증(사용자, 2026-07-28): 저장 → **새로고침 후 유지** → `/curator/[id]` 표시 → 비우고 저장 시 사라짐 → 닉네임만 바꿔도 소개 유지. 새로고침 유지가 핵심 관문이었다 — `required:false`와 `inferAdditionalFields` 중 하나만 어긋나도 저장은 성공처럼 보이고 값이 안 남는다
+- 브라우저 왕복 검증(사용자, 2026-07-31): 저장 → **새로고침 후 유지** → `/curator/[id]` 표시 → 비우고 저장 시 사라짐 → 닉네임만 바꿔도 소개 유지. 새로고침 유지가 핵심 관문이었다 — `required:false`와 `inferAdditionalFields` 중 하나만 어긋나도 저장은 성공처럼 보이고 값이 안 남는다
 
-> **폼 라이브러리 판단(2026-07-28)**: TanStack Form 도입을 검토했으나 **보류**. 호환성 문제는 없으나(React 19.2.7·Next 16.2.9 지원, 공개 API가 `use` 접두사를 지켜 R3 위험 없음) 코드베이스 전체에 `<form>`이 이 하나뿐이고 필드 2개·검증 두 줄이라 YAGNI. 도입 신호: 폼 3개 이상 / 필드별 비동기 검증(닉네임 중복 등) / 멀티스텝 폼 상태.
+> **폼 라이브러리 판단(2026-07-31)**: TanStack Form 도입을 검토했으나 **보류**. 호환성 문제는 없으나(React 19.2.7·Next 16.2.9 지원, 공개 API가 `use` 접두사를 지켜 R3 위험 없음) 코드베이스 전체에 `<form>`이 이 하나뿐이고 필드 2개·검증 두 줄이라 YAGNI. 도입 신호: 폼 3개 이상 / 필드별 비동기 검증(닉네임 중복 등) / 멀티스텝 폼 상태.
+
+---
+
+## `convertIndicatorFormat` 자릿수 통일 (2026-08-03)
+
+같은 화면에 `0:33`과 `02:35`가 섞여 나왔다. 1시간 미만 분기만 분을 zero-pad하고 있었기 때문(`time >= 60` 분기의 `zeroFormatter(minute)`).
+
+**규칙 확정**: 미디어 플레이어 관례대로 **맨 앞 단위만 채우지 않는다** — 1시간 미만은 `M:SS`, 1시간 이상은 `H:MM:SS`. 그래서 `1:05:03`(시가 안 채워짐)은 원래 맞았고, `02:35`만 틀렸다.
+
+가운데 분기의 패딩을 빼자 마지막 분기(`time < 60`)와 **완전히 같아져** 3분기가 2분기로 줄었다 — `time < 60`이면 `minute`이 0이라 `${minute}:${pad(second)}`가 그대로 `0:33`을 만든다.
+
+**영향**: 표시 6곳(OG description·클립 길이 배지·내 클립 목록·뷰어 range/length·편집 리드아웃). **저장·파싱 경로 없음** — 전부 화면 출력이라 데이터 영향 0.
+
+**회귀 고정**: `test/time.test.ts` 신설(4 describe / 경계 60초·3600초 포함, `currentTime`이 실수로 들어오는 케이스도). 이 함수는 "분을 채우는 게 자연스러워 보이는" 착시가 있어 다시 건드릴 여지가 컸다.
+
+검증: `pnpm test` 14/14 · lint 0 · build 통과.
+
+---
+
+## 플레이리스트 페이지 URL 거부 (2026-08-03)
+
+「썸네일이 플레이스홀더로 뜬다」로 등록됐던 항목인데, **문제는 썸네일이 아니라 저장이었다.**
+
+### 무엇이 깨져 있었나
+
+`youtube.com/playlist?list=PL...`은 경로가 `/playlist`고 `v`가 없어 `extractVideoId`가 `null`을 반환한다. 그런데 저장은 통과했고(2026-06-24 「능동 차단 안 함」 결정), `videoId: null`인 행이 만들어졌다.
+
+**소스 확인** — `youtube-video-element@1.9.0`은 영상 ID를 못 찾으면 `PLAYLIST_MATCH_SRC`로 `list`를 뽑아 `listType:"playlist"`로 **목록 전체를 임베드**한다. 그래서 재생은 된다. 하지만 `currentTime`은 "지금 틀고 있는 영상" 기준이라, 저장한 `startAt~endAt`이 **어느 영상에든 붙는다.** 소유자가 순서를 바꾸면 다른 장면이 나온다 → **재현 불가능한 클립**.
+
+저장 직후엔 정상으로 보이고(플레이리스트가 1번부터 시작하니까) 나중에 조용히 어긋나는 종류였다. 썸네일 깨짐이 그나마 유일한 시각적 단서였다 — 그래서 `list`로 썸네일을 채우는 안(ⓑ)은 **그 단서마저 지우므로 가장 나빴다.**
+
+### 결정: 거부 (ⓐ)
+
+**범위는 생각보다 좁다.** URL이 두 종류인데 하나는 이미 정상이었다:
+
+| URL | 상태 |
+|---|---|
+| `watch?v=X&list=Y` (목록 안에서 영상 보다 복사) | ✅ 원래 정상 — `v`를 뽑고 `list`는 무시 |
+| `playlist?list=Y` (목록 페이지 복사) | ❌ 거부 대상 |
+
+②에서 개별 영상을 뽑는 건 **파싱으로 불가능**하다 — URL에 영상 정보가 없다. YouTube Data API로 조회해도 "몇 번째를 고를 것인가"는 우리가 찍는 것이다. 즉 *못 다루는 형식*이 아니라 **사용자가 영상을 지정하지 않은 입력**이라, 거부하고 안내하는 게 정직하다.
+
+정식 지원도 결국 개별 영상 ID로 환원된다(`list`+인덱스는 순서가 바뀌면 깨짐) — 그건 ①이 이미 하는 일이다. "여러 영상에 걸친 클립"은 별도 디렉션(memory `playlist-out-of-scope`).
+
+### 구현
+
+`videoRequestSchema.videoUrl`에 `extractVideoId(url) !== null` refine **한 곳**. 서버 `POST /api/video`와 클라 `saveClip`이 같은 스키마를 `safeParse`하므로 양쪽이 함께 막힌다(파일 주석의 "단일 소스" 의도 그대로).
+
+- `z.url()`과 refine의 메시지를 **갈라** 빈 주소("영상을 먼저 불러와 주세요")와 영상 미지정("영상 하나를 지정하는 유튜브 주소를 넣어주세요")을 구분
+- `useVideoControl`의 메시지 맵에서 `videoUrl` 항목 **삭제** — 맵이 먼저 잡혀 zod 메시지를 가리고 있었다. 이제 맵 우선·zod 폴백으로 필드별 문구가 자연스럽게 흐른다
+- zod 4에서 `message:`는 **deprecated**(`api.d.cts` `@deprecated ... Use 'error' instead`) → 파일 내 기존 refine까지 `error:`로 통일
+
+### 부수 발견 — vitest에 `@/` alias가 없었다
+
+새 테스트가 `Cannot find package '@/lib/youtube'`로 실패. `vitest.config.ts`가 아예 없어 **`@/`를 임포트하는 모듈은 테스트에서 불러올 수조차 없는** 상태였다. 기존 테스트(youtube·cron-help)가 통과한 건 그 대상들이 앱 내부 모듈을 임포트하지 않아 우연히 안 걸린 것.
+
+`vitest.config.ts` 신설로 tsconfig `paths`와 정렬 → 앞으로 앱 모듈 대부분이 테스트 가능해졌다.
+
+### 검증
+
+`test/video-schema.test.ts` 신설(통과/거부/메시지 분기) + `youtube.test.ts`에 플레이리스트 케이스 추가 — 기존 테스트에 **정작 `/playlist?list=`가 빠져 있었다.**
+`pnpm test` 21/21 · lint 0 · build 통과.
+
+> **남은 영향**: 신규 클립은 `videoId`가 항상 채워지므로 폴백 썸네일은 기존 `videoId=null` 행에서만 뜬다.
+
+---
+
+## 폴백 썸네일 — SVG 에셋 → 컴포넌트 (2026-08-03)
+
+바로 위 항목의 남은 짝. 「재생할 영상이 없습니다」라는 **틀린 문구**와 `fullback` 오타가 30px로 화면에 노출되고 있었다(`public/fullback_video_thumbnail_placeholder.svg`).
+
+### 왜 문구가 틀렸나
+
+없는 건 **썸네일뿐**이고 영상은 실제로 재생된다. 오류 화면처럼 읽히는데 사실은 오류가 아니었다. `fullback`은 브랜드명도 아니다 — 브랜드는 `Snipcut`([layout.tsx:27](app/layout.tsx#L27)) — 그냥 `fallback` 오타이자 내부 용어라 사용자에게 보일 이유가 없었다.
+
+**추가로**: viewBox가 `710×450`(1.58:1)인데 배경 `rect`는 `680×383`이라 우·하단에 빈 여백이 있었고, 카드는 `aspect-video`(1.78:1) + `object-cover`라 **위아래가 잘렸다.** 즉 잘 읽히지도 않는 자리에서 틀린 내용만 차지하고 있었다.
+
+### 결정: 설명 문구를 없애고 브랜드 마크만
+
+「썸네일을 불러올 수 없어요」류로 **약하게 고쳐 쓰는 안은 기각**했다. 카드 크기에서 어차피 읽히지 않으면서 "무언가 실패했다"는 인상만 남긴다. 대신 `BrandMark` + `Snipcut` 워드마크만 두어 빈 칸이 **의도된 상태**로 읽히게 했다.
+
+### 구현: 정적 에셋 → React 컴포넌트
+
+SVG 파일이라 테마 토큰을 못 받아 하드코딩 hex(`#1e293b`·`#0f172a`·`#94a3b8`)로 **항상 어두운 카드**였다 — 라이트 전용 테마에서 홀로 튀는데다 불변 제약 「하드코딩 hex 금지」의 예외 지점이었다.
+
+`features/video/components/clipThumbnailFallback.tsx` 신설로 `bg-muted`·`text-muted-foreground`를 그대로 받게 하니 **예외 자체가 소멸**했다. `clipCard`는 `thumbnailUrl() ?? "/fullback_...svg"` 폴백을 삼항 분기로 바꿔 `<Image>`와 컴포넌트를 가른다. 폴백은 순수 장식이므로 `aria-hidden`(클립 제목은 이미 카드 오버레이에 있다).
+
+에디터 export 산물이라 모든 노드에 붙어 있던 중복 인라인 `style`, 오타 파일명(`fullback_...`) 모두 파일 삭제로 함께 정리됐다.
+
+### 검증
+
+`tsc --noEmit` 0 · eslint 0. 참조는 `clipCard.tsx` 한 곳뿐이라 삭제 후 잔여 참조 없음.
+
+---
+
+## 브랜드 락업 + 루트 og:image (2026-08-03)
+
+### 경위 — 이름을 바꾸려다 안 바꿨다
+
+`Snipcut`이 선점된 이름이라는 제보로 시작했으나, 확인 결과 **미용실**과 **MS Store 스크린샷 도구**였다. 둘 다 동종 SaaS가 아니고 비상업 포트폴리오라 분쟁 소지도 SEO 경쟁도 약하다 → **개명 기각**(Looplet·Curio 등 후보군 폐기).
+
+**대신 그 스크린샷 도구가 진짜 문제를 알려줬다.** 소프트웨어 맥락에서 `snip`은 Windows Snipping Tool 때문에 **화면 캡처**로 먼저 읽힌다. 같은 이름의 스크린샷 도구가 실제로 존재한다는 게 그 증거다. 이름을 버릴 이유는 아니고, **혼자 두지 말라**는 신호다.
+
+### 결정: 카테고리 디스크립터를 워드마크에 고정
+
+시적인 태그라인이 아니라 카테고리를 못박는 짧은 말이 필요했다 — 기존 카피(meta description·히어로 문장)는 길어서 썸네일 크기에서 그 역할을 못 한다.
+
+**`유튜브에서 좋아하는 구간만`** 확정. 「유튜브」가 들어갈 것을 제약으로 뒀다(오독 차단이 목적이므로).
+
+`lib/brand.ts`에 `BRAND_NAME`·`BRAND_DESCRIPTOR`·`BRAND_DESCRIPTION` 단일 소스 신설. 코드 곳곳에 흩어져 있던 `"Snipcut"` 리터럴 7곳을 흡수했다.
+
+`components/wordmark.tsx`(마크+이름, `sm`/`md`/`lg`) 신설 → GNB·홈 히어로·폴백 썸네일이 같은 비율을 공유한다. 색은 상속(`BrandMark`가 `stroke-current`)이라 폴백에선 `text-muted-foreground` 하나로 전체가 죽는다.
+
+### og:image — 정적 에셋이 아니라 `ImageResponse`
+
+「1200×630 이미지 제작 선행이라 코딩 작업이 아님」으로 미뤄뒀던 항목인데, `next/og`의 `ImageResponse`를 쓰면 **코드로 끝난다**. `app/opengraph-image.tsx` 하나로 홈·`/explore`·`/privacy`·`/settings` 전부 커버(런타임 확인).
+
+디자인은 앱의 작업 패널과 같은 카드 형태 — 공유 카드에서도 같은 제품으로 읽히게.
+
+### 걸린 것 ① — Satori는 `woff2`를 못 읽는다
+
+저장소 본문 폰트는 `PretendardVariable.woff2` 하나뿐이라 그대로 두면 **한글이 두부(□)로 나온다.** 정적 TTF 원본은 2.6MB씩이라 그대로 커밋할 수도 없었다.
+
+→ **서브셋**. 이 이미지에 실제로 그려지는 글자 + ASCII만 남겨 **2.6MB → 46KB/48KB**.
+
+재생성 절차(문구를 바꾸면 다시 떠야 한다):
+
+```
+# Pretendard v1.3.9 릴리스 zip에서 public/static/alternative/*.ttf 추출
+npm i subset-font   # 임시 작업 디렉터리에서
+# subsetFont(buf, ASCII + 그릴 문자열, { targetFormat: "truetype" })
+#   Bold   → app/fonts/Pretendard-og-Bold.ttf     (워드마크 "Snipcut")
+#   Medium → app/fonts/Pretendard-og-Medium.ttf   (디스크립터)
+```
+
+### 걸린 것 ② — Satori는 CSS 변수도 Tailwind도 모른다
+
+인라인 스타일에 실제 색을 넣어야 해서 `globals.css :root`의 oklch를 sRGB로 환산해 수동 동기화했다(`--primary` `oklch(0.577 0.241 26)` → `#e6001b`). 불변 제약 「하드코딩 hex 금지」가 닿지 않는 **렌더러 밖** 영역이라 파일 상단에 명시.
+
+### 부수 수정 2건
+
+- **`/privacy` 제목이 두 번 붙고 있었다** — `title: "개인정보처리방침 — Snipcut"`인데 루트 template이 `%s · Snipcut`이라 실제 렌더는 `개인정보처리방침 — Snipcut · Snipcut`. 서비스명을 빼서 `개인정보처리방침 · Snipcut`으로 교정
+- **`videoId=null` 클립의 공유 카드에 이미지가 아예 없었다** — `images: []`(빈 배열)은 "이미지 없음"으로 확정돼 루트 `opengraph-image`까지 덮는다. `undefined`로 바꿔 폴백되게 함. *DB가 비어 있어 런타임 확인은 못 함 — 형제 라우트 상속만 확인.*
+
+### 검증
+
+`tsc --noEmit` 0 · eslint 0 · build 통과 · `pnpm test` 21/21.
+`next start`로 실제 PNG를 받아 **육안 확인**(한글 정상, 두부 없음) + `/privacy`·`/explore`·`/settings` og:image 상속 확인.
 
 ---
 
