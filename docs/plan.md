@@ -14,8 +14,7 @@
 | 상태 | 항목 | 남은 내용 |
 |------|------|-----------|
 | ❓ **결정 필요** | **다음 방향** | G 종료로 개발 항목이 비었다. 기본 탐색(정렬·검색·필터) → M(집계) → N(시맨틱) 순이 유력하나 착수 미정 |
-| 🧹 정리 | **dead code** | `time.ts` 미사용 export 2건 · 미사용 의존성 3건. 짧고 독립적이라 언제든 |
-| ⚠️ **배포 격차** | **`dev` → `main` 병합** | dev가 main보다 **21커밋 앞섬**. cron fail-closed 가드를 포함한 Phase G 전체가 프로덕션에 없다. PR만 만들면 됨 |
+| ⚠️ **배포 격차** | **`dev` → `main` 병합** | dev가 main보다 크게 앞섬. cron fail-closed 가드 + Phase G 전체 + FK 제약 마이그레이션이 프로덕션에 없다. PR만 만들면 됨 |
 | 🐛 소규모 | 플레이리스트 URL 썸네일 깨짐 · 루트 `og:image` 없음 · `convertIndicatorFormat` 자릿수 | 각각 별건 분리 |
 | ❓ 미결정 | **좋아요 도입** | 여부 + TTL 제약(익명 정리로 카운트 감소) 처리 방식 |
 | 📦 보류 | 기본 탐색 → M(집계) → N(시맨틱) · `(public)` 라우트그룹 · 슬라이더 엣지 · eslint 9→10 | 착수 미정 |
@@ -35,13 +34,6 @@
 
 ---
 
-## 🧹 잔여 dead code (별건, 착수 미정)
-
-- [ ] `features/video/utils/time.ts`의 **`minuteTickFormatter`·`generateRandomNumber` 호출자 0** — 삭제 후보
-  - G-1a에서 `generateRandomNumber`를 **의도적으로 재사용하지 않았다**(시간 포맷 모듈·video 피처라 위치가 틀렸고, `lib/auth.ts`가 video에 의존하게 됨). 여전히 호출자 0이므로 예정대로 삭제
-- [ ] **미사용 의존성 3건** — `date-fns`·`@tabler/icons-react`·`classnames`(각각 `Intl.DateTimeFormat`·lucide·`cn`으로 대체됨). 위 dead export와 한 커밋으로
-
----
 
 ## 🔒 열림 — 검증·소규모 (별건)
 

@@ -52,7 +52,6 @@ Next.js 16 App Router + Prisma/NeonDB + better-auth(anonymous) 조합. 서버 �
   - ⚠️ **스토어·커스텀 훅은 예외 없이 `use` 접두사.** 어기면 린트(`react-hooks/incompatible-library`)도 컴파일러도 못 잡는다 — 둘 다 이름으로 판별한다.
   - ⚠️ `babel-plugin-react-compiler` `1.0.0` vs Next 16.2.9가 테스트한 `0.0.0-experimental-1371fcb-20260227`. peer가 `"*"`(optional)이라 어긋나도 경고 없음.
 - **ESLint 10 보류** — `eslint-plugin-react`가 eslint 10 비호환(`context.getFilename` 제거). **직접 의존이 아니라 `eslint-config-next` 경유 전이 의존**이라 우리가 못 고치고 상류 갱신을 기다려야 한다(U-4).
-- ⚠️ **미사용 잔존 의존성**(2026-07-27) — `date-fns`·`@tabler/icons-react`·`classnames` import 0건. 각각 `Intl.DateTimeFormat`(`formatClipDate`)·lucide·`cn`으로 대체됨.
 - **모듈 경계 룰** — `eslint.config.mjs`가 `features/auth` ↔ `features/video` 상호 임포트를 **에러로 금지**한다. 두 feature가 공유할 상수·타입은 feature 밖(`lib/`·`components/`)에 둘 것 → R9.
 - **테스트 위치** — 앱 코드가 아니라 루트 `test/`(`youtube.test.ts`·`cron-auth.test.ts`).
 - **빌드** — `build`가 `prisma migrate deploy && next build`라 **배포 시 마이그레이션이 자동 적용**된다. dev 포트는 8080.
@@ -99,7 +98,6 @@ features/{auth,curator,video}/  # api·components·hooks·stores·types·utils �
 ├─ video/components/clipViewer.tsx    # 공개 클립 상세 본문 — PublicClip, 작성자 링크 상시 노출
 ├─ video/types/video.ts               # Video · PublicClip(+ClipAuthor) · zod 요청 스키마
 └─ video/utils/time.ts                # convertSliderFormat·convertIndicatorFormat·formatClipDate
-                                      #   ⚠️ minuteTickFormatter·generateRandomNumber는 호출자 0
 
 lib/
 ├─ auth.ts                    # better-auth 서버 (anonymous + generateName + Prisma + additionalFields.description)
@@ -240,7 +238,6 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 | ESLint | 9→10 보류: `eslint-plugin-react`(전이 의존)가 eslint 10 비호환(`context.getFilename` 제거) |
 | 배포 | `BETTER_AUTH_SECRET` 미설정 시 재시작마다 세션 무효화 / `CRON_SECRET` 필요 |
 | `/explore` | 첫 페이지 서버 렌더(SEO) 미적용 — MVP 이후 |
-| dead code | `time.ts`의 `minuteTickFormatter`·`generateRandomNumber` 호출자 0 / 미사용 의존성 `date-fns`·`@tabler/icons-react`·`classnames` |
 | SEO | `robots.txt`·`sitemap.ts` 없음 · 루트 `og:image` 없음(하위 `/clip/[id]`만 썸네일 보유) |
 | 폴백 썸네일 | `videoId`가 null인 클립(플레이리스트 URL 등)은 플레이스홀더 SVG로 떨어지는데 **영상은 실제 재생된다** — 문구(「재생할 영상이 없습니다」)가 사실과 어긋나고 `fullback` 오타가 화면에 노출됨. `plan.md` 🐛 |
 
