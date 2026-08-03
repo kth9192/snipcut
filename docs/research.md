@@ -115,7 +115,7 @@ lib/
 └─ youtube.ts                 # extractVideoId(url) · thumbnailUrl·ogThumbnail·watchUrl
    (db.ts=PrismaNeon, utils.ts=cn)
 
-components/gnb.tsx            # 전역 헤더. 아바타 + 닉네임(미설정 시 폴백 문구)→/settings
+components/gnb.tsx            # 전역 헤더. 아바타 + 닉네임 그대로 렌더(폴백 없음)→/settings
 components/curatorAvatar.tsx  # 이니셜 원형 (닉네임 첫 글자 + user.id 해시 hue)
    (footer·brandMark·spinner·Toast·globalToast·emptyState·ui/*는 이름대로)
 
@@ -140,7 +140,8 @@ test/                         # vitest — 앱 코드가 아니라 루트에 분
 > Neon 대시보드는 pooled 문자열을 기본으로 내미니 **재설정할 때 호스트를 눈으로 확인할 것.**
 
 ```prisma
-// relationMode = "prisma" (DB FK 없이 앱 레벨 관계)
+// DB 레벨 외래키 + ON DELETE CASCADE (마이그레이션 20260803011022_add_user_foreign_keys)
+// 옛 relationMode="prisma"(앱 레벨 관계)는 제거됨 — cascade를 DB가 보장한다
 
 // better-auth core
 model User {
