@@ -13,9 +13,9 @@
 
 | 상태 | 항목 | 남은 내용 |
 |------|------|-----------|
-| ❓ **결정 필요** | **다음 방향** | G 종료로 활성 항목이 비었다. 기본 탐색(정렬·검색·필터) → M(집계) → N(시맨틱) 순이 유력하나 착수 미정 |
+| ❓ **결정 필요** | **다음 방향** | G 종료로 개발 항목이 비었다. 기본 탐색(정렬·검색·필터) → M(집계) → N(시맨틱) 순이 유력하나 착수 미정 |
 | 🧹 정리 | **dead code** | `time.ts` 미사용 export 2건 · 미사용 의존성 3건. 짧고 독립적이라 언제든 |
-| 🔒 검증 | **cron 인증** | 헤더 없이 401 확인 + `CRON_SECRET` Vercel 반영 확인 |
+| ⚠️ **배포 격차** | **main 병합** | `feature/curator`가 main보다 **21커밋 앞섬**. cron fail-closed 가드를 포함한 Phase G 전체가 프로덕션에 없다 |
 | 🐛 소규모 | 플레이리스트 URL 썸네일 깨짐 · 루트 `og:image` 없음 · `convertIndicatorFormat` 자릿수 | 각각 별건 분리 |
 | ❓ 미결정 | **좋아요 도입** | 여부 + TTL 제약(익명 정리로 카운트 감소) 처리 방식 |
 | 📦 보류 | 기본 탐색 → M(집계) → N(시맨틱) · `(public)` 라우트그룹 · 슬라이더 엣지 · eslint 9→10 | 착수 미정 |
@@ -45,12 +45,19 @@
 
 ## 🔒 열림 — 검증·소규모 (별건)
 
-**cron 인증** (배포는 2026-07-20 완료, fail-closed 가드 적용됨 → `done.md`)
+**cron 인증** — ⚠️ **fail-closed 가드가 프로덕션에 없다** (2026-07-28 확인)
 
-- [ ] `/api/cron/cleanup`을 `Authorization` 헤더 없이 호출 → 401 확인
-- [ ] `CRON_SECRET`이 Vercel에 실제로 들어갔는지 확인
+- [x] `CRON_SECRET`이 Vercel Production에 설정됨 (2026-07-28 대시보드 확인)
+- [x] 401 판정 로직은 `test/cron-auth.test.ts` 6케이스로 커버(헤더 없음·스킴·대소문자·공백·빈 시크릿·`Bearer undefined`) — 별도 네트워크 프로브 불필요
+- [ ] **`feature/curator` → `main` 병합** ← 실질 잔여 항목
 
-> ⚠️ **`Bearer undefined`로 찔러보지 말 것** — 뚫려 있으면 그 호출이 `deleteMany`를 실행해 계정·클립이 cascade 삭제된다. 확인은 대시보드에서, 프로브는 헤더 없음/임의 값으로만.
+**상황**: `lib/cron-help.ts`(fail-closed)는 `feature/curator`에만 있고 `origin/main`엔 없다. 프로덕션 라우트는 아직 `authorization !== \`Bearer ${process.env.CRON_SECRET}\`` 직접 비교라, **시크릿이 없으면 기대값이 리터럴 `"Bearer undefined"`가 되어 그 문자열만으로 `deleteMany`가 열린다**(`test/cron-auth.test.ts`가 회귀 방지로 박아둔 케이스).
+
+지금은 시크릿이 설정돼 있어 **실제 위험은 없다.** 다만 안전이 *환경변수 존재*에만 걸려 있어, 키 회전 중 공백·환경 이전·실수로 인한 삭제 시 그 순간 열린다. Vercel Cron은 **프로덕션 배포에서만** 돌므로 preview/브랜치엔 해당 없음.
+
+> ⚠️ 확인용으로 `Bearer undefined`를 프로덕션에 보내지 말 것 — 뚫려 있으면 그 호출 자체가 계정·클립을 cascade 삭제한다. 판정은 대시보드·테스트로.
+
+- [ ] 병합 후 Vercel Cron Logs에서 최근 실행이 `200 {deleted:N}`인지 확인 (401이면 시크릿 불일치, 실행 기록 없으면 cron 미등록)
 
 **배포 UX 결함** (V-1·V-2 본체 완료 → `done.md`)
 
