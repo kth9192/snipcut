@@ -196,7 +196,7 @@ model Video {
 | `useUploadClip` | `useMutation` | 저장 → `list` 무효화 |
 | `useRemoveClip` | `useMutation` | 삭제 → `list` 무효화 |
 | `useToggleClipPublic` | `useMutation` | 공개 토글 → 낙관적 갱신 + `list` 무효화 |
-| `usePublicClipList(userId?)` | `useInfiniteQuery` | `/explore` 갤러리 + 큐레이터 프로필 목록 (서버 `nextCursor:null` → RQ `undefined` 매핑) |
+| `usePublicClipList(userId?)` | `useInfiniteQuery` | `/explore` 갤러리 + 큐레이터 프로필 목록 (서버 `nextCursor:null` → RQ `undefined` 매핑). `retry:false` — 실패 시 즉시 에러 화면, 복구는 새로고침 |
 
 ---
 
@@ -240,7 +240,6 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 | ESLint | 9→10 보류: `eslint-plugin-react`(전이 의존)가 eslint 10 비호환(`context.getFilename` 제거) |
 | 배포 | `BETTER_AUTH_SECRET` 미설정 시 재시작마다 세션 무효화 / `CRON_SECRET` 필요 |
 | `/explore` | 첫 페이지 서버 렌더(SEO) 미적용 — MVP 이후 |
-| 큐레이터 프로필 | 목록 「더보기」 미노출 → 클립 21개 이상이면 헤더 count와 목록이 어긋남 (+ 빈 상태가 생 `<div>`이고 error 분기 없음 — `/explore`의 `EmptyState`와 불일치) |
 | dead code | `time.ts`의 `minuteTickFormatter`·`generateRandomNumber` 호출자 0 / 미사용 의존성 `date-fns`·`@tabler/icons-react`·`classnames` |
 | SEO | `robots.txt`·`sitemap.ts` 없음 · 루트 `og:image` 없음(하위 `/clip/[id]`만 썸네일 보유) |
 | 폴백 썸네일 | `videoId`가 null인 클립(플레이리스트 URL 등)은 플레이스홀더 SVG로 떨어지는데 **영상은 실제 재생된다** — 문구(「재생할 영상이 없습니다」)가 사실과 어긋나고 `fullback` 오타가 화면에 노출됨. `plan.md` 🐛 |

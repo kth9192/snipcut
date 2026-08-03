@@ -126,5 +126,6 @@ export const usePublicClipList = (userId?: string) => {
     queryFn: ({ pageParam }) => publicClipFetcher(pageParam, userId),
     initialPageParam: null as number | null,
     getNextPageParam: (last) => last.meta?.nextCursor ?? undefined,
+    retry: false,
   });
 };

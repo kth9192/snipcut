@@ -40,7 +40,8 @@
 | Phase G — G-3 | 도착지 프로필 `/curator/[id]` 서버 컴포넌트 전환 + bio 데이터 계층 | 2026-07-24 | `generateMetadata`(0클립 `noindex`)·서버 `_count`·`notFound`, `User.description` 마이그레이션. 커밋 `447bec7`·`2e3f644` (세부 아래) |
 | Phase G — G-1a | 익명 기본 닉네임 자동생성 + 표시-시점 폴백 폐기 | 2026-07-28 | `generateName`으로 `Anonymous {4자리}`, `DEFAULT_ANON_NAME`·`hasNickname` 삭제. 크로스임포트 제약이 상수 소멸로 함께 해소. 브라우저 검증 (세부 아래) |
 | Phase G — G-4 | 통로 연결 — 카드·뷰어 작성자 링크 + OG 작성자명 | 2026-07-28 | prop 타입 `Video`→`PublicClip` 상향, `showAuthor` 플래그(프로필에선 off), OG description에 작성자명 선두 배치 (세부 아래) |
-| Phase G — G-5 | bio 편집 경로 — `inferAdditionalFields` + 프로필 폼 통합 | 2026-07-28 | `required:false` 보정, 닉네임 폼을 `profileForm`으로 통합(저장 1회), bio 160자. 브라우저 왕복 검증 **→ Phase G 체크리스트 종료** (세부 아래) |
+| Phase G — G-5 | bio 편집 경로 — `inferAdditionalFields` + 프로필 폼 통합 | 2026-07-28 | `required:false` 보정, 닉네임 폼을 `profileForm`으로 통합(저장 1회), bio 160자. 브라우저 왕복 검증 (세부 아래) |
+| Phase G — 잔재 정리 | 죽은 데이터 경로 삭제 + 프로필 목록 「더보기」·상태 화면 | 2026-07-28 | 라우트·훅·키팩토리·DTO 파서 제거(타입만 존치), `fetchNextPage`+`EmptyState`+error 분기. **→ Phase G 종료** (세부 아래) |
 
 ---
 
@@ -460,6 +461,45 @@ zod 스키마는 *HTTP 경계에서 `unknown`을 검증*하려고 있었다. 서
 `pnpm lint` 0 · `pnpm build` 통과(`/api/curator/[id]`가 라우트 목록에서 사라지고 `/curator/[id]`는 유지) · `pnpm test` 10/10.
 
 > `/api/curator/[id]`는 배포된 공개 URL이라 삭제 후 404가 된다. 문서화해 공개한 API가 아니고 우리 클라 전용이라 외부 소비자는 없다.
+
+### 프로필 목록 「더보기」 + 상태 화면 정합 (2026-07-28)
+
+헤더는 서버 `_count`로 **정확한 클립 수**를 보여주는데 목록은 무한쿼리 첫 페이지(20개)에서 멈춰 있었다 — 클립 21개 이상인 큐레이터에서 둘이 어긋난다.
+
+| 항목 | 내용 |
+|------|------|
+| 더보기 | `fetchNextPage`·`hasNextPage`·`isFetchingNextPage` 노출 + 버튼(`/explore` 패턴 이식) |
+| **error 분기 신설** | 없어서 쿼리 실패 시 `clips`가 `undefined` → `clips?.map`이 조용히 아무것도 안 그림. **헤더엔 "클립 수 5", 목록은 텅 빈** 상태가 났다 |
+| 빈/에러 화면 | 생 `<div>` → `EmptyState`(아이콘·설명). 에러 문구는 `/explore`와 **동일하게** 통일 — 같은 실패에 두 화면이 다른 말을 하면 다른 상황으로 읽힌다 |
+| 빈 상태 차이 | `/explore`는 「클립 만들기」 action이 있으나 프로필은 **남의 페이지**라 방문자에게 생성을 권할 맥락이 없어 action 없음 |
+| 색상 | `text-gray-300` → `text-muted-foreground`. G-4의 `text-white`와 같은 종류 — 앱 기본이 라이트 테마라 거의 안 보였다 |
+| `retry: false` | `usePublicClipList`에 추가. 실패 시 즉시 에러 화면 + 새로고침으로 복구(별도 「다시 시도」 버튼은 과함) |
+
+분기 순서는 `clipCount === 0` → `isLoading` → `error` → 목록. `clipCount`는 서버가 준 정확한 값이라 쿼리를 기다릴 이유가 없어 맨 앞에 둔다.
+
+> **검증 기법**: 클립 21개를 만드는 대신 `/api/video/public`의 `PAGE_SIZE`를 임시로 `1`로 내려 커서 페이지네이션 경로를 그대로 태웠다(확인 후 20 복구). 판정 기준은 "끝까지 눌렀을 때 버튼이 사라지고 목록 수 == 헤더 수".
+
+---
+
+## 🏁 Phase G 종료 (2026-07-28)
+
+**범위**: 작성자를 "표시"가 아니라 **탭 가능한 발견 통로**로 심는다 — 공유 표면에 정체성 → `/curator/[id]` 도착지 → 큐레이터의 다른 클립.
+
+체크리스트 전항(G-1a·G-1b·G-2·G-3·G-4·G-5) + G-3 잔재 2건 완료. 세부는 위 각 섹션.
+
+### 선결정 아카이브 (locked 2026-07-21~28) — 후속 작업의 전제
+
+- **프로필 노출** = 유저 행이 있으면 자동(플래그 없음 → 마이그레이션 0)
+- **도착지** = `/curator/[id]`, 라우트 키 = better-auth `user.id`. **404는 유저 행이 없을 때만**(2026-07-24 개정) — 공개 클립 0은 빈 상태 + `noindex`
+- **닉네임 설정** = `/settings`(`updateUser`). GNB엔 진입 링크만
+- **아바타** = 이니셜 원형(닉네임 첫 글자 + `user.id` 해시 hue). 외부 의존·저장소 0
+- **공개-프로필 필드 위치** = 별도 `Profile` 테이블 없이 better-auth `User`에 직접(A안). **다른 관심사 필드가 오면 그때 분리**(B 전환선). memory `profile-fields-on-user`
+- **닉네임 정체성** = 생성 시 `Anonymous {4자리}` 자동생성, **표시-시점 폴백 없음**
+- ⛔ **제외** = 팔로우·알림·좋아요(YAGNI + 익명 제약)
+- `userId`가 URL에 노출되나 익명 cuid(비-PII) → 수용
+- TTL cron은 공개 클립 보유자를 제외하므로 owner 보존에 추가 작업 없음
+
+> **다음**: M·N·I·H·F·C 재평가. M(집계)·N(시맨틱)은 G가 토대이나 **기본 탐색**(정렬·검색·필터)이 먼저다 — `plan.md` 📦 보류 참조.
 
 ---
 

@@ -8,64 +8,38 @@
 
 ## 🎯 지금 할 일 — 한눈에
 
-> **Phase G 체크리스트 전항 완료**(G-1a·G-1b·G-2·G-3·G-4·G-5) → `done.md`. 남은 건 **G-3 잔재 정리**뿐.
+> **Phase G 종료**(2026-07-28) → `done.md`. **활성 작업 없음 — 다음 방향 결정이 먼저다.**
 > (이 표가 유일한 진입점 — 상세는 아래 해당 섹션)
 
 | 상태 | 항목 | 남은 내용 |
 |------|------|-----------|
-| ▶️ **활성** | **G-3 잔재** | 데이터 경로 4개 삭제 완료 → **프로필 목록 「더보기」 부재**만 남음. 이것만 끝나면 Phase G 종료 |
-| 🧹 정리 | **dead code** | `time.ts` 미사용 export 2건 · 미사용 의존성 3건 |
+| ❓ **결정 필요** | **다음 방향** | G 종료로 활성 항목이 비었다. 기본 탐색(정렬·검색·필터) → M(집계) → N(시맨틱) 순이 유력하나 착수 미정 |
+| 🧹 정리 | **dead code** | `time.ts` 미사용 export 2건 · 미사용 의존성 3건. 짧고 독립적이라 언제든 |
 | 🔒 검증 | **cron 인증** | 헤더 없이 401 확인 + `CRON_SECRET` Vercel 반영 확인 |
 | 🐛 소규모 | 플레이리스트 URL 썸네일 깨짐 · 루트 `og:image` 없음 · `convertIndicatorFormat` 자릿수 | 각각 별건 분리 |
 | ❓ 미결정 | **좋아요 도입** | 여부 + TTL 제약(익명 정리로 카운트 감소) 처리 방식 |
 | 📦 보류 | 기본 탐색 → M(집계) → N(시맨틱) · `(public)` 라우트그룹 · 슬라이더 엣지 · eslint 9→10 | 착수 미정 |
 
-**범위 상태**: A(공유 클립)·J(단축키)·P(배포) 종료. **G 진행 중** — M·N·I·H·F·C는 G 이후 재평가(M·N은 G가 토대). 경위는 `done.md`.
+**범위 상태**: A(공유 클립)·J(단축키)·P(배포)·**G(큐레이터 프로필)** 종료. M·N·I·H·F·C 재평가 대기. 경위는 `done.md`.
 
 ---
 
-## ▶️ Phase G — 큐레이터 프로필 (발견 통로) — **활성**
+## 🏁 Phase G — 종료 (2026-07-28)
 
-> 근거: `product.md` Direction G. **범위 한 줄**: 작성자를 "표시"가 아니라 **탭 가능한 발견 통로**로 심는다 — 공유 표면에 정체성 → `/curator/[id]` 도착지 → 큐레이터의 다른 클립.
+큐레이터 프로필(발견 통로) 전 단계 완료 → **선결정·경위·잔재 처분 전부 `done.md`**. 유지 규칙 2건만 여기 남긴다:
 
-### 선결정 (locked 2026-07-21, ✅는 방향 확정이지 구현 완료가 아님 — R4)
+- `additionalFields`엔 **공개-표시 필드만**. 다른 관심사(비공개 설정·분석)면 별도 테이블(B 전환선)
+- 프로필 데이터가 또 필요하면 **API를 되살리지 말 것** — 서버 컴포넌트 직접 조회가 유일한 읽기 경로다(`_count` 때문). `research.md` 「프로필엔 API가 없다」
 
-- ✅ **프로필 노출** = 유저 행이 있으면 자동(플래그 없음, `name`만 사용 → 마이그레이션 0)
-- ✅ **도착지** = `/curator/[id]`, 라우트 키 = better-auth `user.id`. **404는 유저 행이 없을 때만**(2026-07-24 개정) — 공개 클립 0은 빈 상태 UI + `noindex`
-- ✅ **닉네임 설정** = `/settings` 편집 페이지(better-auth `updateUser`). GNB엔 진입 링크만
-- ✅ **아바타** = 이니셜 원형(닉네임 첫 글자 + `user.id` 해시 배경색). 외부 의존·저장소 0 → `components/curatorAvatar.tsx`
-- ✅ **공개-프로필 필드 위치**(locked 2026-07-23) = 별도 `Profile` 테이블 없이 better-auth `User`에 직접(A안). 다른 관심사 필드가 오면 그때 분리(B 전환선). memory `profile-fields-on-user`
-- ⛔ **제외** = 팔로우·알림·좋아요(YAGNI + 익명 제약)
-- ✅ **닉네임 정체성**(locked·구현 2026-07-28) = 생성 시 `Anonymous {4자리}` 자동생성, 표시-시점 폴백 없음 → G-1a로 완료. 경위는 `done.md`
-- 🎁 TTL cron은 이미 공개 클립 보유자 제외 → owner 보존에 추가 작업 없음
+**다음 방향은 미정** — M·N·I·H·F·C 재평가 필요. M(집계)·N(시맨틱)은 G가 토대이나 기본 탐색이 선행이다(아래 📦 보류).
 
-### 체크리스트
+---
 
-- [x] **G-1b 닉네임 편집** (브라우저 검증 2026-07-21 · `f41be2a`) → `done.md`
-- [x] **G-2 작성자 API** (실서버 검증 2026-07-21 · `f41be2a`) → `done.md`
-- [x] **G-3 도착지 프로필** (2026-07-24 · `447bec7`·`2e3f644`) → `done.md`
-- [x] **G-1a 기본 닉네임 자동생성** (브라우저 검증 2026-07-28) → `done.md`
-- [x] **G-4 통로 연결** (브라우저 확인 2026-07-28) → `done.md`
-- [x] **G-5 bio 편집 경로** (브라우저 검증 2026-07-28) → `done.md`
-
-> ⚠️ 유지 규칙: `additionalFields`엔 **공개-표시 필드만** 넣는다. 다른 관심사(비공개 설정·분석)면 별도 테이블(B 전환선).
-
-### 🧹 G-3 전환이 남긴 잔재 (R4·R8) — ▶️ **활성**
-
-- [x] **미사용 데이터 경로 처분** (2026-07-28 삭제) → `done.md`
-- [ ] **프로필 목록 「더보기」 부재** — [curatorProfile.tsx:15](features/curator/components/curatorProfile.tsx#L15)가 `usePublicClipList`(무한쿼리)를 쓰면서 `fetchNextPage`/`hasNextPage` 미노출. 헤더는 서버 count를 보여주는데 목록은 20개에서 멈춰 **어긋난다**(클립 21개 이상에서 발현). `/explore`엔 있음([explore/page.tsx:58-69](app/explore/page.tsx#L58-L69))
-  - 같이: 프로필은 빈 상태가 생 `<div>`이고 error 분기가 없음 — `/explore`의 `EmptyState`와 불일치
-
-### 🧹 잔여 dead code (별건, 착수 미정)
+## 🧹 잔여 dead code (별건, 착수 미정)
 
 - [ ] `features/video/utils/time.ts`의 **`minuteTickFormatter`·`generateRandomNumber` 호출자 0** — 삭제 후보
   - G-1a에서 `generateRandomNumber`를 **의도적으로 재사용하지 않았다**(시간 포맷 모듈·video 피처라 위치가 틀렸고, `lib/auth.ts`가 video에 의존하게 됨). 여전히 호출자 0이므로 예정대로 삭제
 - [ ] **미사용 의존성 3건** — `date-fns`·`@tabler/icons-react`·`classnames`(각각 `Intl.DateTimeFormat`·lucide·`cn`으로 대체됨). 위 dead export와 한 커밋으로
-
-### 순서
-
-선행검증 → G-1b → G-2 → G-3 → G-1a → G-4 → G-5 **완료**. 남은 건 위 「G-3 잔재」 2건이며, 그게 끝나면 Phase G 종료 → M·N·I·H·F·C 재평가.
-`userId`가 URL에 노출되나 익명 cuid(비-PII) → 수용.
 
 ---
 

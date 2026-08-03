@@ -5,6 +5,9 @@ import CustomSpinner from "@/components/spinner";
 import { usePublicClipList } from "@/features/video/api/video";
 import ClipCard from "@/features/video/components/clipCard";
 import { CuratorProfile } from "../types/curator";
+import { Button } from "@/components/ui/button";
+import EmptyState from "@/components/emptyState";
+import { Clapperboard, TriangleAlert } from "lucide-react";
 
 interface CuratorProfileProps {
   curator: CuratorProfile;
@@ -12,7 +15,14 @@ interface CuratorProfileProps {
 }
 
 function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
-  const { data, isLoading } = usePublicClipList(curator.id);
+  const {
+    data,
+    isLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    error,
+  } = usePublicClipList(curator.id);
   const clips = data?.pages.flatMap((p) => p.result);
 
   return (
@@ -26,26 +36,53 @@ function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
         <div className="flex flex-col gap-2">
           <h1 className="font-bold ">{curator.name}</h1>
           {curator.description && (
-            <p className="font-medium text-gray-300">{curator.description}</p>
+            <p className="font-medium text-muted-foreground">
+              {curator.description}
+            </p>
           )}
 
-          <div className="flex text-sm">
+          <div className="flex text-sm gap-2">
             <span className="font-medium ">클립 수</span>
-            <div className="text-gray-300">{clipCount}</div>
+            <div className="text-muted-foreground">{clipCount}</div>
           </div>
         </div>
       </header>
 
       {clipCount === 0 ? (
-        <div>아직 공개한 클립이 없어요</div>
+        <EmptyState
+          icon={<Clapperboard className="size-10" />}
+          title={"아직 공개한 클립이 없어요"}
+          description="공개된 클립이 생기면 여기에 표시돼요"
+        />
       ) : isLoading ? (
         <CustomSpinner />
+      ) : error ? (
+        <EmptyState
+          icon={<TriangleAlert className="size-10" />}
+          title={"클립을 불러오지 못했어요"}
+          description="잠시 후 다시 시도해주세요"
+        />
       ) : (
-        <ol>
-          {clips?.map((clip) => (
-            <ClipCard key={clip.id} publicClip={clip} showAuthor={false} />
-          ))}
-        </ol>
+        <>
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {clips?.map((clip) => (
+              <ClipCard key={clip.id} publicClip={clip} showAuthor={false} />
+            ))}
+          </ul>
+
+          {hasNextPage && (
+            <div className="flex justify-center py-8">
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => fetchNextPage()}
+                disabled={isFetchingNextPage}
+              >
+                {isFetchingNextPage ? "불러오는 중…" : "더 보기"}
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </>
   );
