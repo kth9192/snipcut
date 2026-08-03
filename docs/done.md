@@ -614,6 +614,54 @@ G-4 착수 전 대조에서 「`DEFAULT_ANON_NAME`을 `features/video`가 못 �
 
 ---
 
+## 플레이리스트 페이지 URL 거부 (2026-08-03)
+
+「썸네일이 플레이스홀더로 뜬다」로 등록됐던 항목인데, **문제는 썸네일이 아니라 저장이었다.**
+
+### 무엇이 깨져 있었나
+
+`youtube.com/playlist?list=PL...`은 경로가 `/playlist`고 `v`가 없어 `extractVideoId`가 `null`을 반환한다. 그런데 저장은 통과했고(2026-06-24 「능동 차단 안 함」 결정), `videoId: null`인 행이 만들어졌다.
+
+**소스 확인** — `youtube-video-element@1.9.0`은 영상 ID를 못 찾으면 `PLAYLIST_MATCH_SRC`로 `list`를 뽑아 `listType:"playlist"`로 **목록 전체를 임베드**한다. 그래서 재생은 된다. 하지만 `currentTime`은 "지금 틀고 있는 영상" 기준이라, 저장한 `startAt~endAt`이 **어느 영상에든 붙는다.** 소유자가 순서를 바꾸면 다른 장면이 나온다 → **재현 불가능한 클립**.
+
+저장 직후엔 정상으로 보이고(플레이리스트가 1번부터 시작하니까) 나중에 조용히 어긋나는 종류였다. 썸네일 깨짐이 그나마 유일한 시각적 단서였다 — 그래서 `list`로 썸네일을 채우는 안(ⓑ)은 **그 단서마저 지우므로 가장 나빴다.**
+
+### 결정: 거부 (ⓐ)
+
+**범위는 생각보다 좁다.** URL이 두 종류인데 하나는 이미 정상이었다:
+
+| URL | 상태 |
+|---|---|
+| `watch?v=X&list=Y` (목록 안에서 영상 보다 복사) | ✅ 원래 정상 — `v`를 뽑고 `list`는 무시 |
+| `playlist?list=Y` (목록 페이지 복사) | ❌ 거부 대상 |
+
+②에서 개별 영상을 뽑는 건 **파싱으로 불가능**하다 — URL에 영상 정보가 없다. YouTube Data API로 조회해도 "몇 번째를 고를 것인가"는 우리가 찍는 것이다. 즉 *못 다루는 형식*이 아니라 **사용자가 영상을 지정하지 않은 입력**이라, 거부하고 안내하는 게 정직하다.
+
+정식 지원도 결국 개별 영상 ID로 환원된다(`list`+인덱스는 순서가 바뀌면 깨짐) — 그건 ①이 이미 하는 일이다. "여러 영상에 걸친 클립"은 별도 디렉션(memory `playlist-out-of-scope`).
+
+### 구현
+
+`videoRequestSchema.videoUrl`에 `extractVideoId(url) !== null` refine **한 곳**. 서버 `POST /api/video`와 클라 `saveClip`이 같은 스키마를 `safeParse`하므로 양쪽이 함께 막힌다(파일 주석의 "단일 소스" 의도 그대로).
+
+- `z.url()`과 refine의 메시지를 **갈라** 빈 주소("영상을 먼저 불러와 주세요")와 영상 미지정("영상 하나를 지정하는 유튜브 주소를 넣어주세요")을 구분
+- `useVideoControl`의 메시지 맵에서 `videoUrl` 항목 **삭제** — 맵이 먼저 잡혀 zod 메시지를 가리고 있었다. 이제 맵 우선·zod 폴백으로 필드별 문구가 자연스럽게 흐른다
+- zod 4에서 `message:`는 **deprecated**(`api.d.cts` `@deprecated ... Use 'error' instead`) → 파일 내 기존 refine까지 `error:`로 통일
+
+### 부수 발견 — vitest에 `@/` alias가 없었다
+
+새 테스트가 `Cannot find package '@/lib/youtube'`로 실패. `vitest.config.ts`가 아예 없어 **`@/`를 임포트하는 모듈은 테스트에서 불러올 수조차 없는** 상태였다. 기존 테스트(youtube·cron-help)가 통과한 건 그 대상들이 앱 내부 모듈을 임포트하지 않아 우연히 안 걸린 것.
+
+`vitest.config.ts` 신설로 tsconfig `paths`와 정렬 → 앞으로 앱 모듈 대부분이 테스트 가능해졌다.
+
+### 검증
+
+`test/video-schema.test.ts` 신설(통과/거부/메시지 분기) + `youtube.test.ts`에 플레이리스트 케이스 추가 — 기존 테스트에 **정작 `/playlist?list=`가 빠져 있었다.**
+`pnpm test` 21/21 · lint 0 · build 통과.
+
+> **남은 영향**: 신규 클립은 `videoId`가 항상 채워지므로 폴백 썸네일은 기존 `videoId=null` 행에서만 뜬다.
+
+---
+
 ## 📖 배경 서사 아카이브 (plan.md에서 이관, 2026-07-27)
 
 > plan.md 슬림화로 옮겨온 경위·결정 기록. 진행 중 작업은 `plan.md`.

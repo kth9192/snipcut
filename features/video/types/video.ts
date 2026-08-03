@@ -1,3 +1,4 @@
+import { extractVideoId } from "@/lib/youtube";
 import { z } from "zod";
 
 export interface Video {
@@ -26,10 +27,14 @@ export const videoRequestSchema = z
     name: z.string().trim().min(1).max(100),
     startAt: z.number().nonnegative(),
     endAt: z.number().positive(),
-    videoUrl: z.url(),
+    videoUrl: z
+      .url({ error: "영상을 먼저 불러와 주세요" })
+      .refine((url) => extractVideoId(url) !== null, {
+        error: "영상 하나를 지정하는 유튜브 주소를 넣어주세요",
+      }),
   })
   .refine((v) => v.endAt > v.startAt, {
-    message: "endAt must be greater than startAt",
+    error: "endAt must be greater than startAt",
     path: ["endAt"],
   });
 
