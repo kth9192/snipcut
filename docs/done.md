@@ -40,8 +40,8 @@
 | Phase G — G-3 | 도착지 프로필 `/curator/[id]` 서버 컴포넌트 전환 + bio 데이터 계층 | 2026-07-24 | `generateMetadata`(0클립 `noindex`)·서버 `_count`·`notFound`, `User.description` 마이그레이션. 커밋 `447bec7`·`2e3f644` (세부 아래) |
 | Phase G — G-1a | 익명 기본 닉네임 자동생성 + 표시-시점 폴백 폐기 | 2026-07-28 | `generateName`으로 `Anonymous {4자리}`, `DEFAULT_ANON_NAME`·`hasNickname` 삭제. 크로스임포트 제약이 상수 소멸로 함께 해소. 브라우저 검증 (세부 아래) |
 | Phase G — G-4 | 통로 연결 — 카드·뷰어 작성자 링크 + OG 작성자명 | 2026-07-28 | prop 타입 `Video`→`PublicClip` 상향, `showAuthor` 플래그(프로필에선 off), OG description에 작성자명 선두 배치 (세부 아래) |
-| Phase G — G-5 | bio 편집 경로 — `inferAdditionalFields` + 프로필 폼 통합 | 2026-07-28 | `required:false` 보정, 닉네임 폼을 `profileForm`으로 통합(저장 1회), bio 160자. 브라우저 왕복 검증 (세부 아래) |
-| Phase G — 잔재 정리 | 죽은 데이터 경로 삭제 + 프로필 목록 「더보기」·상태 화면 | 2026-07-28 | 라우트·훅·키팩토리·DTO 파서 제거(타입만 존치), `fetchNextPage`+`EmptyState`+error 분기. **→ Phase G 종료** (세부 아래) |
+| Phase G — G-5 | bio 편집 경로 — `inferAdditionalFields` + 프로필 폼 통합 | 2026-07-31 | `required:false` 보정, 닉네임 폼을 `profileForm`으로 통합(저장 1회), bio 160자. 브라우저 왕복 검증 (세부 아래) |
+| Phase G — 잔재 정리 | 죽은 데이터 경로 삭제 + 프로필 목록 「더보기」·상태 화면 | 2026-07-31 · 08-03 | 라우트·훅·키팩토리·DTO 파서 제거(타입만 존치), `fetchNextPage`+`EmptyState`+error 분기. **→ Phase G 종료** (세부 아래) |
 
 ---
 
@@ -433,11 +433,11 @@ axios·fetch 공용 자체봉투 `{ ok:true; data } | { ok:false; error }`를 �
 
 > **회귀 1건(R7)**: `description`을 select에 넣자 프로필이 전부 "불러오기 실패" — nullable 컬럼은 값이 없으면 `null`인데 DTO zod가 `.optional()`(undefined만 허용)이었다. `.nullish()`로 수정. 규칙 `rules.md` R7.
 > **잔재(2026-07-27 발견)**: 서버 전환으로 `GET /api/curator/[id]`·`useCuratorProfile`·`curatorKeys`가 호출자 0이 됨 + 프로필 목록에 「더보기」 미노출 → `plan.md` Phase G 「G-3 잔재」로 이관. 규칙 `rules.md` R8.
-> **처분 완료(2026-07-28)**: 위 데이터 경로 4개 삭제 ↓ 「G-3 잔재 — 데이터 경로 처분」. 「더보기」는 계속 열림.
+> **처분 완료(2026-07-31)**: 위 데이터 경로 4개 삭제 ↓ 「G-3 잔재 — 데이터 경로 처분」. 「더보기」는 2026-08-03 완료.
 
 ---
 
-## G-3 잔재 — 죽은 데이터 경로 처분 (2026-07-28)
+## G-3 잔재 — 죽은 데이터 경로 처분 (2026-07-31)
 
 G-3 서버 전환이 **HTTP 경계 자체를 없앴는데** 그 경계에 붙어 있던 사슬(라우트 → axios → zod 파싱 → RQ 캐시)이 사흘간 남아 있었다. R8이 예고한 청구서를 별도 작업으로 치른 것.
 
@@ -462,7 +462,7 @@ zod 스키마는 *HTTP 경계에서 `unknown`을 검증*하려고 있었다. 서
 
 > `/api/curator/[id]`는 배포된 공개 URL이라 삭제 후 404가 된다. 문서화해 공개한 API가 아니고 우리 클라 전용이라 외부 소비자는 없다.
 
-### 프로필 목록 「더보기」 + 상태 화면 정합 (2026-07-28)
+### 프로필 목록 「더보기」 + 상태 화면 정합 (2026-08-03)
 
 헤더는 서버 `_count`로 **정확한 클립 수**를 보여주는데 목록은 무한쿼리 첫 페이지(20개)에서 멈춰 있었다 — 클립 21개 이상인 큐레이터에서 둘이 어긋난다.
 
@@ -481,7 +481,7 @@ zod 스키마는 *HTTP 경계에서 `unknown`을 검증*하려고 있었다. 서
 
 ---
 
-## 🏁 Phase G 종료 (2026-07-28)
+## 🏁 Phase G 종료 (2026-08-03)
 
 **범위**: 작성자를 "표시"가 아니라 **탭 가능한 발견 통로**로 심는다 — 공유 표면에 정체성 → `/curator/[id]` 도착지 → 큐레이터의 다른 클립.
 
@@ -570,7 +570,7 @@ G-4 착수 전 대조에서 「`DEFAULT_ANON_NAME`을 `features/video`가 못 �
 
 ---
 
-## Phase G — G-5 bio 편집 경로 (2026-07-28)
+## Phase G — G-5 bio 편집 경로 (2026-07-31)
 
 `User.description` 컬럼과 서버 `additionalFields`는 G-3에서 이미 있었으나 **편집 경로가 없어 값이 항상 `null`** 이었다. 프로필의 bio 자리가 영원히 비는 상태를 푼다.
 
@@ -592,9 +592,9 @@ G-4 착수 전 대조에서 「`DEFAULT_ANON_NAME`을 `features/video`가 못 �
 ### 검증
 
 - `pnpm lint` 0 problems · `pnpm build` 통과
-- 브라우저 왕복 검증(사용자, 2026-07-28): 저장 → **새로고침 후 유지** → `/curator/[id]` 표시 → 비우고 저장 시 사라짐 → 닉네임만 바꿔도 소개 유지. 새로고침 유지가 핵심 관문이었다 — `required:false`와 `inferAdditionalFields` 중 하나만 어긋나도 저장은 성공처럼 보이고 값이 안 남는다
+- 브라우저 왕복 검증(사용자, 2026-07-31): 저장 → **새로고침 후 유지** → `/curator/[id]` 표시 → 비우고 저장 시 사라짐 → 닉네임만 바꿔도 소개 유지. 새로고침 유지가 핵심 관문이었다 — `required:false`와 `inferAdditionalFields` 중 하나만 어긋나도 저장은 성공처럼 보이고 값이 안 남는다
 
-> **폼 라이브러리 판단(2026-07-28)**: TanStack Form 도입을 검토했으나 **보류**. 호환성 문제는 없으나(React 19.2.7·Next 16.2.9 지원, 공개 API가 `use` 접두사를 지켜 R3 위험 없음) 코드베이스 전체에 `<form>`이 이 하나뿐이고 필드 2개·검증 두 줄이라 YAGNI. 도입 신호: 폼 3개 이상 / 필드별 비동기 검증(닉네임 중복 등) / 멀티스텝 폼 상태.
+> **폼 라이브러리 판단(2026-07-31)**: TanStack Form 도입을 검토했으나 **보류**. 호환성 문제는 없으나(React 19.2.7·Next 16.2.9 지원, 공개 API가 `use` 접두사를 지켜 R3 위험 없음) 코드베이스 전체에 `<form>`이 이 하나뿐이고 필드 2개·검증 두 줄이라 YAGNI. 도입 신호: 폼 3개 이상 / 필드별 비동기 검증(닉네임 중복 등) / 멀티스텝 폼 상태.
 
 ---
 

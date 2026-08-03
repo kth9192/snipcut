@@ -182,7 +182,7 @@ model Video {
 | GET | `/api/video/public` | 공개 목록 (커서 페이지네이션·최신순, `?userId=`로 큐레이터 필터, `user{id,name}` 동봉) |
 | GET | `/api/cron/cleanup` | TTL 정리 (Bearer `CRON_SECRET`, 30일 비활성·공개 없는 익명 계정. `isAuthorizedCron`으로 fail-closed) |
 
-> **프로필엔 API가 없다**(2026-07-28 `/api/curator/[id]` 삭제). `/curator/[id]`는 서버 컴포넌트가 Prisma를 직접 조회하는 유일한 읽기 경로다 — `_count`(클립 수)가 필요한데 API 응답엔 없어 형태가 갈렸기 때문. 프로필 데이터가 또 필요해지면 API를 되살리지 말고 서버 조회를 재사용할 것.
+> **프로필엔 API가 없다**(2026-07-31 `/api/curator/[id]` 삭제). `/curator/[id]`는 서버 컴포넌트가 Prisma를 직접 조회하는 유일한 읽기 경로다 — `_count`(클립 수)가 필요한데 API 응답엔 없어 형태가 갈렸기 때문. 프로필 데이터가 또 필요해지면 API를 되살리지 말고 서버 조회를 재사용할 것.
 
 > **응답 봉투**: 성공은 `ApiResponse<T> = { result: T; meta?: { nextCursor } }`, 에러는 봉투 밖 HTTP status + `{ message }`(`ApiError`). 예외는 `cron/cleanup`(내부 RPC)·better-auth catch-all. memory `api-response-envelope-convention`.
 
