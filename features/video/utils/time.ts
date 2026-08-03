@@ -31,13 +31,9 @@ export const convertIndicatorFormat = (time: number) => {
   let minute = Math.floor((time % hourRef) / 60);
   let second = Math.floor(time % minuteRef);
 
-  if (time >= hourRef) {
-    result = `${hour}:${zeroFormatter(minute)}:${zeroFormatter(second)}`;
-  } else if (time >= minuteRef) {
-    result = `${zeroFormatter(minute)}:${zeroFormatter(second)}`;
-  } else {
-    result = `0:${zeroFormatter(second)}`;
-  }
+  time >= hourRef
+    ? (result = `${hour}:${zeroFormatter(minute)}:${zeroFormatter(second)}`)
+    : (result = `${minute}:${zeroFormatter(second)}`);
 
   return result;
 };
