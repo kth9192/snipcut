@@ -13,6 +13,12 @@ function Footer() {
           >
             개인정보처리방침
           </Link>
+          <Link
+            href="/terms"
+            className="text-footer-foreground/80 transition-colors hover:text-footer-foreground"
+          >
+            이용약관
+          </Link>
           <a
             href="mailto:kth9193@gmail.com"
             className="text-footer-foreground/80 transition-colors hover:text-footer-foreground"

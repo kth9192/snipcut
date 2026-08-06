@@ -80,7 +80,7 @@ better-auth **stateful 세션**(DB `Session` row + 쿠키) 채택 — stateless 
   - ⚠️ `generateName`이 빈 문자열을 반환하면 플러그인이 `|| "Anonymous"`로 되돌린다(`anonymous/index.mjs:46`) — 포맷을 바꿀 땐 non-empty 보장 필수.
   - 이름에 unique 제약이 없어 4자리 중복은 가능하나, 라우트 키가 `user.id`라 기능 영향 없음.
   - **URL 식별자 승격안(미착수)**: 예쁜/안정적 URL이 필요해지면 표시용 `name`과 **분리된 `username @unique`(+인덱스) 슬러그 필드**를 추가한다(트위터 @handle식 — 표시 이름을 바꿔도 URL 불변). `name`을 URL 키로 쓰는 안은 기각 — 유니크 제약이 없어 `findFirst({where:{name}})`가 동명이인 시 **엉뚱한 사람을 조용히 반환**한다. 프로필 URL을 슬러그로 바꾸자는 요청이 오면 이 안을 제시할 것.
-- **IP 미수집**: `auth.ts`에 `advanced.ipAddress.disableIpTracking: true`. `Session.ipAddress` 컬럼은 better-auth 스키마라 남아 있으나 **항상 `null`**이다.
+- **IP 미수집**: `auth.ts`에 `advanced.ipAddress.disableIpTracking: true`. `Session.ipAddress` 컬럼은 better-auth 스키마라 남아 있으나 값이 안 채워진다 — ⚠️ **`null`이 아니라 빈 문자열 `''`이다**(2026-08-06 프로덕션 DB 실측: 전체 세션 중 `ipAddress: ''` 100%, `null` 0건). `where: { ipAddress: null }`로 확인하면 0건이 나와 **"IP를 수집 중"이라는 정반대 결론**에 도달한다. 반대로 `userAgent`는 실제로 저장된다 — 처리방침이 서술해야 하는 건 이쪽이다.
 - **앱 주소는 `lib/appUrl.ts` 한 곳**(2026-08-03). `metadataBase`(og 절대주소)와 better-auth `baseURL`은 auth 서버가 같은 앱 안에 있어 **항상 같은 값**이므로 단일 소스로 합쳤다. Vercel에선 `VERCEL_PROJECT_PRODUCTION_URL`에서 자동 도출되므로 도메인이 바뀌어도 환경변수를 손댈 필요가 없다(커스텀 도메인은 `NEXT_PUBLIC_APP_URL`로 오버라이드).
   - ⚠️ **`BETTER_AUTH_URL` 환경변수는 코드가 안 읽어도 better-auth가 직접 읽는다.** `authClient`에 `baseURL`이 없어 브라우저에선 `window.location.origin`으로 풀리는데, **프리렌더 중엔 `window`가 없어** 이 환경변수로 폴백한다. 스킴 없는 값(`snipcut.vercel.app`)이 들어 있으면 `/_not-found` 프리렌더에서 `Invalid base URL`로 **빌드가 깨진다**. 값이 아예 없으면 정상 통과하므로, 배포 환경에는 **두지 않는 쪽이 맞다**.
   - ⚠️ Vercel이 주는 도메인 값에는 스킴이 없다 — `https://`를 코드에서 붙인다.
