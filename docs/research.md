@@ -242,18 +242,25 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 
 - **팔레트**: 중립 표면 쿨톤(oklch hue 255), 카드 화이트, 레드 액센트(`--primary`) 유지, `--radius` 1rem.
 - **푸터 토큰**: `--footer`/`--footer-foreground`(쿨다크) 신설 → `bg-footer`.
-- **다크모드**: 라이트 전용(P1 확정) — `.dark` 변형 없음.
+- **다크모드**: 라이트 전용(P1 확정). ⚠️ *"`.dark` 변형 없음"은 틀린 서술이었다* — `globals.css`에 `@custom-variant dark`와 `.dark` 블록이 shadcn 기본값으로 살아 있고 `ui/button.tsx`도 `dark:` 클래스를 쓴다. 다만 **활성화 경로가 없다**(테마 프로바이더도, `html`에 `dark` 클래스를 붙이는 코드도 없음 — 2026-08-06 grep 확인). 즉 코드는 있고 도달만 불가하다. 다크를 켜려면 지우는 게 아니라 스위치를 붙이면 된다.
 - **폰트**: Pretendard 자가호스팅(`next/font/local`, variable woff2 `app/fonts/`), 한·영 단일 패밀리(weight로 위계). `font-heading` = `var(--font-sans)`(서체 차별 아님).
 
 색 변경은 반드시 1단계(`:root` CSS 변수)에서만. 하드코딩 hex·비시스템 Tailwind 클래스 금지.
 
-**예외 3곳** — 전부 *Tailwind/CSS 캐스케이드 밖*이라 토큰을 못 받는 지점이다. 팔레트를 바꾸면 여기도 함께 고쳐야 한다.
+**예외 4곳** — 토큰을 받을 수 없거나 **받으면 안 되는** 지점이다. 앞의 3곳은 캐스케이드 밖이라 못 받고, 마지막 1곳은 외부 브랜드 규격이 지배해 안 받는다. 팔레트를 바꾸면 앞의 3곳만 함께 고친다.
 
 | 위치 | 이유 | 상태 |
 |---|---|---|
 | `components/curatorAvatar.tsx` | 시드 해시로 만든 *생성된 정체성 색* — 애초에 테마 토큰이 아님 | 의도됨(HSL 계산값) |
 | `app/opengraph-image.tsx` | Satori가 CSS 변수·Tailwind를 해석 못 함 | 의도됨(sRGB 환산 수동 동기화) |
 | `features/video/components/slider.tsx` | `react-range`의 `getTrackBackground()`가 **문자열 색**으로 gradient를 만든다 | ⚠️ **토큰과 어긋남** |
+| `components/googleButton.tsx` | 구글 브랜딩 가이드가 표면·테두리·본문색·로고를 **정확한 브랜드 값**으로 못박는다 | 의도됨. **팔레트를 바꿔도 여기는 건드리지 않는다** |
+
+> `googleButton.tsx`는 방향이 반대인 예외다 — 다른 셋은 "토큰을 못 받아서" 하드코딩이지만, 이건 **토큰을 받으면 가이드 위반**이다. 그래서 shadcn `Button`의 variant로 만들지 않고 별도 컴포넌트로 뺐다.
+> **가이드 실측(2026-08-06, [공식 문서](https://developers.google.com/identity/branding-guidelines))** — 테마는 3종이고 **stroke가 테마에 묶여 있다**: light(`#FFFFFF`/stroke `#747775` 1px inside/`#1F1F1F`) · dark(`#131314`/`#8E918F`/`#E3E3E3`) · **neutral(`#F2F2F2`/stroke 없음/`#1F1F1F`)**. 테두리를 없애려면 neutral로 통째로 바꿔야 하고, light에서 stroke만 빼는 건 위반이다. 우리는 light를 쓴다(페이지 배경이 밝은 중립색이라 `#F2F2F2`는 묻힌다).
+> **강제되는 것 / 아닌 것**: 색·stroke·로고·패딩(웹 기준 로고 앞 12px, 로고~텍스트 10px)은 스펙값이다. **높이와 로고 크기는 강제되지 않는다** — "종횡비 유지 하에 스케일 조정"만 요구하므로 `h-10`·18px은 우리가 GNB 형제 버튼에 맞춰 고른 값이다. 라운드도 사각형·pill 둘 다 제공된다.
+> **의도적 이탈 1건**: 가이드 지정 서체 `Google Sans Medium`(14/20) 대신 앱 서체(Pretendard)를 쓴다. 버튼 하나 때문에 웹폰트를 추가하는 비용이 이득보다 크고, 브랜딩 가이드 준수는 brand verification **심사 요건**이라 심사를 받지 않는 현재는 강제되지 않는다. 심사를 받기로 하면 이 항목부터 재검토.
+> **문구 제약**: 버튼 텍스트는 가이드 허용값("Google 계정으로 로그인/계속하기/가입하기")만 쓴다. "연결하기" 같은 임의 문구는 위반이므로 맥락은 주변 텍스트로 전달한다.
 
 > ⚠️ slider의 `#e60023`은 `--primary`의 실제 sRGB인 **`#e6001b`와 다르다**(Phase D 당시 Pinterest 원색을 그대로 적었고, 이후 토큰이 oklch로 재정의되며 갈라졌다). `#dadad3` 역시 `--border`(`#d0d4da`)와 다르다. 트랙만 미세하게 다른 빨강·회색을 쓰는 상태다.
 > `getTrackBackground`는 결과를 `linear-gradient(...)` 문자열로 만들 뿐이라 **`var(--primary)`를 그대로 넣으면 예외 자체가 사라질 가능성**이 있다 — 미검증. 손볼 때 먼저 시도할 것.
