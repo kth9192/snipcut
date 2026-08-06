@@ -42,6 +42,7 @@
 | Phase G — G-4 | 통로 연결 — 카드·뷰어 작성자 링크 + OG 작성자명 | 2026-07-28 | prop 타입 `Video`→`PublicClip` 상향, `showAuthor` 플래그(프로필에선 off), OG description에 작성자명 선두 배치 (세부 아래) |
 | Phase G — G-5 | bio 편집 경로 — `inferAdditionalFields` + 프로필 폼 통합 | 2026-07-31 | `required:false` 보정, 닉네임 폼을 `profileForm`으로 통합(저장 1회), bio 160자. 브라우저 왕복 검증 (세부 아래) |
 | Phase G — 잔재 정리 | 죽은 데이터 경로 삭제 + 프로필 목록 「더보기」·상태 화면 | 2026-07-31 · 08-03 | 라우트·훅·키팩토리·DTO 파서 제거(타입만 존치), `fetchNextPage`+`EmptyState`+error 분기. **→ Phase G 종료** (세부 아래) |
+| 기본 탐색 — 제목 검색 | `/explore` 서버 컴포넌트 전환 + GET 폼 검색 | 2026-08-05 | 타이프어헤드·라이브 검색·폼 라이브러리 3건 기각, 정렬은 커서 제약으로 범위 밖. 브라우저 확인 잔여 → `plan.md` (세부 아래) |
 
 ---
 
@@ -835,6 +836,40 @@ npm i subset-font   # 임시 작업 디렉터리에서
 ### 걸린 것 — `package.json`에 쓴 overrides가 조용히 무시됐다
 
 `pnpm.overrides`에 9건을 넣고 `pnpm install` → **`Already up to date`**. `--force`도 동일. 경고도 에러도 없다. pnpm 11에선 설정 자리가 `pnpm-workspace.yaml`로 옮겨갔고(이 저장소는 이미 `allowBuilds:`를 쓰고 있었다), **옛 자리에 쓴 값은 소리 없이 죽는다.** lockfile에 `overrides:` 섹션이 안 생긴 걸로 잡았다. → R11
+
+---
+
+## 기본 탐색 — 제목 검색 (2026-08-05)
+
+「기본 탐색(정렬·검색·필터)」 중 **검색만** 출하했다. 나머지 둘을 왜 안 했는지가 이 항목의 핵심이다.
+
+### 기각 — 큐레이터 타이프어헤드
+
+처음 방향은 팝오버 안에서 큐레이터 이름을 치면 후보가 뜨고 골라서 ID를 얻는 형태였고, `/api/curator/search`·`useCuratorSearch`·`curatorKeys`·`useDebounce`·shadcn `popover`/`select`까지 만들었다가 **전부 지웠다.**
+
+이유는 **라이브 검색이 서버 컴포넌트와 배타적**이기 때문이다. 타이핑마다 결과가 바뀌려면 클라이언트에서 `router.replace`로 URL을 갱신해야 하고, 그러면 `/explore`가 다시 `"use client"`로 돌아가며 URL 동기화 훅과 디바운스가 따라붙는다. 제출식 GET 폼은 그 셋을 **전부 없앤다** — 브라우저가 URL을 만들고 서버가 `searchParams`로 받는다.
+
+> 큐레이터 필터를 다시 넣을 때 이 갈림길이 그대로 재현된다. 「제출식 유지 + 드롭다운에서 선택」이면 서버 컴포넌트를 지킬 수 있고, 「치는 대로 후보 표시」면 클라이언트로 되돌아간다.
+
+### 기각 — 폼 라이브러리
+
+`@tanstack/react-form` 도입을 검토하다 되돌렸다. 필드 2개·검증 규칙 0개·제출 1회짜리에 런타임 의존성을 늘릴 근거가 없다. 이 저장소에서 가장 복잡한 폼(클립 저장 — 4필드 + `endAt > startAt` 교차검증 + 필드별 토스트)도 `useState` + `safeParse`로 끝나 있다.
+
+### 범위 밖 — 정렬
+
+커서 페이지네이션 제약(`orderBy:{id:desc}` + `cursor:{id}`) 때문에 **정렬 기준을 바꾸면 커서가 깨진다.** 길이순은 `endAt-startAt`이 계산값이라 컬럼 추가(마이그레이션)가, 인기순은 좋아요 도입이 각각 선행이다. 근거는 `research.md`.
+
+### 걸린 것 — 스테일 `.next`가 빌드를 죽였다
+
+첫 `next build`가 `/_global-error` 프리렌더에서 `InvariantError: Expected workStore to be initialized. This is a bug in Next.js.`로 실패했다. `rm -rf .next` 후 재빌드하니 통과. 삭제한 `/api/curator/search`가 `.next/dev/types/routes.d.ts`에 남아 있던 것이 원인으로 **보이나 재현 확인은 하지 않았다 — 가설이다.** 라우트를 지운 뒤 빌드가 이상하면 캐시부터 지울 것.
+
+### 검증
+
+`next build`(`/explore`가 `ƒ Dynamic`으로 잡힘 — `searchParams` 수신 때문) · `tsc --noEmit` · `eslint .` · `vitest` 21/21 전부 통과.
+
+**브라우저 전 항목 통과**(2026-08-05). 확인한 것: 맨몸 진입 회귀 · 제출(Enter·버튼) → `?title=` 반영 · 한글 인코딩 · 대소문자 무시 + 부분 일치 · 0건 시 「조건에 맞는 클립이 없어요」와 필터 해제 · **검색 상태에서 「더 보기」가 커서와 `title`을 함께 전달** · `/curator/[id]` 회귀 · 경계 입력 4종(빈 값·101자 초과·중복 키·없는 `curatorId`)이 500이 아니라 폴백으로 떨어지는 것.
+
+> 페이지네이션 + 검색 조합은 `PAGE_SIZE`를 임시로 2로 낮춰 확인했다(`take: PAGE_SIZE+1`이라 클립 3개로 「더 보기」가 뜬다). 커서 방식엔 총 개수가 없어 다른 방법으로는 소량 데이터에서 재현이 안 된다.
 
 ---
 

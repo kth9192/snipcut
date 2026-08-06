@@ -42,3 +42,10 @@ export type VideoRequest = z.infer<typeof videoRequestSchema>;
 
 // 공개 토글 요청
 export const videoPatchSchema = z.object({ isPublic: z.boolean() });
+
+export const ExploreQuerySchema = z.object({
+  curatorId: z.string().optional(),
+  title: z.string().trim().min(1).max(100).optional(),
+});
+
+export type ExploreQuery = z.infer<typeof ExploreQuerySchema>;

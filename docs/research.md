@@ -40,7 +40,7 @@
 | 클립 저장 | 제목 + 구간(startAt/endAt) + 원본 URL + `videoId`를 DB에 저장 |
 | 클립 목록 | 저장 클립 재생·공개 토글·링크 복사(publish-on-share)·삭제 |
 | 공유 페이지 | `/clip/[id]` 공개 클립 정규 상세(서버 렌더 + OG 메타) |
-| 공개 갤러리 | `/explore` 최신순 무한쿼리 + "더 보기" 버튼 |
+| 공개 갤러리 | `/explore` 최신순 무한쿼리 + "더 보기" 버튼 · 제목 검색(GET 폼 → `?title=`) |
 | 익명 세션 | 로그인 → 임시 계정 / 로그아웃 → 세션만 종료 / 탈퇴 → 계정·클립 삭제 |
 
 ---
@@ -192,12 +192,15 @@ model Video {
 | GET | `/api/video/[id]` | 공개 클립 단건 (`isPublic:true`만, 아니면 404). ⚠️ **`user` 미동봉** — 작성자가 붙은 건 `/video/public`과 `/clip/[id]` 서버 조회뿐 |
 | PATCH | `/api/video/[id]` | `isPublic` 토글 (인증 + 소유권) |
 | DELETE | `/api/video/[id]` | 클립 삭제 (인증 + 소유권) |
-| GET | `/api/video/public` | 공개 목록 (커서 페이지네이션·최신순, `?userId=`로 큐레이터 필터, `user{id,name}` 동봉) |
+| GET | `/api/video/public` | 공개 목록 (커서 페이지네이션·최신순, `?curatorId=`·`?title=` 필터, `user{id,name}` 동봉) |
 | GET | `/api/cron/cleanup` | TTL 정리 (Bearer `CRON_SECRET`, 30일 비활성·공개 없는 익명 계정. `isAuthorizedCron`으로 fail-closed) |
 
 > **프로필엔 API가 없다**(2026-07-31 `/api/curator/[id]` 삭제). `/curator/[id]`는 서버 컴포넌트가 Prisma를 직접 조회하는 유일한 읽기 경로다 — `_count`(클립 수)가 필요한데 API 응답엔 없어 형태가 갈렸기 때문. 프로필 데이터가 또 필요해지면 API를 되살리지 말고 서버 조회를 재사용할 것.
 
 > **응답 봉투**: 성공은 `ApiResponse<T> = { result: T; meta?: { nextCursor } }`, 에러는 봉투 밖 HTTP status + `{ message }`(`ApiError`). 예외는 `cron/cleanup`(내부 RPC)·better-auth catch-all. `done.md` 「판별 유니온 기각」.
+
+> **`/explore` 필터는 `where`만 건드린다**(2026-08-05). 페이지네이션이 `orderBy:{id:desc}` + `cursor:{id}`라 **정렬 기준을 바꾸면 커서가 깨진다** — 복합 커서 재설계나 offset 전환이 선행이다. 게다가 길이순은 `endAt-startAt`이 계산값이라 Prisma `where`에서 비교가 안 되고(컬럼 추가 = 마이그레이션), 인기순은 좋아요·조회수 컬럼 자체가 없다. 그래서 정렬은 범위 밖으로 뒀다.
+> 필터 이름은 **URL·zod 스키마·API 파라미터 3곳이 `curatorId`로 통일**돼 있고, DB 컬럼명 `Video.userId`로의 매핑은 라우트 경계에서 한 번만 일어난다. 컬럼까지 바꾸면 마이그레이션이라 하지 않았다.
 
 ### React Query 훅
 
@@ -209,7 +212,7 @@ model Video {
 | `useUploadClip` | `useMutation` | 저장 → `list` 무효화 |
 | `useRemoveClip` | `useMutation` | 삭제 → `list` 무효화 |
 | `useToggleClipPublic` | `useMutation` | 공개 토글 → 낙관적 갱신 + `list` 무효화 |
-| `usePublicClipList(userId?)` | `useInfiniteQuery` | `/explore` 갤러리 + 큐레이터 프로필 목록 (서버 `nextCursor:null` → RQ `undefined` 매핑). `retry:false` — 실패 시 즉시 에러 화면, 복구는 새로고침 |
+| `usePublicClipList(query?)` | `useInfiniteQuery` | `/explore` 갤러리 + 큐레이터 프로필 목록. `query`는 `ExploreQuery`(`curatorId`·`title`)로, **쿼리 키이자 axios params 그대로** 쓰인다 (서버 `nextCursor:null` → RQ `undefined` 매핑). `retry:false` — 실패 시 즉시 에러 화면, 복구는 새로고침 |
 
 ---
 
@@ -263,7 +266,7 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 |------|------|
 | ESLint | 9→10 보류: `eslint-plugin-react`(전이 의존)가 eslint 10 비호환(`context.getFilename` 제거) |
 | 배포 | `BETTER_AUTH_SECRET` 미설정 시 재시작마다 세션 무효화 / `CRON_SECRET` 필요 |
-| `/explore` | 첫 페이지 서버 렌더(SEO) 미적용 — MVP 이후 |
+| `/explore` | 페이지는 서버 컴포넌트(`searchParams` 수신)지만 **목록 조회는 여전히 클라이언트** — 첫 페이지 서버 렌더(SEO)는 미적용 |
 | SEO | `robots.txt`·`sitemap.ts` 없음 (루트 `og:image`는 2026-08-03 해결 — `app/opengraph-image.tsx`) |
 | 폴백 썸네일 | 해결(2026-08-03) — 정적 SVG 폐기, `clipThumbnailFallback` 컴포넌트(브랜드 마크만, 테마 토큰). `done.md` |
 
