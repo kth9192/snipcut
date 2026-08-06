@@ -7,7 +7,7 @@ export interface CompatSession {
   email: string;
   username: string;
   description: string;
-  image?: string;
+  isAnonymous: boolean;
 }
 
 export default function useSession() {
@@ -15,16 +15,21 @@ export default function useSession() {
 
   const session: CompatSession = {
     isLoggedIn: !!data?.user,
-    userId: data?.user?.id ?? "",
-    email: data?.user?.email ?? "",
-    username: data?.user?.name ?? "",
+    userId: data?.user.id ?? "",
+    email: data?.user.email ?? "",
+    username: data?.user.name ?? "",
     description: data?.user.description ?? "",
-    image: data?.user.image ?? "",
+    isAnonymous: !!data?.user.isAnonymous,
   };
 
-  const login = () => authClient.signIn.anonymous();
+  const loginAnonymous = () => authClient.signIn.anonymous();
 
-  // 로그아웃: 세션만 종료(데이터는 보존, TTL cron이 정리). A-1
+  // 익명 세션이 있는 채로 호출하면 anonymous 플러그인이 onLinkAccount를 돌려
+  // 클립을 새 계정으로 옮긴다(`lib/auth.ts`). 로그아웃 상태면 그냥 신규 가입.
+  const loginWithGoogle = () =>
+    authClient.signIn.social({ provider: "google", callbackURL: "/" });
+
+  // 로그아웃: 세션만 종료
   const logout = async () => {
     await authClient.signOut();
   };
@@ -37,5 +42,13 @@ export default function useSession() {
     await authClient.signOut().catch(() => {});
   };
 
-  return { session, isLoading, login, logout, withdraw, refetch };
+  return {
+    session,
+    isLoading,
+    loginAnonymous,
+    loginWithGoogle,
+    logout,
+    withdraw,
+    refetch,
+  };
 }
