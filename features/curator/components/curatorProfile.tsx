@@ -1,13 +1,13 @@
 "use client";
 
 import CuratorAvatar from "@/components/curatorAvatar";
+import EmptyState from "@/components/emptyState";
 import CustomSpinner from "@/components/spinner";
+import { Button } from "@/components/ui/button";
 import { usePublicClipList } from "@/features/video/api/video";
 import ClipCard from "@/features/video/components/clipCard";
-import { CuratorProfile } from "../types/curator";
-import { Button } from "@/components/ui/button";
-import EmptyState from "@/components/emptyState";
 import { Clapperboard, TriangleAlert } from "lucide-react";
+import { CuratorProfile } from "../types/curator";
 
 interface CuratorProfileProps {
   curator: CuratorProfile;
@@ -22,7 +22,7 @@ function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
     hasNextPage,
     isFetchingNextPage,
     error,
-  } = usePublicClipList(curator.id);
+  } = usePublicClipList({ curatorId: curator.id });
   const clips = data?.pages.flatMap((p) => p.result);
 
   return (

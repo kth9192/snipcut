@@ -1,4 +1,9 @@
-import { PublicClip, Video, VideoRequest } from "@/features/video/types/video";
+import {
+  ExploreQuery,
+  PublicClip,
+  Video,
+  VideoRequest,
+} from "@/features/video/types/video";
 import { videoKeys } from "@/features/video/api/video.keys";
 import instance, { toastApiError } from "@/lib/axios";
 import { ApiErrorBody, ApiResponse } from "@/lib/api";
@@ -16,13 +21,13 @@ const clipListFetcher = async (): Promise<ApiResponse<Video[]>> =>
 
 const publicClipFetcher = async (
   cursor: number | null,
-  userId?: string,
+  query?: ExploreQuery,
 ): Promise<ApiResponse<PublicClip[]>> =>
   await instance
     .get("/video/public", {
       params: {
         ...(cursor != null ? { cursor } : undefined),
-        ...(userId ? { userId } : {}),
+        ...query,
       },
     })
     .then((res) => res.data);
@@ -120,10 +125,10 @@ export const useToggleClipPublic = () => {
   });
 };
 
-export const usePublicClipList = (userId?: string) => {
+export const usePublicClipList = (query: ExploreQuery = {}) => {
   return useInfiniteQuery({
-    queryKey: videoKeys.publicList(userId),
-    queryFn: ({ pageParam }) => publicClipFetcher(pageParam, userId),
+    queryKey: videoKeys.publicList(query),
+    queryFn: ({ pageParam }) => publicClipFetcher(pageParam, query),
     initialPageParam: null as number | null,
     getNextPageParam: (last) => last.meta?.nextCursor ?? undefined,
     retry: false,

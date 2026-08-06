@@ -42,6 +42,7 @@
 | Phase G — G-4 | 통로 연결 — 카드·뷰어 작성자 링크 + OG 작성자명 | 2026-07-28 | prop 타입 `Video`→`PublicClip` 상향, `showAuthor` 플래그(프로필에선 off), OG description에 작성자명 선두 배치 (세부 아래) |
 | Phase G — G-5 | bio 편집 경로 — `inferAdditionalFields` + 프로필 폼 통합 | 2026-07-31 | `required:false` 보정, 닉네임 폼을 `profileForm`으로 통합(저장 1회), bio 160자. 브라우저 왕복 검증 (세부 아래) |
 | Phase G — 잔재 정리 | 죽은 데이터 경로 삭제 + 프로필 목록 「더보기」·상태 화면 | 2026-07-31 · 08-03 | 라우트·훅·키팩토리·DTO 파서 제거(타입만 존치), `fetchNextPage`+`EmptyState`+error 분기. **→ Phase G 종료** (세부 아래) |
+| 기본 탐색 — 제목 검색 | `/explore` 서버 컴포넌트 전환 + GET 폼 검색 | 2026-08-05 | 타이프어헤드·라이브 검색·폼 라이브러리 3건 기각, 정렬은 커서 제약으로 범위 밖. 브라우저 확인 잔여 → `plan.md` (세부 아래) |
 
 ---
 
@@ -103,7 +104,7 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 | A-5(부분) | 링크 복사 → `/clip/[id]` URL로 수정 | `features/video/components/clipList.tsx` |
 | A-0c | 프론트 공통: `Video` 타입에 `videoId`/`isPublic` 추가, `extractVideoId` nocookie 호스트 지원, `thumbnailUrl(videoId)` 헬퍼(null→폴백은 컴포넌트 책임), next/image `i.ytimg.com` 허용 | `features/video/types/video.ts`, `lib/youtube.ts`, `next.config.ts` |
 
-> **범위 제약**: 플레이리스트/비유튜브 = 범위 외 → `videoId` nullable + 컴포넌트 폴백, 능동 차단 안 함. (memory: `playlist-out-of-scope`)
+> **범위 제약**: 플레이리스트/비유튜브 = 범위 외 → `videoId` nullable + 컴포넌트 폴백, 능동 차단 안 함.
 
 ---
 
@@ -312,7 +313,7 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 | P-3 정합 | `lang="en"` → `"ko"`(스크린리더 발음) | `app/layout.tsx` |
 | 인증 URL 일원화 | 클라이언트 `baseURL` 제거 → 배포 도메인이 환경변수로만 결정. 커밋 `c16f87c` | `lib/authClient.ts` |
 
-> **스모크 결과(2026-07-20)**: ✅ 익명 로그인 → 클립 저장 → 공개 토글 → `/clip/[id]` 비로그인 타 브라우저 열람 / ✅ `/explore` 목록 노출 + OG 카드(카카오톡·트위터) / ⏳ `/api/cron/cleanup` 401은 미검증 → `plan.md` 잔여.
+> **스모크 결과(2026-07-20)**: ✅ 익명 로그인 → 클립 저장 → 공개 토글 → `/clip/[id]` 비로그인 타 브라우저 열람 / ✅ `/explore` 목록 노출 + OG 카드(카카오톡·트위터) / ⏳ `/api/cron/cleanup` 401은 미검증 → `plan.md` 잔여. **(2026-08-03 해소** — fail-closed 가드 배포 후 프로덕션 무인증 호출이 401 반환 확인**)**
 > **DB**: 프로덕션 = 개발용과 동일 Neon DB("일단"). 대가(개발 클립이 `/explore` 노출·개발 중 로그아웃이 데모 데이터 삭제·TTL cron이 개발 계정 청소)는 수용됨. 분리 시 `DATABASE_URL`만 교체하면 빈 DB에 `deploy`가 자동 적용.
 > **회고(rules R6)**: 착수 전 `next build`로 재검증해 잔여 3건(`not-found.tsx`·`Video.createdAt`·`metadataBase`)이 이미 무효임을 확인하고 목록에서 삭제 — 문서 스냅샷을 그대로 작업 후보로 올리지 않음.
 
@@ -375,7 +376,7 @@ URL 입력 → useVideoControl.setVideo() → videoStore
 
 ### 선택지 결정 — 판별 유니온 기각
 
-axios·fetch 공용 자체봉투 `{ ok:true; data } | { ok:false; error }`를 검토했으나 기각. (1) React Query는 throw로 에러를 감지 → 유니온 반환은 `isError`를 무력화, (2) 에러를 body에 담으면 항상-200이 되어 axios 401 인터셉터·HTTP 시맨틱 상실, (3) better-auth catch-all은 실제 HTTP status라 이중 모델. **"스택의 결(throw + HTTP status)"을 따르는 게 최소 비용.** (memory `api-response-envelope-convention`)
+axios·fetch 공용 자체봉투 `{ ok:true; data } | { ok:false; error }`를 검토했으나 기각. (1) React Query는 throw로 에러를 감지 → 유니온 반환은 `isError`를 무력화, (2) 에러를 body에 담으면 항상-200이 되어 axios 401 인터셉터·HTTP 시맨틱 상실, (3) better-auth catch-all은 실제 HTTP status라 이중 모델. **"스택의 결(throw + HTTP status)"을 따르는 게 최소 비용.**
 
 | 항목 | 결과 | 위치 |
 |------|------|------|
@@ -493,7 +494,7 @@ zod 스키마는 *HTTP 경계에서 `unknown`을 검증*하려고 있었다. 서
 - **도착지** = `/curator/[id]`, 라우트 키 = better-auth `user.id`. **404는 유저 행이 없을 때만**(2026-07-24 개정) — 공개 클립 0은 빈 상태 + `noindex`
 - **닉네임 설정** = `/settings`(`updateUser`). GNB엔 진입 링크만
 - **아바타** = 이니셜 원형(닉네임 첫 글자 + `user.id` 해시 hue). 외부 의존·저장소 0
-- **공개-프로필 필드 위치** = 별도 `Profile` 테이블 없이 better-auth `User`에 직접(A안). **다른 관심사 필드가 오면 그때 분리**(B 전환선). memory `profile-fields-on-user`
+- **공개-프로필 필드 위치** = 별도 `Profile` 테이블 없이 better-auth `User`에 직접(A안). **다른 관심사 필드가 오면 그때 분리**(B 전환선).
 - **닉네임 정체성** = 생성 시 `Anonymous {4자리}` 자동생성, **표시-시점 폴백 없음**
 - ⛔ **제외** = 팔로우·알림·좋아요(YAGNI + 익명 제약)
 - `userId`가 URL에 노출되나 익명 cuid(비-PII) → 수용
@@ -637,7 +638,7 @@ G-4 착수 전 대조에서 「`DEFAULT_ANON_NAME`을 `features/video`가 못 �
 
 ②에서 개별 영상을 뽑는 건 **파싱으로 불가능**하다 — URL에 영상 정보가 없다. YouTube Data API로 조회해도 "몇 번째를 고를 것인가"는 우리가 찍는 것이다. 즉 *못 다루는 형식*이 아니라 **사용자가 영상을 지정하지 않은 입력**이라, 거부하고 안내하는 게 정직하다.
 
-정식 지원도 결국 개별 영상 ID로 환원된다(`list`+인덱스는 순서가 바뀌면 깨짐) — 그건 ①이 이미 하는 일이다. "여러 영상에 걸친 클립"은 별도 디렉션(memory `playlist-out-of-scope`).
+정식 지원도 결국 개별 영상 ID로 환원된다(`list`+인덱스는 순서가 바뀌면 깨짐) — 그건 ①이 이미 하는 일이다. "여러 영상에 걸친 클립"은 별도 디렉션`done.md` 「플레이리스트 페이지 URL 거부」.
 
 ### 구현
 
@@ -743,6 +744,132 @@ npm i subset-font   # 임시 작업 디렉터리에서
 
 `tsc --noEmit` 0 · eslint 0 · build 통과 · `pnpm test` 21/21.
 `next start`로 실제 PNG를 받아 **육안 확인**(한글 정상, 두부 없음) + `/privacy`·`/explore`·`/settings` og:image 상속 확인.
+
+---
+
+## 저장소·도메인 이전 + 앱 주소 단일화 (2026-08-03)
+
+브랜딩을 코드에 넣고 나니 저장소 이름(`youtube-cutter-renew`)과 배포 도메인이 브랜드와 어긋나 있었다. **공유된 클립 링크가 0개인 지금이 마지막으로 공짜인 순간**이라 판단해 이전.
+
+### 결과
+
+| | 이전 | 이후 |
+|---|---|---|
+| GitHub | `kth9192/youtube-cutter-renew` | **`kth9192/snipcut`** |
+| Vercel 도메인 | `youtube-cutter-renew.vercel.app` | **`snipcut-app.vercel.app`** |
+| 배포 환경변수 | 5개 | **3개**(`DATABASE_URL`·`BETTER_AUTH_SECRET`·`CRON_SECRET`) |
+
+### 알아낸 Vercel 동작 (추측이 여러 번 빗나간 구간)
+
+- **GitHub 저장소 이름 변경은 무해하다.** 옛 URL이 자동 리다이렉트되고 Vercel 연결도 안 끊긴다(repo **ID**로 붙어 있음). 옛 remote로 push해도 새 위치로 안내하며 통과했다.
+- **저장소 이름을 바꿔도 Vercel 도메인은 안 바뀐다.** `.vercel.app`은 **Vercel 프로젝트 이름**에서 파생되지, 저장소 이름과 무관하다.
+- **Vercel 프로젝트 이름을 바꿔도 도메인이 안 바뀔 수 있다** — 원하는 서브도메인이 **이미 점유돼 있으면** 조용히 기존 도메인을 유지한다. `snipcut.vercel.app`이 제3자 것이라 그랬다.
+- **Domains 탭은 "내가 산 도메인을 붙이는" 곳**이지 `.vercel.app` 서브도메인을 고르는 곳이 아니다. 서브도메인을 바꾸려면 **프로젝트 이름을 바꾼다**(`snipcut-app`으로 확인됨).
+
+> ⚠️ **`*.vercel.app`의 404는 "비어 있음"을 뜻하지 않는다.** 점유됐지만 서빙 안 하는 도메인도 404다. 이 판독으로 두 번 틀렸다(`snipcut.vercel.app`을 비었다고 판단 → 실제로는 제3자 점유). 가용 여부의 유일한 권위자는 **Vercel이 이름을 할당해 줄 때**다 — 새 프로젝트가 `snipcut-two`를 받은 것이 그 답이었다.
+
+### 앱 주소 단일화 — `lib/appUrl.ts`
+
+이전 중에 **배포 빌드가 깨졌다**: `BETTER_AUTH_URL`에 스킴 없는 호스트(`snipcut-two.vercel.app`)가 들어가 `/_not-found` 프리렌더에서 `Invalid base URL`.
+
+원인은 값 두 개를 따로 관리한 것. `metadataBase`와 better-auth `baseURL`은 **auth 서버가 같은 앱 안에 있어 항상 같은 값**인데 `NEXT_PUBLIC_APP_URL`·`BETTER_AUTH_URL` 두 이름으로 갈려 있었고, 도메인이 바뀌자 한쪽만 갱신됐다.
+
+→ `lib/appUrl.ts` 단일 소스. `NEXT_PUBLIC_APP_URL` → `VERCEL_PROJECT_PRODUCTION_URL` → localhost 순. **Vercel이 주는 값에는 스킴이 없어 코드에서 `https://`를 붙인다.**
+
+**중간에 한 번 더 틀렸던 것**: 처음 작성한 식이 `(A ?? B) ? ... : ...` 형태여서 `NEXT_PUBLIC_APP_URL`이 **참/거짓 판정에만 쓰이고 값은 버려졌다.** 로컬은 `https://undefined`, 커스텀 도메인은 오버라이드 무시. `??`가 삼항 **전체**를 감싸야 한다.
+
+### `BETTER_AUTH_URL`은 삭제가 맞다 (런타임 검증)
+
+코드에서 `baseURL`을 명시해도 **잘못된 `BETTER_AUTH_URL`은 여전히 빌드를 깨뜨린다** — 우리가 넘긴 건 서버 인스턴스 것이고, `authClient`는 `baseURL`이 없어 별도로 폴백을 탄다(프리렌더엔 `window`가 없다).
+
+즉 **"있으면 된다"가 아니라 "없어야 안전하다".** 값이 있으면 폴백이 무조건 `new URL()`에 넣기 때문이다.
+
+환경변수를 지운 상태로 실서버를 띄워 확인:
+
+| 검증 | 결과 |
+|---|---|
+| 전 페이지 렌더 | 200 |
+| `POST /api/auth/sign-in/anonymous` | 200, 계정 생성 |
+| 쿠키로 세션 재조회 | 유지됨 |
+| `DELETE /api/auth/clean` | 200 (테스트 계정 회수, 잔재 없음) |
+
+### 배포 검증 (`snipcut-app.vercel.app`)
+
+`og:image`가 `https://snipcut-app.vercel.app/...`로 정확히 찍혔다 — 도메인이 `snipcut-two` → `snipcut-app`으로 바뀌는 동안 **환경변수를 하나도 건드리지 않았는데** 따라왔다. 자동 도출이 의도대로 동작한 실증.
+
+전 페이지 200 · og:image 실물 200(PNG 24KB) · `get-session` 200 · **cron 무인증 호출 401**(fail-closed 가드 배포 확인) · 브라우저 로그인 사용자 확인 완료.
+
+### 개명하지 않은 이유
+
+`Snipcut`이 선점됐다는 제보로 시작했으나 실체는 **미용실**과 **MS Store 스크린샷 도구**였다. 동종 SaaS가 아니고 비상업 포트폴리오라 분쟁·SEO 경쟁 모두 약해 **개명 기각**. 대신 그 스크린샷 도구가 알려준 진짜 문제(`snip` = 화면 캡처로 읽힘)는 디스크립터로 해결했다(위 항목).
+
+---
+
+## 의존성 취약점 34건 → 0건 (2026-08-03)
+
+`dev` 푸시 때 GitHub이 Dependabot 44건(경로별 계수)을 보고했고 `pnpm audit`으로는 34건이었다. plan.md엔 **"`next`·`better-auth`는 이미 최신에 가까우니 단순 버전 올리기로 안 끝날 수 있다"**고 적혀 있었는데 — **틀린 추정이었다.** 셋 다 패치 릴리스가 이미 나와 있었다. 교훈은 R11.
+
+### 도달 경로로 가른 결과 — 진짜 위험은 `next` 하나였다
+
+34건 중 런타임에 닿는 건 `next` 9건뿐. 나머지는 전부 개발 도구 체인이다.
+
+| 판정 | 패키지 | 근거 |
+|---|---|---|
+| **런타임 도달** | `next` (high 4·moderate 5) | 앱 그 자체 |
+| **경로 없음** | `better-auth` (high 1) | 권고가 magic-link·email-OTP 로그인 경로인데 이 앱은 `anonymous()` 플러그인만 쓴다 |
+| 빌드 타임 | `postcss` | CSS 처리. 공격에 attacker-controlled CSS가 필요 |
+| 개발 전용 | `hono`·`@hono/node-server`·`valibot`·`fast-uri` | 전부 `prisma > @prisma/dev`. **`prisma dev`를 호출하는 스크립트가 저장소에 없다** |
+| 개발 전용 | `brace-expansion`·`js-yaml`·`body-parser` | eslint · shadcn cosmiconfig · `@modelcontextprotocol/sdk` |
+
+### 실측한 것 (커밋에 안 남는 것들)
+
+- **`/_next/image` 실호출로 sharp 검증.** `next start` 후 실제 `i.ytimg.com` 썸네일을 최적화시켰다 — `200 image/jpeg`, **21011 → 14251 바이트**. 리사이즈가 실제로 일어났으므로 sharp가 돌았다는 증거다. 빌드 통과만으로는 여기까지 못 간다(빌드는 이미지 최적화를 돌리지 않는다).
+- **`prisma migrate status` 통과** — `@prisma/dev`의 전이 의존을 여럿 당겼고 `@hono/node-server`는 메이저까지 넘겼으므로(1.19.x→2.0.12), 빌드 스크립트가 타는 `migrate` 경로를 따로 확인했다. `Database schema is up to date!`
+- **`pnpm audit`과 GitHub의 개수가 다른 건 계수 방식 차이**다(GitHub은 경로별). 어느 쪽이든 같은 11개 패키지에서 나온다.
+
+### 기각·보류
+
+- **`js-yaml`을 최신 5.2.3으로 올리지 않았다** — 해소선은 4.3.0이고 상위(eslint·cosmiconfig)가 4.x API를 기대한다. 같은 이유로 `fast-uri`도 3.x에 머문다(최신 4.1.2, 해소선 3.1.4). **override는 해소된 메이저 안에 가둔다.**
+- **`sharp`만 예외로 그 원칙을 깼다** — next 16.2.12가 `optionalDependencies: sharp ^0.34.5`를 선언하는데 해소선은 0.35.0이다. 즉 **상위가 아직 안 올린 케이스**라 당길 수밖에 없었고, 위험을 감수한 대신 위의 실호출 검증으로 확정했다. **next를 올릴 때마다 이 조합을 재확인해야 한다.**
+- **`package.json`의 `pnpm.onlyBuiltDependencies`가 이미 죽은 설정임을 발견했지만 지우지 않았다** — 별건이고 현재 동작에 영향이 없다. 살아있는 건 `pnpm-workspace.yaml`의 `allowBuilds:`다.
+
+### 걸린 것 — `package.json`에 쓴 overrides가 조용히 무시됐다
+
+`pnpm.overrides`에 9건을 넣고 `pnpm install` → **`Already up to date`**. `--force`도 동일. 경고도 에러도 없다. pnpm 11에선 설정 자리가 `pnpm-workspace.yaml`로 옮겨갔고(이 저장소는 이미 `allowBuilds:`를 쓰고 있었다), **옛 자리에 쓴 값은 소리 없이 죽는다.** lockfile에 `overrides:` 섹션이 안 생긴 걸로 잡았다. → R11
+
+---
+
+## 기본 탐색 — 제목 검색 (2026-08-05)
+
+「기본 탐색(정렬·검색·필터)」 중 **검색만** 출하했다. 나머지 둘을 왜 안 했는지가 이 항목의 핵심이다.
+
+### 기각 — 큐레이터 타이프어헤드
+
+처음 방향은 팝오버 안에서 큐레이터 이름을 치면 후보가 뜨고 골라서 ID를 얻는 형태였고, `/api/curator/search`·`useCuratorSearch`·`curatorKeys`·`useDebounce`·shadcn `popover`/`select`까지 만들었다가 **전부 지웠다.**
+
+이유는 **라이브 검색이 서버 컴포넌트와 배타적**이기 때문이다. 타이핑마다 결과가 바뀌려면 클라이언트에서 `router.replace`로 URL을 갱신해야 하고, 그러면 `/explore`가 다시 `"use client"`로 돌아가며 URL 동기화 훅과 디바운스가 따라붙는다. 제출식 GET 폼은 그 셋을 **전부 없앤다** — 브라우저가 URL을 만들고 서버가 `searchParams`로 받는다.
+
+> 큐레이터 필터를 다시 넣을 때 이 갈림길이 그대로 재현된다. 「제출식 유지 + 드롭다운에서 선택」이면 서버 컴포넌트를 지킬 수 있고, 「치는 대로 후보 표시」면 클라이언트로 되돌아간다.
+
+### 기각 — 폼 라이브러리
+
+`@tanstack/react-form` 도입을 검토하다 되돌렸다. 필드 2개·검증 규칙 0개·제출 1회짜리에 런타임 의존성을 늘릴 근거가 없다. 이 저장소에서 가장 복잡한 폼(클립 저장 — 4필드 + `endAt > startAt` 교차검증 + 필드별 토스트)도 `useState` + `safeParse`로 끝나 있다.
+
+### 범위 밖 — 정렬
+
+커서 페이지네이션 제약(`orderBy:{id:desc}` + `cursor:{id}`) 때문에 **정렬 기준을 바꾸면 커서가 깨진다.** 길이순은 `endAt-startAt`이 계산값이라 컬럼 추가(마이그레이션)가, 인기순은 좋아요 도입이 각각 선행이다. 근거는 `research.md`.
+
+### 걸린 것 — 스테일 `.next`가 빌드를 죽였다
+
+첫 `next build`가 `/_global-error` 프리렌더에서 `InvariantError: Expected workStore to be initialized. This is a bug in Next.js.`로 실패했다. `rm -rf .next` 후 재빌드하니 통과. 삭제한 `/api/curator/search`가 `.next/dev/types/routes.d.ts`에 남아 있던 것이 원인으로 **보이나 재현 확인은 하지 않았다 — 가설이다.** 라우트를 지운 뒤 빌드가 이상하면 캐시부터 지울 것.
+
+### 검증
+
+`next build`(`/explore`가 `ƒ Dynamic`으로 잡힘 — `searchParams` 수신 때문) · `tsc --noEmit` · `eslint .` · `vitest` 21/21 전부 통과.
+
+**브라우저 전 항목 통과**(2026-08-05). 확인한 것: 맨몸 진입 회귀 · 제출(Enter·버튼) → `?title=` 반영 · 한글 인코딩 · 대소문자 무시 + 부분 일치 · 0건 시 「조건에 맞는 클립이 없어요」와 필터 해제 · **검색 상태에서 「더 보기」가 커서와 `title`을 함께 전달** · `/curator/[id]` 회귀 · 경계 입력 4종(빈 값·101자 초과·중복 키·없는 `curatorId`)이 500이 아니라 폴백으로 떨어지는 것.
+
+> 페이지네이션 + 검색 조합은 `PAGE_SIZE`를 임시로 2로 낮춰 확인했다(`take: PAGE_SIZE+1`이라 클립 3개로 「더 보기」가 뜬다). 커서 방식엔 총 개수가 없어 다른 방법으로는 소량 데이터에서 재현이 안 된다.
 
 ---
 

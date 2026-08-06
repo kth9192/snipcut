@@ -13,6 +13,8 @@
 
 **브랜드**: 이름 `Snipcut` + 디스크립터 `유튜브에서 좋아하는 구간만`. 카피 단일 소스는 `lib/brand.ts`, 마크+이름 조합은 `components/wordmark.tsx`. 소프트웨어 맥락에서 `snip`은 Windows Snipping Tool 때문에 **화면 캡처**로 먼저 읽히므로(같은 이름의 스크린샷 도구가 실존) 이름을 혼자 두지 않고 디스크립터를 항상 붙인다 — 경위는 `done.md`.
 
+**현재 주소**(2026-08-03 이전 완료): 저장소 `kth9192/snipcut` · 배포 `snipcut-app.vercel.app`. `snipcut.vercel.app`은 제3자 점유라 못 쓴다. `.vercel.app` 서브도메인은 **Vercel 프로젝트 이름**에서 파생되며 Domains 탭에서 고르는 값이 아니다 — 바꾸려면 프로젝트 이름을 바꾼다. 경위·함정은 `done.md`.
+
 포트폴리오 공개 버전이므로 구글 계정 대신 익명 계정으로 운영된다.
 
 ### 사용자 플로우
@@ -38,7 +40,7 @@
 | 클립 저장 | 제목 + 구간(startAt/endAt) + 원본 URL + `videoId`를 DB에 저장 |
 | 클립 목록 | 저장 클립 재생·공개 토글·링크 복사(publish-on-share)·삭제 |
 | 공유 페이지 | `/clip/[id]` 공개 클립 정규 상세(서버 렌더 + OG 메타) |
-| 공개 갤러리 | `/explore` 최신순 무한쿼리 + "더 보기" 버튼 |
+| 공개 갤러리 | `/explore` 최신순 무한쿼리 + "더 보기" 버튼 · 제목 검색(GET 폼 → `?title=`) |
 | 익명 세션 | 로그인 → 임시 계정 / 로그아웃 → 세션만 종료 / 탈퇴 → 계정·클립 삭제 |
 
 ---
@@ -51,12 +53,14 @@ Next.js 16 App Router + Prisma/NeonDB + better-auth(anonymous) 조합. 서버 �
 
 - **SWR → React Query 전환 완료**(커밋 `d4036e4`). 서버 상태는 전부 `@tanstack/react-query`.
 - **React Compiler 활성**(2026-07-28, `reactCompiler: true` · `compilationMode` 기본 `'infer'`). 한 달간 "라이브러리 비호환"으로 꺼뒀으나 **실제 원인은 우리 코드의 훅 명명 위반** — zustand 스토어가 `systemStore`라 컴파일러가 훅으로 못 알아보고 조건문 안으로 넣었다. `useSystemStore`로 개명해 해소(R3, memory `react-compiler-hook-naming`).
-  - ⚠️ **스토어·커스텀 훅은 예외 없이 `use` 접두사.** 어기면 린트(`react-hooks/incompatible-library`)도 컴파일러도 못 잡는다 — 둘 다 이름으로 판별한다.
+  - **스토어·커스텀 훅은 예외 없이 `use` 접두사** — 2026-08-03부터 `eslint.config.mjs`의 `no-restricted-syntax`가 강제한다(`create(fn)`·`create<T>()(fn)` 둘 다). 그전엔 린트도 컴파일러도 못 잡았다(둘 다 **이름으로만** 판별하기 때문).
   - ⚠️ `babel-plugin-react-compiler` `1.0.0` vs Next 16.2.9가 테스트한 `0.0.0-experimental-1371fcb-20260227`. peer가 `"*"`(optional)이라 어긋나도 경고 없음.
 - **ESLint 10 보류** — `eslint-plugin-react`가 eslint 10 비호환(`context.getFilename` 제거). **직접 의존이 아니라 `eslint-config-next` 경유 전이 의존**이라 우리가 못 고치고 상류 갱신을 기다려야 한다(U-4).
 - **모듈 경계 룰** — `eslint.config.mjs`가 `features/auth` ↔ `features/video` 상호 임포트를 **에러로 금지**한다. 두 feature가 공유할 상수·타입은 feature 밖(`lib/`·`components/`)에 둘 것 → R9.
 - **테스트 위치** — 앱 코드가 아니라 루트 `test/`. `vitest.config.ts`가 `@/` alias를 tsconfig와 맞춘다 — **없으면 `@/`를 임포트하는 모듈은 테스트에서 못 불러온다**(2026-08-03 추가).
 - **빌드** — `build`가 `prisma migrate deploy && next build`라 **배포 시 마이그레이션이 자동 적용**된다. dev 포트는 8080.
+- **pnpm 설정은 `pnpm-workspace.yaml`이 정본** — pnpm 11에서 `overrides`·`allowBuilds`가 이리로 옮겨갔다. `package.json`의 `pnpm.*`에 쓰면 **경고 없이 무시된다**(2026-08-03 실측, R11). `package.json`에 남은 `pnpm.onlyBuiltDependencies`는 그래서 죽은 값이다.
+- **`overrides:` 10건은 취약점 해소용 부채** — 전부 상위가 아직 안 올려서 당긴 것이라 상위가 따라오면 지운다. ⚠️ **`sharp`(0.35.3)만 next가 선언한 `optionalDependencies: ^0.34.5` 범위 밖**이다 — 해소선이 0.35.0인데 next가 아직 안 올렸다. `/_next/image` 실호출로 동작은 확인했으나(`done.md`), **next 업그레이드 때마다 재확인 대상**.
 
 ---
 
@@ -69,12 +73,13 @@ better-auth **stateful 세션**(DB `Session` row + 쿠키) 채택 — stateless 
 - **익명 특성**: 만료된 익명 세션은 재인증할 자격증명이 없음 → 재로그인은 갱신이 아니라 **빈 새 계정 생성**. 그래서 401은 "복구" 대상이 아니라 "종료"가 맞다.
 - **401 처리(구현 완료 2026-07-02)**: `lib/axios.ts` response 인터셉터 한 곳에서 토스트 + `authClient.signOut()`으로 수렴 → UI가 로그아웃 상태로 자연 복귀. 가드: `Promise.reject` 재던짐 · `/auth/*` 제외 · 병렬 dedupe 플래그. 상세 `done.md`.
 - **axios 유지(fetch 미채택)**: 401 인터셉터를 전송 계층 한 곳에 두려는 게 주 근거. axios가 비-2xx 자동 throw(→RQ 에러 인식)·JSON 파싱·인터셉터를 무료 제공(fetch면 셋 다 수동 재구현). 규모상 fetch로도 가능하나(의존성 절감) 동작·검증된 얇은 계층 교체는 이득 0·회귀 리스크라 유지(YAGNI). 대안: RQ `QueryCache onError`.
-- **프로필 필드**: 공개-표시 필드는 별도 `Profile` 테이블 없이 better-auth `User`에 직접(A안 — `name`·`image`와 같은 관심사). 앱에서 쓰려면 **서버 `user.additionalFields` + 클라 `inferAdditionalFields<typeof auth>()` 양쪽**이 필요하다(G-5에서 둘 다 적용). **다른 관심사**(비공개 설정·분석) 필드가 생기면 그때 별도 테이블로 분리(B 전환선). memory `profile-fields-on-user`.
+- **프로필 필드**: 공개-표시 필드는 별도 `Profile` 테이블 없이 better-auth `User`에 직접(A안 — `name`·`image`와 같은 관심사). 앱에서 쓰려면 **서버 `user.additionalFields` + 클라 `inferAdditionalFields<typeof auth>()` 양쪽**이 필요하다(G-5에서 둘 다 적용). **다른 관심사**(비공개 설정·분석) 필드가 생기면 그때 별도 테이블로 분리(B 전환선).
   - ⚠️ `additionalFields`의 `required` **기본값은 `true`**(`@better-auth/core` `DBFieldAttributeConfig`). nullable 컬럼엔 `required: false`를 명시하지 않으면 DB 스키마와 입력 타입이 어긋난다.
   - ⚠️ `authClient`에서 `auth`를 참조할 땐 **`import type`** — 값 임포트하면 Prisma·Neon이 브라우저 번들로 딸려간다.
 - **닉네임**: 익명 유저 `name`은 생성 시 `anonymous({ generateName })`으로 `Anonymous {1000~9999}` 자동 부여(G-1a, 2026-07-28). 편집은 `/settings`에서 `updateUser({name})`. **표시 규칙: 폴백 없음** — 이름은 항상 채워져 있으므로(`User.name`이 non-null) 어느 표면이든 값을 그대로 렌더한다. "미설정" 상태와 판별 상수(`DEFAULT_ANON_NAME`)는 폐기됐다.
   - ⚠️ `generateName`이 빈 문자열을 반환하면 플러그인이 `|| "Anonymous"`로 되돌린다(`anonymous/index.mjs:46`) — 포맷을 바꿀 땐 non-empty 보장 필수.
-  - 이름에 unique 제약이 없어 4자리 중복은 가능하나, 라우트 키가 `user.id`라 기능 영향 없음(memory `curator-profile-url-identifier`).
+  - 이름에 unique 제약이 없어 4자리 중복은 가능하나, 라우트 키가 `user.id`라 기능 영향 없음.
+  - **URL 식별자 승격안(미착수)**: 예쁜/안정적 URL이 필요해지면 표시용 `name`과 **분리된 `username @unique`(+인덱스) 슬러그 필드**를 추가한다(트위터 @handle식 — 표시 이름을 바꿔도 URL 불변). `name`을 URL 키로 쓰는 안은 기각 — 유니크 제약이 없어 `findFirst({where:{name}})`가 동명이인 시 **엉뚱한 사람을 조용히 반환**한다. 프로필 URL을 슬러그로 바꾸자는 요청이 오면 이 안을 제시할 것.
 - **IP 미수집**: `auth.ts`에 `advanced.ipAddress.disableIpTracking: true`. `Session.ipAddress` 컬럼은 better-auth 스키마라 남아 있으나 **항상 `null`**이다.
 - **앱 주소는 `lib/appUrl.ts` 한 곳**(2026-08-03). `metadataBase`(og 절대주소)와 better-auth `baseURL`은 auth 서버가 같은 앱 안에 있어 **항상 같은 값**이므로 단일 소스로 합쳤다. Vercel에선 `VERCEL_PROJECT_PRODUCTION_URL`에서 자동 도출되므로 도메인이 바뀌어도 환경변수를 손댈 필요가 없다(커스텀 도메인은 `NEXT_PUBLIC_APP_URL`로 오버라이드).
   - ⚠️ **`BETTER_AUTH_URL` 환경변수는 코드가 안 읽어도 better-auth가 직접 읽는다.** `authClient`에 `baseURL`이 없어 브라우저에선 `window.location.origin`으로 풀리는데, **프리렌더 중엔 `window`가 없어** 이 환경변수로 폴백한다. 스킴 없는 값(`snipcut.vercel.app`)이 들어 있으면 `/_not-found` 프리렌더에서 `Invalid base URL`로 **빌드가 깨진다**. 값이 아예 없으면 정상 통과하므로, 배포 환경에는 **두지 않는 쪽이 맞다**.
@@ -113,7 +118,7 @@ lib/
 └─ youtube.ts                 # extractVideoId(url) · thumbnailUrl·ogThumbnail·watchUrl
    (db.ts=PrismaNeon, utils.ts=cn)
 
-components/gnb.tsx            # 전역 헤더. 아바타 + 닉네임(미설정 시 폴백 문구)→/settings
+components/gnb.tsx            # 전역 헤더. 아바타 + 닉네임 그대로 렌더(폴백 없음)→/settings
 components/curatorAvatar.tsx  # 이니셜 원형 (닉네임 첫 글자 + user.id 해시 hue)
    (footer·brandMark·spinner·Toast·globalToast·emptyState·ui/*는 이름대로)
 
@@ -133,14 +138,19 @@ test/                         # vitest — 앱 코드가 아니라 루트에 분
 
 ## DB 스키마
 
+> ⚠️ **`DATABASE_URL`은 Neon의 unpooled 엔드포인트여야 한다** (호스트에 `-pooler`가 **없는** 쪽).
+> `build`가 `prisma migrate deploy && next build`이고 datasource에 `directUrl`이 없어 **URL 하나가 런타임 쿼리와 마이그레이션을 겸한다.** pooled(`-pooler` = PgBouncer 트랜잭션 모드)로 바꾸면 마이그레이션이 쓰는 advisory lock·prepared statement가 살아남지 못해 **런타임은 멀쩡한데 배포 빌드만 깨진다** — 원인 찾기 고약한 형태다.
+> Neon 대시보드는 pooled 문자열을 기본으로 내미니 **재설정할 때 호스트를 눈으로 확인할 것.**
+
 ```prisma
-// relationMode = "prisma" (DB FK 없이 앱 레벨 관계)
+// DB 레벨 외래키 + ON DELETE CASCADE (마이그레이션 20260803011022_add_user_foreign_keys)
+// 옛 relationMode="prisma"(앱 레벨 관계)는 제거됨 — cascade를 DB가 보장한다
 
 // better-auth core
 model User {
   id, name, email?(@unique), emailVerified, image?, createdAt, updatedAt,
   isAnonymous?  // 익명 유저 식별 (TTL 정리 조건)
-  description?  // 공개 프로필 bio (A안: 앱 공개-프로필 필드를 User에 · memory: profile-fields-on-user)
+  description?  // 공개 프로필 bio (A안: 앱 공개-프로필 필드를 User에)
   sessions Session[]  accounts Account[]  video Video[]
 }
 model Session {
@@ -167,7 +177,7 @@ model Video {
 }
 ```
 
-> **범위 제약**: 플레이리스트/비유튜브 = 범위 외 → `videoId` nullable + 컴포넌트 폴백, 능동 차단 안 함(memory: `playlist-out-of-scope`).
+> **범위 제약**: 플레이리스트/비유튜브 = 범위 외. `videoId`는 nullable 유지(옛 행 때문)이나, **2026-08-03부터 저장 시 능동 거부**한다 — `videoRequestSchema.videoUrl`의 `extractVideoId(url) !== null` refine 한 곳에서 서버·클라가 함께 막힌다. 옛 「능동 차단 안 함」(2026-06-24) 결정은 폐기됐다: 플레이리스트는 재생은 되지만 `startAt~endAt`이 어느 영상에든 붙어 **재현 불가능한 클립**이 된다(경위 `done.md`).
 
 ---
 
@@ -182,12 +192,15 @@ model Video {
 | GET | `/api/video/[id]` | 공개 클립 단건 (`isPublic:true`만, 아니면 404). ⚠️ **`user` 미동봉** — 작성자가 붙은 건 `/video/public`과 `/clip/[id]` 서버 조회뿐 |
 | PATCH | `/api/video/[id]` | `isPublic` 토글 (인증 + 소유권) |
 | DELETE | `/api/video/[id]` | 클립 삭제 (인증 + 소유권) |
-| GET | `/api/video/public` | 공개 목록 (커서 페이지네이션·최신순, `?userId=`로 큐레이터 필터, `user{id,name}` 동봉) |
+| GET | `/api/video/public` | 공개 목록 (커서 페이지네이션·최신순, `?curatorId=`·`?title=` 필터, `user{id,name}` 동봉) |
 | GET | `/api/cron/cleanup` | TTL 정리 (Bearer `CRON_SECRET`, 30일 비활성·공개 없는 익명 계정. `isAuthorizedCron`으로 fail-closed) |
 
 > **프로필엔 API가 없다**(2026-07-31 `/api/curator/[id]` 삭제). `/curator/[id]`는 서버 컴포넌트가 Prisma를 직접 조회하는 유일한 읽기 경로다 — `_count`(클립 수)가 필요한데 API 응답엔 없어 형태가 갈렸기 때문. 프로필 데이터가 또 필요해지면 API를 되살리지 말고 서버 조회를 재사용할 것.
 
-> **응답 봉투**: 성공은 `ApiResponse<T> = { result: T; meta?: { nextCursor } }`, 에러는 봉투 밖 HTTP status + `{ message }`(`ApiError`). 예외는 `cron/cleanup`(내부 RPC)·better-auth catch-all. memory `api-response-envelope-convention`.
+> **응답 봉투**: 성공은 `ApiResponse<T> = { result: T; meta?: { nextCursor } }`, 에러는 봉투 밖 HTTP status + `{ message }`(`ApiError`). 예외는 `cron/cleanup`(내부 RPC)·better-auth catch-all. `done.md` 「판별 유니온 기각」.
+
+> **`/explore` 필터는 `where`만 건드린다**(2026-08-05). 페이지네이션이 `orderBy:{id:desc}` + `cursor:{id}`라 **정렬 기준을 바꾸면 커서가 깨진다** — 복합 커서 재설계나 offset 전환이 선행이다. 게다가 길이순은 `endAt-startAt`이 계산값이라 Prisma `where`에서 비교가 안 되고(컬럼 추가 = 마이그레이션), 인기순은 좋아요·조회수 컬럼 자체가 없다. 그래서 정렬은 범위 밖으로 뒀다.
+> 필터 이름은 **URL·zod 스키마·API 파라미터 3곳이 `curatorId`로 통일**돼 있고, DB 컬럼명 `Video.userId`로의 매핑은 라우트 경계에서 한 번만 일어난다. 컬럼까지 바꾸면 마이그레이션이라 하지 않았다.
 
 ### React Query 훅
 
@@ -199,7 +212,7 @@ model Video {
 | `useUploadClip` | `useMutation` | 저장 → `list` 무효화 |
 | `useRemoveClip` | `useMutation` | 삭제 → `list` 무효화 |
 | `useToggleClipPublic` | `useMutation` | 공개 토글 → 낙관적 갱신 + `list` 무효화 |
-| `usePublicClipList(userId?)` | `useInfiniteQuery` | `/explore` 갤러리 + 큐레이터 프로필 목록 (서버 `nextCursor:null` → RQ `undefined` 매핑). `retry:false` — 실패 시 즉시 에러 화면, 복구는 새로고침 |
+| `usePublicClipList(query?)` | `useInfiniteQuery` | `/explore` 갤러리 + 큐레이터 프로필 목록. `query`는 `ExploreQuery`(`curatorId`·`title`)로, **쿼리 키이자 axios params 그대로** 쓰인다 (서버 `nextCursor:null` → RQ `undefined` 매핑). `retry:false` — 실패 시 즉시 에러 화면, 복구는 새로고침 |
 
 ---
 
@@ -234,7 +247,16 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 
 색 변경은 반드시 1단계(`:root` CSS 변수)에서만. 하드코딩 hex·비시스템 Tailwind 클래스 금지.
 
-> **예외 1곳**: `app/opengraph-image.tsx`. Satori는 CSS 변수도 Tailwind도 해석하지 못해 인라인 스타일에 sRGB 값을 직접 넣어야 한다(`--primary` → `#e6001b`). 팔레트를 바꾸면 이 파일도 함께 고칠 것.
+**예외 3곳** — 전부 *Tailwind/CSS 캐스케이드 밖*이라 토큰을 못 받는 지점이다. 팔레트를 바꾸면 여기도 함께 고쳐야 한다.
+
+| 위치 | 이유 | 상태 |
+|---|---|---|
+| `components/curatorAvatar.tsx` | 시드 해시로 만든 *생성된 정체성 색* — 애초에 테마 토큰이 아님 | 의도됨(HSL 계산값) |
+| `app/opengraph-image.tsx` | Satori가 CSS 변수·Tailwind를 해석 못 함 | 의도됨(sRGB 환산 수동 동기화) |
+| `features/video/components/slider.tsx` | `react-range`의 `getTrackBackground()`가 **문자열 색**으로 gradient를 만든다 | ⚠️ **토큰과 어긋남** |
+
+> ⚠️ slider의 `#e60023`은 `--primary`의 실제 sRGB인 **`#e6001b`와 다르다**(Phase D 당시 Pinterest 원색을 그대로 적었고, 이후 토큰이 oklch로 재정의되며 갈라졌다). `#dadad3` 역시 `--border`(`#d0d4da`)와 다르다. 트랙만 미세하게 다른 빨강·회색을 쓰는 상태다.
+> `getTrackBackground`는 결과를 `linear-gradient(...)` 문자열로 만들 뿐이라 **`var(--primary)`를 그대로 넣으면 예외 자체가 사라질 가능성**이 있다 — 미검증. 손볼 때 먼저 시도할 것.
 
 ---
 
@@ -244,7 +266,7 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 |------|------|
 | ESLint | 9→10 보류: `eslint-plugin-react`(전이 의존)가 eslint 10 비호환(`context.getFilename` 제거) |
 | 배포 | `BETTER_AUTH_SECRET` 미설정 시 재시작마다 세션 무효화 / `CRON_SECRET` 필요 |
-| `/explore` | 첫 페이지 서버 렌더(SEO) 미적용 — MVP 이후 |
+| `/explore` | 페이지는 서버 컴포넌트(`searchParams` 수신)지만 **목록 조회는 여전히 클라이언트** — 첫 페이지 서버 렌더(SEO)는 미적용 |
 | SEO | `robots.txt`·`sitemap.ts` 없음 (루트 `og:image`는 2026-08-03 해결 — `app/opengraph-image.tsx`) |
 | 폴백 썸네일 | 해결(2026-08-03) — 정적 SVG 폐기, `clipThumbnailFallback` 컴포넌트(브랜드 마크만, 테마 토큰). `done.md` |
 
