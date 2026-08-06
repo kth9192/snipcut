@@ -15,7 +15,7 @@
 
 **현재 주소**(2026-08-03 이전 완료): 저장소 `kth9192/snipcut` · 배포 `snipcut-app.vercel.app`. `snipcut.vercel.app`은 제3자 점유라 못 쓴다. `.vercel.app` 서브도메인은 **Vercel 프로젝트 이름**에서 파생되며 Domains 탭에서 고르는 값이 아니다 — 바꾸려면 프로젝트 이름을 바꾼다. 경위·함정은 `done.md`.
 
-포트폴리오 공개 버전이므로 구글 계정 대신 익명 계정으로 운영된다.
+포트폴리오 공개 버전이라 **익명 계정이 기본**이다 — 방문자에게 가입을 강제하지 않는다. 2026-08-06부터 구글 계정 연결이 **선택지로** 얹혔고(Phase R), 연결하면 브라우저를 바꿔도 클립이 따라온다.
 
 ### 사용자 플로우
 
@@ -42,6 +42,7 @@
 | 공유 페이지 | `/clip/[id]` 공개 클립 정규 상세(서버 렌더 + OG 메타) |
 | 공개 갤러리 | `/explore` 최신순 무한쿼리 + "더 보기" 버튼 · 제목 검색(GET 폼 → `?title=`) |
 | 익명 세션 | 로그인 → 임시 계정 / 로그아웃 → 세션만 종료 / 탈퇴 → 계정·클립 삭제 |
+| 계정 승격 | `/settings`에서 구글 계정 연결 → 클립을 그대로 들고 이관. 로그아웃 상태의 구글 로그인은 GNB에 별도로 있다(쿠키를 지운 사람의 복귀 경로) |
 
 ---
 
@@ -80,6 +81,15 @@ better-auth **stateful 세션**(DB `Session` row + 쿠키) 채택 — stateless 
   - ⚠️ `generateName`이 빈 문자열을 반환하면 플러그인이 `|| "Anonymous"`로 되돌린다(`anonymous/index.mjs:46`) — 포맷을 바꿀 땐 non-empty 보장 필수.
   - 이름에 unique 제약이 없어 4자리 중복은 가능하나, 라우트 키가 `user.id`라 기능 영향 없음.
   - **URL 식별자 승격안(미착수)**: 예쁜/안정적 URL이 필요해지면 표시용 `name`과 **분리된 `username @unique`(+인덱스) 슬러그 필드**를 추가한다(트위터 @handle식 — 표시 이름을 바꿔도 URL 불변). `name`을 URL 키로 쓰는 안은 기각 — 유니크 제약이 없어 `findFirst({where:{name}})`가 동명이인 시 **엉뚱한 사람을 조용히 반환**한다. 프로필 URL을 슬러그로 바꾸자는 요청이 오면 이 안을 제시할 것.
+- **계정 승격(익명 → Google, 2026-08-06)**: `socialProviders.google` + `anonymous({ onLinkAccount })`. **스키마 변경 없이 붙었다** — `Account`에 소셜 컬럼이 이미 다 있고 `User.email`도 `@unique`다.
+  - **수집은 이메일뿐**: `disableDefaultScope: true` + `scope: ["openid","email"]`. 기본값 `["email","profile","openid"]`를 끈 것이라 **이름·사진은 버리는 게 아니라 전송 자체가 오지 않는다.** `mapProfileToUser`가 빈 `name`을 익명 닉네임 체계로 채운다.
+  - ⚠️ **`overrideUserInfoOnSignIn`을 켜지 말 것.** 기존 유저의 `name`·`image` 갱신은 이 플래그 안에만 있다(`oauth2/link-account.mjs:67`). 켜면 재로그인마다 구글 프로필이 덮어써 **사용자가 정한 닉네임이 초기화된다.** 꺼져 있을 때 `User.updatedAt`이 재로그인·재승격에도 불변인 것으로 실측 확인.
+  - ⚠️ **삭제 권한을 플러그인에서 가져왔다** — `disableDeleteAnonymousUser: true`로 암묵적 삭제를 끄고, 클립 이관과 익명 유저 삭제를 `$transaction` 하나로 묶는다. 그 대가로 **플러그인이 훅 *뒤*에 치던 가드**(`isSameUser`·`newSessionIsAnonymous`, `anonymous/index.mjs:153-155`)가 무력해져 훅 앞에 직접 넣었다. **이 두 줄을 지우면 방금 로그인한 계정을 지우고 클립까지 cascade로 날린다.**
+  - `onLinkAccount`의 `newUser`는 **세션 객체**다(`index.mjs:149`) — `newUser.user.id`이지 `newUser.id`가 아니다. 타입이 `Record<string, any>` 교차라 오타가 `any`로 통과하므로 컴파일러가 안 잡는다.
+  - **env 이름은 우리가 정한다** — better-auth 1.6.25는 `GOOGLE_CLIENT_ID` 류를 자동으로 읽지 않는다(dist 전수 확인). 누락 시 **빌드는 통과하고 로그인 버튼을 누르는 순간** `CLIENT_ID_AND_SECRET_REQUIRED`로 터진다.
+  - **Preview 배포에선 동작하지 않는다** — redirect URI 완전 일치가 필요한데 Vercel Preview 도메인이 배포마다 바뀐다. 등록된 건 `http://localhost:8080/...`과 프로덕션 둘뿐.
+- **익명 유저의 `email`**: `temp@<nanoid>.com`(`anonymous/index.mjs:21`, `emailDomainName` 미설정 경로). **실재하지 않는 자동 생성 식별자**라 개인정보가 아니고, 처리방침이 「익명은 수집 없음」을 선언하는 근거다. ⚠️ 화면에 노출하면 정체불명 주소가 보이므로 **`isAnonymous` 분기 밖에서 `session.email`을 렌더하지 말 것**(`/settings` 계정 카드가 그 분기를 쓴다).
+- **TTL은 소셜 계정을 잡지 않는다**: cron이 `isAnonymous: true`만 지운다 → 소셜 계정은 **탈퇴 시까지 보존**이고 처리방침에 그렇게 선언돼 있다. 익명 쪽 예외도 **계정 단위**다 — `video: { none: { isPublic: true } }`라 공개 클립이 하나라도 있으면 그 계정의 **비공개 클립까지** 함께 남는다.
 - **IP 미수집**: `auth.ts`에 `advanced.ipAddress.disableIpTracking: true`. `Session.ipAddress` 컬럼은 better-auth 스키마라 남아 있으나 값이 안 채워진다 — ⚠️ **`null`이 아니라 빈 문자열 `''`이다**(2026-08-06 프로덕션 DB 실측: 전체 세션 중 `ipAddress: ''` 100%, `null` 0건). `where: { ipAddress: null }`로 확인하면 0건이 나와 **"IP를 수집 중"이라는 정반대 결론**에 도달한다. 반대로 `userAgent`는 실제로 저장된다 — 처리방침이 서술해야 하는 건 이쪽이다.
 - **앱 주소는 `lib/appUrl.ts` 한 곳**(2026-08-03). `metadataBase`(og 절대주소)와 better-auth `baseURL`은 auth 서버가 같은 앱 안에 있어 **항상 같은 값**이므로 단일 소스로 합쳤다. Vercel에선 `VERCEL_PROJECT_PRODUCTION_URL`에서 자동 도출되므로 도메인이 바뀌어도 환경변수를 손댈 필요가 없다(커스텀 도메인은 `NEXT_PUBLIC_APP_URL`로 오버라이드).
   - ⚠️ **`BETTER_AUTH_URL` 환경변수는 코드가 안 읽어도 better-auth가 직접 읽는다.** `authClient`에 `baseURL`이 없어 브라우저에선 `window.location.origin`으로 풀리는데, **프리렌더 중엔 `window`가 없어** 이 환경변수로 폴백한다. 스킴 없는 값(`snipcut.vercel.app`)이 들어 있으면 `/_not-found` 프리렌더에서 `Invalid base URL`로 **빌드가 깨진다**. 값이 아예 없으면 정상 통과하므로, 배포 환경에는 **두지 않는 쪽이 맞다**.
