@@ -4,8 +4,13 @@ import { anonymous } from "better-auth/plugins";
 import { APP_URL } from "./appUrl";
 import client from "./db";
 
+// 랜덤 사용자 이름 생성
+const generateAnonName = () =>
+  `Anonymous ${Math.floor(1000 + Math.random() * 9000)}`;
+
 export const auth = betterAuth({
   user: {
+    // 기본 유저 객체에  추가필드 생성
     additionalFields: {
       description: {
         type: "string",
@@ -13,14 +18,42 @@ export const auth = betterAuth({
       },
     },
   },
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID as string,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+      disableDefaultScope: true, // 기본 구글 유저정보 버림
+      scope: ["openid", "email"], // 필요한 유저정보만 정의
+      mapProfileToUser: () => ({ name: generateAnonName() }), // 구글 이름을 버려서 신규 생성 떄 새로 만들어줌
+    },
+  },
   database: prismaAdapter(client, {
     provider: "postgresql",
   }),
   plugins: [
     anonymous({
-      generateName: () => {
-        const randomNum = Math.floor(1000 + Math.random() * 9000);
-        return `Anonymous ${randomNum}`;
+      generateName: generateAnonName,
+      disableDeleteAnonymousUser: true, // 기본 삭제 기능 끔
+      onLinkAccount: async ({ anonymousUser, newUser }) => {
+        const anonId = anonymousUser.user.id;
+        const newId = newUser.user.id;
+
+        /** 플러그인은 이 훅 뒤에 이가드를 침.
+         * 삭제를 여길 옮기면서 보호가 불가능해져 가져왔다.
+         * 빼면 승격 대상과 방금 로그인한 계정이 같을 때 그 계정을 그대로 지우고 클립까지 cascade로 날리게 된다.
+         * 1.6.25 기준
+         */
+        if (!newId || newId === anonId) return;
+        if ((newUser.user as { isAnonymous?: boolean | null }).isAnonymous)
+          return;
+
+        await client.$transaction([
+          client.video.updateMany({
+            where: { userId: anonId },
+            data: { userId: newId },
+          }),
+          client.user.delete({ where: { id: anonId } }),
+        ]);
       },
     }),
   ],

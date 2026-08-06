@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Wordmark } from "@/components/wordmark";
 import CuratorAvatar from "@/components/curatorAvatar";
+import GoogleButton from "@/components/googleButton";
 import useSession from "@/hooks/useSession";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,20 +19,32 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import Image from "next/image";
 
 function Gnb() {
   const [isPending, startTransition] = useTransition();
-  const { session, isLoading, login, logout, withdraw } = useSession();
+  const {
+    session,
+    isLoading,
+    loginAnonymous,
+    loginWithGoogle,
+    logout,
+    withdraw,
+  } = useSession();
   const { push } = useRouter();
 
   const moveToHome = () => {
     push("/");
   };
 
-  const handleLogin = () => {
+  const handleLoginAnonymous = () => {
     startTransition(async () => {
-      await login();
+      await loginAnonymous();
+    });
+  };
+
+  const handleLoginWithGoogle = () => {
+    startTransition(async () => {
+      await loginWithGoogle();
     });
   };
 
@@ -67,19 +80,7 @@ function Gnb() {
           <div className="flex items-center gap-2">
             <Button variant="ghost" asChild>
               <Link href="/settings">
-                {session.image ? (
-                  <Image
-                    src={session.image}
-                    width={"48"}
-                    height={"48"}
-                    alt="user avatar "
-                  />
-                ) : (
-                  <CuratorAvatar
-                    name={session.username}
-                    seed={session.userId}
-                  />
-                )}
+                <CuratorAvatar name={session.username} seed={session.userId} />
                 {session.username}
               </Link>
             </Button>
@@ -120,13 +121,21 @@ function Gnb() {
             </Button>
           </div>
         ) : (
-          <Button
-            onClick={handleLogin}
-            disabled={isPending || isLoading}
-            className="rounded-full"
-          >
-            회원가입 없이 자동 로그인
-          </Button>
+          <div className="flex items-center gap-2">
+            {/* 익명 진입이 primary — 가입을 강제하지 않는다는 결정이 위계로 드러나야 한다.
+                구글 버튼은 브랜드 규격이라 우리 variant 체계 밖이다(`googleButton.tsx`). */}
+            <Button
+              onClick={handleLoginAnonymous}
+              disabled={isPending || isLoading}
+              className="h-10 rounded-full"
+            >
+              회원가입 없이 자동 로그인
+            </Button>
+            <GoogleButton
+              onClick={handleLoginWithGoogle}
+              disabled={isPending || isLoading}
+            />
+          </div>
         )}
       </nav>
     </header>
