@@ -38,7 +38,7 @@ export const auth = betterAuth({
         const anonId = anonymousUser.user.id;
         const newId = newUser.user.id;
 
-        /** 플러그인은 이 훅 뒤에 이가드를 침.
+        /** 플러그인은 훅 뒤에 이 가드를 침.
          * 삭제를 여길 옮기면서 보호가 불가능해져 가져왔다.
          * 빼면 승격 대상과 방금 로그인한 계정이 같을 때 그 계정을 그대로 지우고 클립까지 cascade로 날리게 된다.
          * 1.6.25 기준
