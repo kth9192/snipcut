@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { videoPatchSchema } from "@/features/video/types/video";
+import { VideoPatchSchema } from "@/features/video/types/video";
 import client from "@/lib/db";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
@@ -46,7 +46,7 @@ export async function PATCH(
 
   if (Number.isNaN(numId) || numId <= 0) return ApiError("not found", 404);
 
-  const parsed = videoPatchSchema.safeParse(await req.json());
+  const parsed = VideoPatchSchema.safeParse(await req.json());
 
   if (!parsed.success)
     return ApiError(

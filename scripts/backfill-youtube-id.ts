@@ -1,8 +1,8 @@
 /**
- * A-0b 일회성 백필: 기존 Video 행의 videoUrl → canonical videoId 채움.
+ * A-0b 일회성 백필: 기존 Video 행의 videoUrl → canonical youtubeId 채움.
  *
- * 실행: pnpm dlx tsx scripts/backfill-videoid.ts
- * - videoId가 null인 행만 대상(재실행해도 안전).
+ * 실행: pnpm dlx tsx scripts/backfill-youtube-id.ts
+ * - youtubeId가 null인 행만 대상(재실행해도 안전).
  * - 정규화 실패(YouTube URL 아님 등)한 행은 건너뛰고 카운트만 출력.
  */
 
@@ -11,10 +11,10 @@ process.loadEnvFile();
 
 async function main() {
   const { default: client } = await import("../lib/db");
-  const { extractVideoId } = await import("../lib/youtube");
+  const { extractYoutubeId } = await import("../lib/youtube");
 
   const rows = await client.video.findMany({
-    where: { videoId: null },
+    where: { youtubeId: null },
     select: { id: true, videoUrl: true },
   });
 
@@ -22,12 +22,12 @@ async function main() {
   const skipped: { id: number; videoUrl: string }[] = [];
 
   for (const row of rows) {
-    const videoId = extractVideoId(row.videoUrl);
-    if (!videoId) {
+    const youtubeId = extractYoutubeId(row.videoUrl);
+    if (!youtubeId) {
       skipped.push(row);
       continue;
     }
-    await client.video.update({ where: { id: row.id }, data: { videoId } });
+    await client.video.update({ where: { id: row.id }, data: { youtubeId } });
     updated++;
   }
 

@@ -12,7 +12,10 @@ import { useRef } from "react";
 import CuratorAvatar from "@/components/curatorAvatar";
 
 interface ClipViewerProps {
-  clip: PublicClip;
+  // 상세 페이지는 서버 컴포넌트가 DB에서 바로 읽어 넘기므로 목록 API의 파생 필드인
+  // isLiked가 없다. 아직 여기엔 좋아요 UI가 없어 필요하지도 않다 — 붙일 때
+  // 세션 조회와 매핑을 함께 추가하고 이 Omit을 걷어낸다.
+  clip: Omit<PublicClip, "isLiked">;
 }
 
 function ClipViewer({ clip }: ClipViewerProps) {
@@ -23,7 +26,7 @@ function ClipViewer({ clip }: ClipViewerProps) {
   const range = `${convertIndicatorFormat(clip.startAt)} ~ ${convertIndicatorFormat(clip.endAt)}`;
   const leng = `${convertIndicatorFormat(clip.endAt - clip.startAt)}`;
   const created = formatClipDate(clip.createAt);
-  const sourceUrl = watchUrl(clip.videoId, clip.startAt, clip.videoUrl);
+  const sourceUrl = watchUrl(clip.youtubeId, clip.startAt, clip.videoUrl);
 
   return (
     <main className="w-full min-h-screen max-w-3xl mx-auto px-4 py-16">

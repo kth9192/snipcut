@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { videoRequestSchema } from "../features/video/types/video";
+import { VideoRequestSchema } from "../features/video/types/video";
 
 const ID = "dQw4w9WgXcQ";
 const base = { name: "테스트 클립", startAt: 10, endAt: 40 };
 
 const parse = (videoUrl: string) =>
-  videoRequestSchema.safeParse({ ...base, videoUrl });
+  VideoRequestSchema.safeParse({ ...base, videoUrl });
 
 /**
  * 클립은 "단일 영상의 start~end 구간"이다. `videoId`를 못 뽑는 주소는

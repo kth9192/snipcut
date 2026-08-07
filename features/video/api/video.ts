@@ -1,5 +1,6 @@
 import {
   ExploreQuery,
+  LikeToggleResult,
   PublicClip,
   Video,
   VideoRequest,
@@ -8,6 +9,8 @@ import { videoKeys } from "@/features/video/api/video.keys";
 import instance, { toastApiError } from "@/lib/axios";
 import { ApiErrorBody, ApiResponse } from "@/lib/api";
 import {
+  InfiniteData,
+  QueryClient,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -48,6 +51,12 @@ const toggleClipPublic = async (
   id: number,
   isPublic: boolean,
 ): Promise<AxiosResponse> => await instance.patch(`/video/${id}`, { isPublic });
+
+const toggleLike = async (
+  id: number,
+  isLike: boolean,
+): Promise<ApiResponse<LikeToggleResult>> =>
+  await instance.patch(`/video/${id}/like`, { isLike }).then((res) => res.data);
 
 export const useVideoClipList = () => {
   const { data, error, isLoading, isFetching, refetch } = useQuery({
@@ -132,5 +141,76 @@ export const usePublicClipList = (query: ExploreQuery = {}) => {
     initialPageParam: null as number | null,
     getNextPageParam: (last) => last.meta?.nextCursor ?? undefined,
     retry: false,
+  });
+};
+
+type PublicListCache = InfiniteData<ApiResponse<PublicClip[]>>;
+
+/**
+ * explore 목록 캐시는 필터(`ExploreQuery`)마다 키가 갈려서 같은 클립이 여러 캐시에
+ * 동시에 들어 있다. 홈에서 누른 좋아요가 큐레이터 페이지에서 안 눌린 상태로 보이지
+ * 않도록, 정확한 키 하나가 아니라 `publicList` 접두어에 걸리는 전부를 함께 고친다.
+ */
+const patchClipInLists = (
+  queryClient: QueryClient,
+  id: number,
+  patch: (clip: PublicClip) => PublicClip,
+) =>
+  queryClient.setQueriesData<PublicListCache>(
+    { queryKey: videoKeys.publicList() },
+    (old) =>
+      old && {
+        ...old,
+        pages: old.pages.map((page) => ({
+          ...page,
+          result: page.result.map((clip) =>
+            clip.id === id ? patch(clip) : clip,
+          ),
+        })),
+      },
+  );
+
+export const useToggleLike = () => {
+  const queryClient = useQueryClient();
+  return useMutation<
+    ApiResponse<LikeToggleResult>,
+    AxiosError<ApiErrorBody>,
+    { id: number; isLiked: boolean },
+    { previous: [readonly unknown[], PublicListCache | undefined][] }
+  >({
+    mutationFn: ({ id, isLiked }) => toggleLike(id, isLiked),
+    onMutate: async ({ id, isLiked }) => {
+      // 진행 중인 재조회가 낙관적 값을 덮어쓰지 않도록 먼저 취소
+      await queryClient.cancelQueries({ queryKey: videoKeys.publicList() });
+
+      // 롤백 대상이 캐시 여러 개라 스냅샷도 [키, 값] 쌍의 배열이다
+      const previous = queryClient.getQueriesData<PublicListCache>({
+        queryKey: videoKeys.publicList(),
+      });
+
+      patchClipInLists(queryClient, id, (clip) => ({
+        ...clip,
+        isLiked,
+        likeCount: clip.likeCount + (isLiked ? 1 : -1),
+      }));
+
+      return { previous };
+    },
+    // 서버가 확정한 값으로 덮는다. 낙관적 ±1은 그 사이 남이 누른 좋아요를 모르기
+    // 때문에 조금씩 어긋난다. 목록 전체 무효화(`invalidateQueries`)는 무한스크롤로
+    // 쌓아둔 페이지를 전부 다시 받게 되므로 좋아요처럼 잦은 액션에는 쓰지 않는다.
+    onSuccess: ({ result }) =>
+      patchClipInLists(queryClient, result.videoId, (clip) => ({
+        ...clip,
+        isLiked: result.isLike,
+        likeCount: result.likeCount,
+      })),
+    onError: (error, _variables, context) => {
+      context?.previous.forEach(([key, data]) =>
+        queryClient.setQueryData(key, data),
+      );
+
+      toastApiError("좋아요 변경에 실패했습니다. 다시 시도해주세요")(error);
+    },
   });
 };
