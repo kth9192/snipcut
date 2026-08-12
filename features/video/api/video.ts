@@ -35,6 +35,21 @@ const publicClipFetcher = async (
     })
     .then((res) => res.data);
 
+const clipDetailFetcher = async (
+  id: number,
+): Promise<ApiResponse<PublicClip>> =>
+  await instance.get(`/video/${id}`).then((res) => res.data);
+
+const patchClipDetail = (
+  queryClient: QueryClient,
+  id: number,
+  patch: (clip: PublicClip) => PublicClip,
+) =>
+  queryClient.setQueryData<ApiResponse<PublicClip>>(
+    videoKeys.detail(id),
+    (old) => old && { ...old, result: patch(old.result) },
+  );
+
 const uploadVideoClip = async (
   videoObj: VideoRequest,
 ): Promise<AxiosResponse> =>
@@ -176,41 +191,72 @@ export const useToggleLike = () => {
     ApiResponse<LikeToggleResult>,
     AxiosError<ApiErrorBody>,
     { id: number; isLiked: boolean },
-    { previous: [readonly unknown[], PublicListCache | undefined][] }
+    {
+      previousLists: [readonly unknown[], PublicListCache | undefined][];
+      previousDetail?: ApiResponse<PublicClip>;
+    }
   >({
     mutationFn: ({ id, isLiked }) => toggleLike(id, isLiked),
     onMutate: async ({ id, isLiked }) => {
       // 진행 중인 재조회가 낙관적 값을 덮어쓰지 않도록 먼저 취소
-      await queryClient.cancelQueries({ queryKey: videoKeys.publicList() });
 
-      // 롤백 대상이 캐시 여러 개라 스냅샷도 [키, 값] 쌍의 배열이다
-      const previous = queryClient.getQueriesData<PublicListCache>({
+      await Promise.all([
+        await queryClient.cancelQueries({ queryKey: videoKeys.publicList() }),
+        await queryClient.cancelQueries({ queryKey: videoKeys.detail(id) }),
+      ]);
+
+      //목록은 필터마다 키가 갈려 [키, 값]배열, 상세는 키가 하나라 값 하나다
+      const previousLists = queryClient.getQueriesData<PublicListCache>({
         queryKey: videoKeys.publicList(),
       });
 
-      patchClipInLists(queryClient, id, (clip) => ({
+      const previousDetail = queryClient.getQueryData<ApiResponse<PublicClip>>(
+        videoKeys.detail(id),
+      );
+
+      const optimistic = (clip: PublicClip) => ({
         ...clip,
         isLiked,
         likeCount: clip.likeCount + (isLiked ? 1 : -1),
-      }));
+      });
 
-      return { previous };
+      patchClipInLists(queryClient, id, optimistic);
+      patchClipDetail(queryClient, id, optimistic);
+
+      return { previousLists, previousDetail };
     },
+
     // 서버가 확정한 값으로 덮는다. 낙관적 ±1은 그 사이 남이 누른 좋아요를 모르기
     // 때문에 조금씩 어긋난다. 목록 전체 무효화(`invalidateQueries`)는 무한스크롤로
     // 쌓아둔 페이지를 전부 다시 받게 되므로 좋아요처럼 잦은 액션에는 쓰지 않는다.
-    onSuccess: ({ result }) =>
-      patchClipInLists(queryClient, result.videoId, (clip) => ({
+    onSuccess: ({ result }) => {
+      const confirmed = (clip: PublicClip) => ({
         ...clip,
         isLiked: result.isLike,
         likeCount: result.likeCount,
-      })),
-    onError: (error, _variables, context) => {
-      context?.previous.forEach(([key, data]) =>
+      });
+
+      patchClipInLists(queryClient, result.videoId, confirmed);
+      patchClipDetail(queryClient, result.videoId, confirmed);
+    },
+    onError: (error, { id }, context) => {
+      context?.previousLists.forEach(([key, data]) =>
         queryClient.setQueryData(key, data),
       );
+
+      if (context?.previousDetail) {
+        queryClient.setQueryData(videoKeys.detail(id), context.previousDetail);
+      }
 
       toastApiError("좋아요 변경에 실패했습니다. 다시 시도해주세요")(error);
     },
   });
 };
+
+export const useClipDetail = (id: number, initailClip: PublicClip) =>
+  useQuery({
+    queryKey: videoKeys.detail(id),
+    queryFn: () => clipDetailFetcher(id),
+    initialData: { result: initailClip },
+    staleTime: 60 * 1000,
+  });

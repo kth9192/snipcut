@@ -5,27 +5,43 @@ import { BRAND_NAME } from "@/lib/brand";
 import client from "@/lib/db";
 import { ogThumbnail } from "@/lib/youtube";
 import { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
 // generateMetadata + 페이지가 같은 요청에서 각각 호출 → cache로 DB 조회 1회로 dedup
 const getPublicClip = cache(async (id: string) => {
   const numId = Number(id);
-  const sessionInfo = await auth.api.getSession();
 
   if (Number.isNaN(numId)) return null;
 
-  return client.video.findFirst({
+  const sessionInfo = await auth.api.getSession({ headers: await headers() });
+  const viewerId = sessionInfo?.user.id;
+
+  const clip = await client.video.findFirst({
     where: { id: numId, isPublic: true },
     include: {
-      user: {
-        select: { id: true, name: true },
-        like: sessionInfo?.user.id
-          ? { where: { userId: sessionInfo.user.id }, select: { id: true } }
-          : false,
-      },
+      user: { select: { id: true, name: true } },
+      // 관계는 Video에 달려 있다 — user 인자 안에 넣으면 Prisma가 알 수 없는 인자로
+      // 판정해 던진다(타입은 이걸 못 잡는다). 비로그인이면 조인 자체를 건너뛰므로
+      // 결과에 like 키가 아예 없다 → 옵셔널 접근 필수.
+      like: viewerId
+        ? { where: { userId: viewerId }, select: { id: true } }
+        : false,
     },
   });
+
+  if (!clip) return null;
+
+  // like는 조회 재료일 뿐이라 경계에서 isLiked로 접는다(`/api/video/public`과 같은 규약).
+  // 소유 판정도 여기서 — 클라이언트 세션을 기다리면 버튼이 한 번 깜빡인다.
+  const { like, ...rest } = clip;
+
+  return {
+    ...rest,
+    isLiked: Boolean(like?.length),
+    isOwner: rest.userId === viewerId,
+  };
 });
 
 export async function generateMetadata({
@@ -78,7 +94,7 @@ async function ClipPage({ params }: { params: Promise<{ id: string }> }) {
 
   if (!clip) notFound();
 
-  return <ClipViewer clip={clip} />;
+  return <ClipViewer clip={clip} isOwner={clip.isOwner} />;
 }
 
 export default ClipPage;

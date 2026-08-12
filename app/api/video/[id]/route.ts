@@ -13,19 +13,33 @@ export async function GET(
   const { id } = await ctx.params;
   const numId = Number(id);
 
+  const sessionInfo = await auth.api.getSession({ headers: await headers() });
+  const viewerId = sessionInfo?.user.id;
+
   if (Number.isNaN(numId)) return ApiError("not found", 404);
 
   try {
-    const result = await client.video.findFirst({
+    const clip = await client.video.findFirst({
       where: {
         id: numId,
         isPublic: true,
       },
+      include: {
+        user: { select: { id: true, name: true } },
+        like: viewerId
+          ? { where: { userId: viewerId }, select: { id: true } }
+          : false,
+      },
     });
 
-    if (!result) return ApiError("not found", 404);
+    if (!clip) return ApiError("not found", 404);
 
-    return NextResponse.json({ result }, { status: 200 });
+    const { like, ...rest } = clip;
+
+    return NextResponse.json(
+      { result: { ...rest, isLiked: Boolean(like?.length) } },
+      { status: 200 },
+    );
   } catch (error) {
     console.error(error);
     return ApiError("Internal server error", 500);
