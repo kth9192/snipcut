@@ -68,7 +68,7 @@ model Verification {
 // app model
 model Video {
   id        Int      @id @default(autoincrement())
-  youtubeId   String?
+  youtubeId String?
   name      String
   createAt  DateTime @default(now())
   startAt   Int
@@ -90,7 +90,7 @@ model Like {
   videoId  Int
   video    Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
   userId   String?
-  user     User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   createAt DateTime @default(now())
 
   @@unique([videoId, userId])
