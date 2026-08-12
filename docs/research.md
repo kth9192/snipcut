@@ -174,7 +174,7 @@ model Verification { ... }  // better-auth
 // app model
 model Video {
   id        Int      @id @default(autoincrement())
-  videoId   String?            // canonical 11자, nullable (플레이리스트/비유튜브 허용)
+  youtubeId String?            // canonical 11자, nullable (옛 행 때문)
   name      String
   createAt  DateTime @default(now())   // ⚠ 스키마·타입 모두 createAt (오타 아님, 일치)
   startAt   Int
@@ -182,12 +182,28 @@ model Video {
   videoUrl  String
   userId    String
   isPublic  Boolean  @default(false)   // opt-in 공개
+  likeCount Int      @default(0)       // 정렬용 캐시. 진실의 출처는 Like 행
   user      User @relation(..., onDelete: Cascade)
-  @@index([userId]) @@index([isPublic]) @@index([videoId])
+  like      Like[]
+  @@index([userId]) @@index([isPublic]) @@index([youtubeId])
+}
+
+model Like {
+  id       Int      @id @default(autoincrement())
+  videoId  Int      // 클립이 사라지면 표도 의미가 없다 → Cascade
+  userId   String?  // 유저가 사라져도 표는 남는다 → SetNull ("고아 표")
+  createAt DateTime @default(now())
+  @@unique([videoId, userId]) @@index([userId])
 }
 ```
 
-> **범위 제약**: 플레이리스트/비유튜브 = 범위 외. `videoId`는 nullable 유지(옛 행 때문)이나, **2026-08-03부터 저장 시 능동 거부**한다 — `videoRequestSchema.videoUrl`의 `extractVideoId(url) !== null` refine 한 곳에서 서버·클라가 함께 막힌다. 옛 「능동 차단 안 함」(2026-06-24) 결정은 폐기됐다: 플레이리스트는 재생은 되지만 `startAt~endAt`이 어느 영상에든 붙어 **재현 불가능한 클립**이 된다(경위 `done.md`).
+> **`Like.user`만 `SetNull`이다** — 저장소의 다른 모든 관계는 `Cascade`. 집계 신호가 유저 소멸과 무관해야 하기 때문이다: TTL 크론이 익명 계정을 지울 때 표까지 사라지면 `likeCount`가 위로 어긋나고 `COUNT(likes)` 재계산으로도 복구할 수 없다. Postgres 유니크 인덱스는 NULL을 서로 다르게 보므로 고아 행이 여럿 생겨도 `@@unique([videoId, userId])`의 dedup과 공존한다.
+>
+> ⚠️ **`videoId`는 required라 절대 `SetNull`을 걸면 안 된다** — Prisma가 이걸 **에러가 아니라 경고로만** 처리해 마이그레이션이 그대로 생성된다(`prisma validate`가 경고와 `valid 🚀`를 함께 출력). 걸리면 클립 삭제가 NOT NULL 제약에 부딪혀 실패한다. 실제로 한 번 밟았다(`done.md` 좋아요).
+>
+> **`Video.videoId` → `youtubeId` 개명(2026-08-07)**: 유튜브 영상 식별자인데 FK처럼 읽혀 `Like.videoId`(진짜 FK)와 의미가 충돌했다.
+
+> **범위 제약**: 플레이리스트/비유튜브 = 범위 외. `youtubeId`는 nullable 유지(옛 행 때문)이나, **2026-08-03부터 저장 시 능동 거부**한다 — `VideoRequestSchema.videoUrl`의 `extractYoutubeId(url) !== null` refine 한 곳에서 서버·클라가 함께 막힌다. 옛 「능동 차단 안 함」(2026-06-24) 결정은 폐기됐다: 플레이리스트는 재생은 되지만 `startAt~endAt`이 어느 영상에든 붙어 **재현 불가능한 클립**이 된다(경위 `done.md`).
 
 ---
 
@@ -198,18 +214,23 @@ model Video {
 | GET/POST | `/api/auth/[...all]` | better-auth 핸들러 (세션·로그인·로그아웃) |
 | DELETE | `/api/auth/clean` | 유저 DB 삭제 (Video cascade) — 탈퇴 |
 | GET | `/api/video` | 내 클립 목록 |
-| POST | `/api/video` | 클립 저장 (`extractVideoId`로 `videoId` 채움) |
-| GET | `/api/video/[id]` | 공개 클립 단건 (`isPublic:true`만, 아니면 404). ⚠️ **`user` 미동봉** — 작성자가 붙은 건 `/video/public`과 `/clip/[id]` 서버 조회뿐 |
+| POST | `/api/video` | 클립 저장 (`extractYoutubeId`로 `youtubeId` 채움) |
+| GET | `/api/video/[id]` | 공개 클립 단건 (`isPublic:true`만, 아니면 404). `user{id,name}` + `isLiked` 동봉 — 상세 캐시(`useClipDetail`)의 정본 |
 | PATCH | `/api/video/[id]` | `isPublic` 토글 (인증 + 소유권) |
+| PATCH | `/api/video/[id]/like` | 좋아요 토글 (인증). **멱등** — `createMany(skipDuplicates)`/`deleteMany`로 행이 실제 움직인 경우에만 `likeCount` 증감. 조회 `where`에 `userId: { not: 세션 }`이 있어 **내 클립은 404** |
 | DELETE | `/api/video/[id]` | 클립 삭제 (인증 + 소유권) |
-| GET | `/api/video/public` | 공개 목록 (커서 페이지네이션·최신순, `?curatorId=`·`?title=` 필터, `user{id,name}` 동봉) |
+| GET | `/api/video/public` | 공개 목록 (커서 페이지네이션·최신순, `?curatorId=`·`?title=` 필터, `user{id,name}`·`isLiked` 동봉) |
 | GET | `/api/cron/cleanup` | TTL 정리 (Bearer `CRON_SECRET`, 30일 비활성·공개 없는 익명 계정. `isAuthorizedCron`으로 fail-closed) |
 
 > **프로필엔 API가 없다**(2026-07-31 `/api/curator/[id]` 삭제). `/curator/[id]`는 서버 컴포넌트가 Prisma를 직접 조회하는 유일한 읽기 경로다 — `_count`(클립 수)가 필요한데 API 응답엔 없어 형태가 갈렸기 때문. 프로필 데이터가 또 필요해지면 API를 되살리지 말고 서버 조회를 재사용할 것.
 
 > **응답 봉투**: 성공은 `ApiResponse<T> = { result: T; meta?: { nextCursor } }`, 에러는 봉투 밖 HTTP status + `{ message }`(`ApiError`). 예외는 `cron/cleanup`(내부 RPC)·better-auth catch-all. `done.md` 「판별 유니온 기각」.
 
-> **`/explore` 필터는 `where`만 건드린다**(2026-08-05). 페이지네이션이 `orderBy:{id:desc}` + `cursor:{id}`라 **정렬 기준을 바꾸면 커서가 깨진다** — 복합 커서 재설계나 offset 전환이 선행이다. 게다가 길이순은 `endAt-startAt`이 계산값이라 Prisma `where`에서 비교가 안 되고(컬럼 추가 = 마이그레이션), 인기순은 좋아요·조회수 컬럼 자체가 없다. 그래서 정렬은 범위 밖으로 뒀다.
+> **`like` 배열은 경계에서 `isLiked`로 접는다** — 내부 PK를 밖으로 흘리지 않고, 클라이언트는 뒤집을 수 있는 boolean만 받는다(낙관적 갱신이 이걸 요구한다). ⚠️ **비로그인이면 조인을 건너뛰어 관계가 통째로 없다** → 옵셔널 접근(`like?.length`)이 필수다. 빼먹으면 해당 목록 전체가 500이 된다.
+>
+> ⚠️ **`like` 조인은 `include` 최상단에 온다**(관계가 `Video`에 달려 있다). `user` 인자 안에 넣으면 Prisma가 알 수 없는 인자로 판정해 던지는데, **타입 검사는 이걸 못 잡는다**(프로브로 확인 — 없는 키를 넣어도 `tsc` exit 0). `like: false`인 비로그인 분기에서도 키 자체를 검증하므로 모든 방문자가 500이다.
+
+> **`/explore` 필터는 `where`만 건드린다**(2026-08-05). 페이지네이션이 `orderBy:{id:desc}` + `cursor:{id}`라 **정렬 기준을 바꾸면 커서가 깨진다** — 복합 커서 재설계나 offset 전환이 선행이다. 게다가 길이순은 `endAt-startAt`이 계산값이라 Prisma `where`에서 비교가 안 된다(컬럼 추가 = 마이그레이션). 인기순은 `Video.likeCount`가 생겨(2026-08-07) 컬럼 문제는 풀렸으나 **커서가 여전히 막는다** — 정렬 키가 non-unique(0 동률 다수)라 복합 키셋 `(likeCount, id)`가 필요한데 Prisma `cursor`는 유니크 필드만 받는다. 그래서 정렬은 범위 밖으로 뒀다.
 > 필터 이름은 **URL·zod 스키마·API 파라미터 3곳이 `curatorId`로 통일**돼 있고, DB 컬럼명 `Video.userId`로의 매핑은 라우트 경계에서 한 번만 일어난다. 컬럼까지 바꾸면 마이그레이션이라 하지 않았다.
 
 ### React Query 훅
@@ -223,6 +244,12 @@ model Video {
 | `useRemoveClip` | `useMutation` | 삭제 → `list` 무효화 |
 | `useToggleClipPublic` | `useMutation` | 공개 토글 → 낙관적 갱신 + `list` 무효화 |
 | `usePublicClipList(query?)` | `useInfiniteQuery` | `/explore` 갤러리 + 큐레이터 프로필 목록. `query`는 `ExploreQuery`(`curatorId`·`title`)로, **쿼리 키이자 axios params 그대로** 쓰인다 (서버 `nextCursor:null` → RQ `undefined` 매핑). `retry:false` — 실패 시 즉시 에러 화면, 복구는 새로고침 |
+| `useClipDetail(id, 서버값)` | `useQuery` | `/clip/[id]` 상세. 서버 컴포넌트가 넘긴 값은 `initialData`(=시드)일 뿐 **정본은 캐시**다 — 아래 참조 |
+| `useToggleLike` | `useMutation` | 좋아요 토글 → 목록·상세 캐시를 **함께** 낙관적 갱신, 성공 시 서버 확정값으로 덮음 |
+
+> **상세 좋아요 상태를 `useState`에 두면 안 된다** — 뒤로가기는 라우터 캐시의 **옛 RSC 페이로드**를 재사용하는데, `useState`는 마운트마다 그 props로 되감겨 방금 누른 좋아요가 사라진다. `initialData`는 캐시가 비었을 때만 쓰이므로 캐시가 이긴다. `router.refresh()`로 매번 페이로드를 다시 받는 안은 좋아요마다 RSC 왕복(세션+DB)이 붙어 기각(`done.md`).
+>
+> **낙관적 갱신은 `publicList` 접두어에 걸리는 캐시 전부를 함께 고친다** — 필터마다 키가 갈려 같은 클립이 여러 캐시에 동시에 들어 있다. 목록 무효화(`invalidateQueries`)는 무한스크롤로 쌓아둔 페이지를 전부 다시 받게 되므로 좋아요처럼 잦은 액션엔 쓰지 않는다.
 
 ---
 
