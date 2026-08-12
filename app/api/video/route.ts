@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { videoRequestSchema } from "@/features/video/types/video";
+import { VideoRequestSchema } from "@/features/video/types/video";
 import { auth } from "@/lib/auth";
 import client from "@/lib/db";
-import { extractVideoId } from "@/lib/youtube";
+import { extractYoutubeId } from "@/lib/youtube";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api";
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const parsed = videoRequestSchema.safeParse(body?.data);
+    const parsed = VideoRequestSchema.safeParse(body?.data);
 
     if (!parsed.success) {
       return ApiError(
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
         startAt,
         endAt,
         videoUrl,
-        videoId: extractVideoId(videoUrl),
+        youtubeId: extractYoutubeId(videoUrl),
         user: {
           connect: { id: session.user.id },
         },

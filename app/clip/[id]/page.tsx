@@ -1,9 +1,11 @@
 import ClipViewer from "@/features/video/components/clipViewer";
 import { convertIndicatorFormat } from "@/features/video/utils/time";
+import { auth } from "@/lib/auth";
 import { BRAND_NAME } from "@/lib/brand";
 import client from "@/lib/db";
 import { ogThumbnail } from "@/lib/youtube";
 import { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
@@ -13,10 +15,33 @@ const getPublicClip = cache(async (id: string) => {
 
   if (Number.isNaN(numId)) return null;
 
-  return client.video.findFirst({
+  const sessionInfo = await auth.api.getSession({ headers: await headers() });
+  const viewerId = sessionInfo?.user.id;
+
+  const clip = await client.video.findFirst({
     where: { id: numId, isPublic: true },
-    include: { user: { select: { id: true, name: true } } },
+    include: {
+      user: { select: { id: true, name: true } },
+      // 관계는 Video에 달려 있다 — user 인자 안에 넣으면 Prisma가 알 수 없는 인자로
+      // 판정해 던진다(타입은 이걸 못 잡는다). 비로그인이면 조인 자체를 건너뛰므로
+      // 결과에 like 키가 아예 없다 → 옵셔널 접근 필수.
+      like: viewerId
+        ? { where: { userId: viewerId }, select: { id: true } }
+        : false,
+    },
   });
+
+  if (!clip) return null;
+
+  // like는 조회 재료일 뿐이라 경계에서 isLiked로 접는다(`/api/video/public`과 같은 규약).
+  // 소유 판정도 여기서 — 클라이언트 세션을 기다리면 버튼이 한 번 깜빡인다.
+  const { like, ...rest } = clip;
+
+  return {
+    ...rest,
+    isLiked: Boolean(like?.length),
+    isOwner: rest.userId === viewerId,
+  };
 });
 
 export async function generateMetadata({
@@ -34,7 +59,7 @@ export async function generateMetadata({
   )}`;
   const description = `${clip.user.name}님이 자른 ${range} 구간 클립`;
   const url = `/clip/${clip.id}`;
-  const thumbnail = await ogThumbnail(clip.videoId);
+  const thumbnail = await ogThumbnail(clip.youtubeId);
   // 썸네일이 없으면 `images`를 아예 넘기지 않는다 — 빈 배열은 "이미지 없음"으로
   // 확정돼 루트 `opengraph-image`까지 덮어버린다. 생략해야 그쪽으로 폴백된다.
   const images = thumbnail ? [{ ...thumbnail, alt: clip.name }] : undefined;
@@ -69,7 +94,7 @@ async function ClipPage({ params }: { params: Promise<{ id: string }> }) {
 
   if (!clip) notFound();
 
-  return <ClipViewer clip={clip} />;
+  return <ClipViewer clip={clip} isOwner={clip.isOwner} />;
 }
 
 export default ClipPage;

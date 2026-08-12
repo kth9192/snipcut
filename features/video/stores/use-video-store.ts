@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 interface VideoState {
-  videoId?: number;
+  clipId?: number;
   videoUrl: string;
   title: string;
   currentMin: number;
@@ -15,7 +15,7 @@ interface VideoAction {
   setFullLeng: (leng: number) => void;
   setVideoUrl: (url: string) => void;
   setVideoTitle: (name: string) => void;
-  setVideoId: (id: number) => void;
+  setClipId: (id: number) => void;
   reset: () => void;
 }
 
@@ -30,7 +30,7 @@ const initialVideoState = {
 
 export const useVideoStore = create<VideoState & VideoAction>()((set) => ({
   ...initialVideoState,
-  setVideoId: (id: number) => set({ videoId: id }),
+  setClipId: (id: number) => set({ clipId: id }),
   setCurrentMin: (min: number) => set({ currentMin: min }),
   setCurrentMax: (max: number) => set({ currentMax: max }),
   setFullLeng: (leng: number) => set({ fullLeng: leng }),

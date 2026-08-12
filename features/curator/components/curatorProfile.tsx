@@ -66,7 +66,7 @@ function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
         <>
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {clips?.map((clip) => (
-              <ClipCard key={clip.id} publicClip={clip} showAuthor={false} />
+              <ClipCard key={clip.id} publicClip={clip} />
             ))}
           </ul>
 

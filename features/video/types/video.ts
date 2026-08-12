@@ -1,15 +1,17 @@
-import { extractVideoId } from "@/lib/youtube";
+import { extractYoutubeId } from "@/lib/youtube";
 import { z } from "zod";
 
 export interface Video {
   id: number;
-  videoId: string | null;
+  youtubeId: string | null;
   name: string;
   createAt: Date;
   startAt: number;
   endAt: number;
   videoUrl: string;
   isPublic: boolean;
+  likeCount: number;
+  isLiked: boolean;
 }
 
 export interface ClipAuthor {
@@ -19,17 +21,18 @@ export interface ClipAuthor {
 
 export interface PublicClip extends Video {
   user: ClipAuthor;
+  isLiked: boolean;
 }
 
 // 클립 생성 요청 — API 경계 런타임 검증 + 타입 추론(단일 소스)
-export const videoRequestSchema = z
+export const VideoRequestSchema = z
   .object({
     name: z.string().trim().min(1).max(100),
     startAt: z.number().nonnegative(),
     endAt: z.number().positive(),
     videoUrl: z
       .url({ error: "영상을 먼저 불러와 주세요" })
-      .refine((url) => extractVideoId(url) !== null, {
+      .refine((url) => extractYoutubeId(url) !== null, {
         error: "영상 하나를 지정하는 유튜브 주소를 넣어주세요",
       }),
   })
@@ -38,10 +41,10 @@ export const videoRequestSchema = z
     path: ["endAt"],
   });
 
-export type VideoRequest = z.infer<typeof videoRequestSchema>;
+export type VideoRequest = z.infer<typeof VideoRequestSchema>;
 
 // 공개 토글 요청
-export const videoPatchSchema = z.object({ isPublic: z.boolean() });
+export const VideoPatchSchema = z.object({ isPublic: z.boolean() });
 
 export const ExploreQuerySchema = z.object({
   curatorId: z.string().optional(),
@@ -49,3 +52,16 @@ export const ExploreQuerySchema = z.object({
 });
 
 export type ExploreQuery = z.infer<typeof ExploreQuerySchema>;
+
+export const VideoLikeRequestSchema = z.object({
+  isLike: z.boolean(),
+});
+
+export type VideoLikeRequest = z.infer<typeof VideoLikeRequestSchema>;
+
+// 좋아요 토글 응답 — likeCount는 서버가 확정한 값이라 낙관적 ±1을 덮는 데 쓴다
+export interface LikeToggleResult {
+  videoId: number;
+  isLike: boolean;
+  likeCount: number;
+}
