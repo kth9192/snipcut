@@ -201,8 +201,8 @@ export const useToggleLike = () => {
       // 진행 중인 재조회가 낙관적 값을 덮어쓰지 않도록 먼저 취소
 
       await Promise.all([
-        await queryClient.cancelQueries({ queryKey: videoKeys.publicList() }),
-        await queryClient.cancelQueries({ queryKey: videoKeys.detail(id) }),
+        queryClient.cancelQueries({ queryKey: videoKeys.publicList() }),
+        queryClient.cancelQueries({ queryKey: videoKeys.detail(id) }),
       ]);
 
       //목록은 필터마다 키가 갈려 [키, 값]배열, 상세는 키가 하나라 값 하나다
@@ -253,10 +253,10 @@ export const useToggleLike = () => {
   });
 };
 
-export const useClipDetail = (id: number, initailClip: PublicClip) =>
+export const useClipDetail = (id: number, initialClip: PublicClip) =>
   useQuery({
     queryKey: videoKeys.detail(id),
     queryFn: () => clipDetailFetcher(id),
-    initialData: { result: initailClip },
+    initialData: { result: initialClip },
     staleTime: 60 * 1000,
   });

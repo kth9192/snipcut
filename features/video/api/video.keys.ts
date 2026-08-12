@@ -5,6 +5,5 @@ export const videoKeys = {
   list: () => [...videoKeys.all, "list"] as const,
   publicList: (query: ExploreQuery = {}) =>
     [...videoKeys.all, "public", query] as const,
-  like: () => [...videoKeys.all, "like"],
   detail: (id: number) => [...videoKeys.all, "detail", id] as const,
 };
