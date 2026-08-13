@@ -1,10 +1,6 @@
 import React from "react";
 
-interface CustomSpinnerProps {
-  className?: string;
-}
-
-function CustomSpinner({ className }: CustomSpinnerProps) {
+function CustomSpinner() {
   return (
     <div role="status">
       <svg
