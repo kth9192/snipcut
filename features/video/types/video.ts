@@ -11,7 +11,6 @@ export interface Video {
   videoUrl: string;
   isPublic: boolean;
   likeCount: number;
-  isLiked: boolean;
 }
 
 export interface ClipAuthor {
