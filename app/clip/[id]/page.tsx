@@ -34,13 +34,11 @@ const getPublicClip = cache(async (id: string) => {
   if (!clip) return null;
 
   // like는 조회 재료일 뿐이라 경계에서 isLiked로 접는다(`/api/video/public`과 같은 규약).
-  // 소유 판정도 여기서 — 클라이언트 세션을 기다리면 버튼이 한 번 깜빡인다.
   const { like, ...rest } = clip;
 
   return {
     ...rest,
     isLiked: Boolean(like?.length),
-    isOwner: rest.userId === viewerId,
   };
 });
 
@@ -94,7 +92,7 @@ async function ClipPage({ params }: { params: Promise<{ id: string }> }) {
 
   if (!clip) notFound();
 
-  return <ClipViewer clip={clip} isOwner={clip.isOwner} />;
+  return <ClipViewer clip={clip} />;
 }
 
 export default ClipPage;

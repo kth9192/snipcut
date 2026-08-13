@@ -36,9 +36,9 @@ export async function PATCH(
     const likeCount = await client.$transaction(async (tx) => {
       // 카운터를 함께 읽어둔다 — 아무것도 바꾸지 않는 경우(이미 그 상태)에도
       // 응답에는 최신 likeCount가 실려야 클라이언트 캐시가 어긋나지 않는다.
-      // 내 클립은 여기서 걸러 404로 떨어뜨린다 — UI가 버튼을 숨기지만 강제는 경계에서.
+      // 자기 클립도 누를 수 있다(2026-08-13 금지 해제) — 남은 제약은 isPublic 하나다.
       const video = await tx.video.findFirst({
-        where: { id: numId, isPublic: true, userId: { not: userId } },
+        where: { id: numId, isPublic: true },
         select: { likeCount: true },
       });
 

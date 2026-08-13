@@ -17,10 +17,9 @@ import { cn } from "@/lib/utils";
 
 interface ClipViewerProps {
   clip: PublicClip;
-  isOwner: boolean;
 }
 
-function ClipViewer({ clip, isOwner }: ClipViewerProps) {
+function ClipViewer({ clip }: ClipViewerProps) {
   const { copyWithToast } = useCopyToast();
 
   const playerRef = useRef<HTMLVideoElement | null>(null);
@@ -72,30 +71,18 @@ function ClipViewer({ clip, isOwner }: ClipViewerProps) {
               </time>
             </p>
           </div>
-          {isOwner ? (
-            <div className="flex items-center gap-1.5 px-3 text-muted-foreground text-base">
-              <ThumbsUp
-                className={cn(
-                  "size-5",
-                  likeCount >= 1 && "fill-current text-red-500",
-                )}
-              />
-              {likeCount}
-            </div>
-          ) : (
-            <Button
-              variant={"outline"}
-              size={"sm"}
-              aria-pressed={isLiked}
-              onClick={handleToggleLike}
-              className="flex items-center gap-1.5 px-3 text-base"
-            >
-              <ThumbsUp
-                className={cn("", isLiked && "fill-current text-red-500")}
-              />
-              {likeCount}
-            </Button>
-          )}
+          <Button
+            variant={"outline"}
+            size={"sm"}
+            aria-pressed={isLiked}
+            onClick={handleToggleLike}
+            className="flex items-center gap-1.5 px-3 text-base"
+          >
+            <ThumbsUp
+              className={cn("", isLiked && "fill-current text-red-500")}
+            />
+            {likeCount}
+          </Button>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
