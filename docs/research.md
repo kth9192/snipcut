@@ -86,6 +86,9 @@ better-auth **stateful 세션**(DB `Session` row + 쿠키) 채택 — stateless 
   - ⚠️ **`overrideUserInfoOnSignIn`을 켜지 말 것.** 기존 유저의 `name`·`image` 갱신은 이 플래그 안에만 있다(`oauth2/link-account.mjs:67`). 켜면 재로그인마다 구글 프로필이 덮어써 **사용자가 정한 닉네임이 초기화된다.** 꺼져 있을 때 `User.updatedAt`이 재로그인·재승격에도 불변인 것으로 실측 확인.
   - ⚠️ **삭제 권한을 플러그인에서 가져왔다** — `disableDeleteAnonymousUser: true`로 암묵적 삭제를 끄고, 클립 이관과 익명 유저 삭제를 `$transaction` 하나로 묶는다. 그 대가로 **플러그인이 훅 *뒤*에 치던 가드**(`isSameUser`·`newSessionIsAnonymous`, `anonymous/index.mjs:153-155`)가 무력해져 훅 앞에 직접 넣었다. **이 두 줄을 지우면 방금 로그인한 계정을 지우고 클립까지 cascade로 날린다.**
   - `onLinkAccount`의 `newUser`는 **세션 객체**다(`index.mjs:149`) — `newUser.user.id`이지 `newUser.id`가 아니다. 타입이 `Record<string, any>` 교차라 오타가 `any`로 통과하므로 컴파일러가 안 잡는다.
+  - **승격은 「이관」이다 — 플러그인이 강제한 모델이라 선택지가 아니다.** `onLinkAccount`는 sign-in/callback의 **after 훅**에서 불린다(`anonymous/index.mjs:120-165`). 그 시점엔 구글 로그인이 **이미 별도 `User` 행을 만들었고**(`ctx.context.newSession`, 138행) 세션 쿠키도 그쪽으로 넘어가 있다. 「익명 계정을 그대로 두고 구글 자격증명만 붙이는」 승격 — `userId`가 안 바뀌어 이관 자체가 필요 없는 모델 — 은 **이 플러그인으로 불가능하다.** 두 행이 이미 존재한 뒤에 훅이 온다.
+  - ⚠️ **사용자 소유 테이블이 하나 늘면 `onLinkAccount`도 같이 늘어난다.** 2026-08-13에 `Like`가 빠져 있던 것을 고쳤다 — 클립만 옮기고 표는 `SetNull`로 고아가 되어, 승격한 본인이 자기 표를 취소하지 못하고 다시 눌러 중복 계상되는 상태였다. **북마크를 붙일 때 이 자리를 반드시 볼 것.**
+  - 유니크 제약이 걸린 테이블(`Like.@@unique([videoId, userId])`)은 `updateMany`로 못 옮긴다 — 승격 대상이 이미 같은 클립을 좋아요했으면 충돌한다. Prisma의 `skipDuplicates`는 **`createMany`에만** 있으므로, **걷어내고 다시 심는** 형태로 옮긴다(좋아요 라우트의 멱등 패턴과 같다). 비정규화 캐시(`likeCount`)는 그 뒤 `groupBy`로 다시 센다.
   - **env 이름은 우리가 정한다** — better-auth 1.6.25는 `GOOGLE_CLIENT_ID` 류를 자동으로 읽지 않는다(dist 전수 확인). 누락 시 **빌드는 통과하고 로그인 버튼을 누르는 순간** `CLIENT_ID_AND_SECRET_REQUIRED`로 터진다.
   - **Preview 배포에선 동작하지 않는다** — redirect URI 완전 일치가 필요한데 Vercel Preview 도메인이 배포마다 바뀐다. 등록된 건 `http://localhost:8080/...`과 프로덕션 둘뿐.
 - **익명 유저의 `email`**: `temp@<nanoid>.com`(`anonymous/index.mjs:21`, `emailDomainName` 미설정 경로). **실재하지 않는 자동 생성 식별자**라 개인정보가 아니고, 처리방침이 「익명은 수집 없음」을 선언하는 근거다. ⚠️ 화면에 노출하면 정체불명 주소가 보이므로 **`isAnonymous` 분기 밖에서 `session.email`을 렌더하지 말 것**(`/settings` 계정 카드가 그 분기를 쓴다).
@@ -198,6 +201,8 @@ model Like {
 ```
 
 > **`Like.user`만 `SetNull`이다** — 저장소의 다른 모든 관계는 `Cascade`. 집계 신호가 유저 소멸과 무관해야 하기 때문이다: TTL 크론이 익명 계정을 지울 때 표까지 사라지면 `likeCount`가 위로 어긋나고 `COUNT(likes)` 재계산으로도 복구할 수 없다. Postgres 유니크 인덱스는 NULL을 서로 다르게 보므로 고아 행이 여럿 생겨도 `@@unique([videoId, userId])`의 dedup과 공존한다.
+>
+> ⚠️ **`SetNull`이 옳은 건 크론 삭제뿐이다.** 계정이 **사라지는** 경우엔 표만 남기는 게 맞지만, 사람이 **남아 있는** 경우 — 익명→구글 **승격** — 에 같은 동작이 걸리면 그 사람의 표가 통째로 고아가 된다. 취소도 못 하고, 다시 눌러서 중복 계상된다. 그래서 승격은 `SetNull`에 맡기지 않고 `onLinkAccount`가 **명시적으로 이관**한다(아래 「승격은 이관이다」). 2026-08-13에 이 갈래가 빠져 있던 것을 고쳤다.
 >
 > ⚠️ **`videoId`는 required라 절대 `SetNull`을 걸면 안 된다** — Prisma가 이걸 **에러가 아니라 경고로만** 처리해 마이그레이션이 그대로 생성된다(`prisma validate`가 경고와 `valid 🚀`를 함께 출력). 걸리면 클립 삭제가 NOT NULL 제약에 부딪혀 실패한다. 실제로 한 번 밟았다(`done.md` 좋아요).
 >

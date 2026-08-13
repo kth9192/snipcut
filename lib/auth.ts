@@ -47,13 +47,43 @@ export const auth = betterAuth({
         if ((newUser.user as { isAnonymous?: boolean | null }).isAnonymous)
           return;
 
-        await client.$transaction([
-          client.video.updateMany({
+        await client.$transaction(async (tx) => {
+          await tx.video.updateMany({
             where: { userId: anonId },
             data: { userId: newId },
-          }),
-          client.user.delete({ where: { id: anonId } }),
-        ]);
+          });
+
+          const anonIds = (
+            await tx.like.findMany({
+              where: { userId: anonId },
+              select: { videoId: true },
+            })
+          ).map((r) => r.videoId);
+
+          if (anonIds.length) {
+            await tx.like.deleteMany({ where: { userId: anonId } });
+            await tx.like.createMany({
+              data: anonIds.map((videoId) => ({ videoId, userId: newId })),
+              skipDuplicates: true,
+            });
+
+            const counts = await tx.like.groupBy({
+              by: ["videoId"],
+              where: { videoId: { in: anonIds } },
+              _count: { _all: true },
+            });
+            const byId = new Map(
+              counts.map((count) => [count.videoId, count._count._all]),
+            );
+            for (const id of anonIds)
+              await tx.video.update({
+                where: { id },
+                data: { likeCount: byId.get(id) ?? 0 },
+              });
+          }
+
+          await tx.user.delete({ where: { id: anonId } });
+        });
       },
     }),
   ],
