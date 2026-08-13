@@ -59,7 +59,7 @@ export default async function CuratorProfilePage({
   if (!curator) notFound();
 
   return (
-    <main className="flex flex-col">
+    <main className="w-full flex-1 max-w-7xl mx-auto px-4 py-16 flex flex-col">
       <CuratorProfileView curator={curator} clipCount={curator._count.video} />
     </main>
   );

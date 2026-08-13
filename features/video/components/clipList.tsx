@@ -2,8 +2,13 @@
 
 import { useVideoClipList } from "@/features/video/api/video";
 import Clip from "./clip";
+import { Video } from "../types/video";
 
-function ClipList() {
+interface ClipListProps {
+  onSelect: (video: Video) => void;
+}
+
+function ClipList({ onSelect }: ClipListProps) {
   const { data: videoClipList, isLoading: videoClipsLoading } =
     useVideoClipList();
 
@@ -16,7 +21,9 @@ function ClipList() {
       ) : videoClipList && videoClipList.length > 0 ? (
         <ol className="flex flex-col gap-4">
           {videoClipList &&
-            videoClipList.map((video) => <Clip key={video.id} video={video} />)}
+            videoClipList.map((video) => (
+              <Clip key={video.id} video={video} onSelect={onSelect} />
+            ))}
         </ol>
       ) : (
         <p className="text-muted-foreground">클립이 없습니다.</p>

@@ -6,8 +6,10 @@ import CustomSpinner from "@/components/spinner";
 import { Button } from "@/components/ui/button";
 import { usePublicClipList } from "@/features/video/api/video";
 import ClipCard from "@/features/video/components/clipCard";
-import { Clapperboard, TriangleAlert } from "lucide-react";
+import { Clapperboard, Pencil, TriangleAlert } from "lucide-react";
 import { CuratorProfile } from "../types/curator";
+import Link from "next/link";
+import useSession from "@/hooks/useSession";
 
 interface CuratorProfileProps {
   curator: CuratorProfile;
@@ -23,6 +25,8 @@ function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
     isFetchingNextPage,
     error,
   } = usePublicClipList({ curatorId: curator.id });
+  const { session } = useSession();
+  const isMine = session.isLoggedIn && session.userId === curator.id;
   const clips = data?.pages.flatMap((p) => p.result);
 
   return (
@@ -46,6 +50,16 @@ function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
             <div className="text-muted-foreground">{clipCount}</div>
           </div>
         </div>
+
+        {isMine && (
+          <Link
+            href="/me"
+            className="mt-1 inline-flex w-fit items-center gap-1 text-sm font-medium text-primary hover:underline"
+          >
+            <Pencil className="size-4" />
+            프로필 편집
+          </Link>
+        )}
       </header>
 
       {clipCount === 0 ? (

@@ -35,7 +35,7 @@ export default function Home() {
   const [loopEnabled, setLoopEnabled] = useState(true);
   const [isMute, setIsMute] = useState(true);
 
-  const { setVideo, handleDuration, saveClip } = useVideoControl();
+  const { setVideo, handleDuration, saveClip, loadClip } = useVideoControl();
   useVideoHotkeys({
     ref: playerRef,
     editable: true,
@@ -227,7 +227,7 @@ export default function Home() {
                 저장 목록
               </h2>
 
-              <ClipList />
+              <ClipList onSelect={loadClip} />
             </aside>
           )}
         </div>
