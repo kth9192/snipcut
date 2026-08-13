@@ -222,7 +222,7 @@ model Like {
 | POST | `/api/video` | 클립 저장 (`extractYoutubeId`로 `youtubeId` 채움) |
 | GET | `/api/video/[id]` | 공개 클립 단건 (`isPublic:true`만, 아니면 404). `user{id,name}` + `isLiked` 동봉 — 상세 캐시(`useClipDetail`)의 정본 |
 | PATCH | `/api/video/[id]` | `isPublic` 토글 (인증 + 소유권) |
-| PATCH | `/api/video/[id]/like` | 좋아요 토글 (인증). **멱등** — `createMany(skipDuplicates)`/`deleteMany`로 행이 실제 움직인 경우에만 `likeCount` 증감. **자기 클립도 누를 수 있다**(2026-08-13 금지 해제, 경위 `done.md`). 남은 제약은 `isPublic: true` 하나 — 비공개 클립은 404 |
+| PATCH | `/api/video/[id]/like` | 좋아요 토글 (인증). **멱등** — `createMany(skipDuplicates)`/`deleteMany`로 행이 실제 움직인 경우에만 `likeCount` 증감. 응답의 카운터는 **행을 움직인 뒤에** 읽는다(가드 조회는 존재 확인만 — 시작 시점 값을 실으면 그 사이 남이 누른 좋아요를 모른 채 나간다). **자기 클립도 누를 수 있다**(2026-08-13 금지 해제, 경위 `done.md`). 남은 제약은 `isPublic: true` 하나 — 비공개 클립은 404 |
 | DELETE | `/api/video/[id]` | 클립 삭제 (인증 + 소유권) |
 | GET | `/api/video/public` | 공개 목록 (커서 페이지네이션·최신순, `?curatorId=`·`?title=` 필터, `user{id,name}`·`isLiked` 동봉) |
 | GET | `/api/cron/cleanup` | TTL 정리 (Bearer `CRON_SECRET`, 30일 비활성·공개 없는 익명 계정. `isAuthorizedCron`으로 fail-closed) |

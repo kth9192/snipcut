@@ -34,12 +34,13 @@ export async function PATCH(
 
   try {
     const likeCount = await client.$transaction(async (tx) => {
-      // 카운터를 함께 읽어둔다 — 아무것도 바꾸지 않는 경우(이미 그 상태)에도
-      // 응답에는 최신 likeCount가 실려야 클라이언트 캐시가 어긋나지 않는다.
+      // 존재·공개 여부 가드. **카운터는 여기서 읽지 않는다** — 트랜잭션 시작
+      // 시점의 값이라 그 사이 남이 누른 좋아요를 모르는데, 클라이언트는 응답을
+      // "서버 확정값"으로 믿고 낙관적 값을 덮으므로 카운트가 오히려 뒤로 간다.
       // 자기 클립도 누를 수 있다(2026-08-13 금지 해제) — 남은 제약은 isPublic 하나다.
       const video = await tx.video.findFirst({
         where: { id: numId, isPublic: true },
-        select: { likeCount: true },
+        select: { id: true },
       });
 
       if (!video) return null;
@@ -55,7 +56,18 @@ export async function PATCH(
           })
         : await tx.like.deleteMany({ where: { videoId: numId, userId } });
 
-      if (count === 0) return video.likeCount;
+      // 행이 안 움직였어도 응답엔 최신 카운트가 실려야 한다 — 그 사이 남이 눌렀을
+      // 수 있다. 드문 경로(연타·두 탭·재시도)에만 조회 1회를 물리고, 실제 토글은
+      // 아래 update가 갱신된 행을 그대로 돌려주므로 추가 왕복이 없다.
+      if (count === 0) {
+        const fresh = await tx.video.findUnique({
+          where: { id: numId },
+          select: { likeCount: true },
+        });
+
+        // null은 그 사이 클립이 지워진 경우뿐이다 — 클라이언트는 다음 조회에서 404를 받는다
+        return fresh?.likeCount ?? 0;
+      }
 
       const updated = await tx.video.update({
         where: { id: numId },
