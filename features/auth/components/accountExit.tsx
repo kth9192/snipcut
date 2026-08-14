@@ -28,6 +28,11 @@ interface AccountExitProps {
   promoteRef?: React.RefObject<HTMLButtonElement | null>;
 }
 
+/**
+ * 탈퇴/나가기 블록. **위험 신호는 색이 아니라 배치와 문구로 준다** — `--primary`와
+ * `--destructive`가 눈으로 구분되지 않기 때문이다(`research.md` 스타일 시스템).
+ * 이 블록이 `/me` 맨 끝인 것과 문구가 결과를 명시하는 것이 실제 신호다.
+ */
 function AccountExit({
   isAnonymous,
   onConfirm,
@@ -80,7 +85,7 @@ function AccountExit({
             <AlertDialogDescription>
               내 계정과 저장한 모든 클립이 영구적으로 삭제됩니다. 이 작업은
               되돌릴 수 없어요. 공개한 클립이 있다면 그 공유 링크도 함께
-              끊깁니다
+              끊깁니다.
             </AlertDialogDescription>
           </AlertDialogHeader>
 
