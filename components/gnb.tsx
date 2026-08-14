@@ -61,14 +61,15 @@ function Gnb() {
                 {session.username}
               </Link>
             </Button>
-
-            <Button
-              variant="secondary"
-              onClick={handleLogout}
-              disabled={isPending}
-            >
-              로그아웃
-            </Button>
+            {!session.isAnonymous && (
+              <Button
+                variant="secondary"
+                onClick={handleLogout}
+                disabled={isPending}
+              >
+                로그아웃
+              </Button>
+            )}
           </div>
         ) : (
           <div className="flex items-center gap-2">

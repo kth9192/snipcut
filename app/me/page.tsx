@@ -4,31 +4,21 @@
  */
 "use client";
 
+import { ArrowUpRight, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
-import { ArrowUpRight, UserRound } from "lucide-react";
+import { useRef, useTransition } from "react";
 
 import CuratorAvatar from "@/components/curatorAvatar";
 import EmptyState from "@/components/emptyState";
 import GoogleButton from "@/components/googleButton";
 import { Button } from "@/components/ui/button";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import ProfileForm from "@/features/auth/components/profileForm";
 import ClipList from "@/features/video/components/clipList";
 import { useVideoControl } from "@/features/video/hooks/useVideoControl";
 import { Video } from "@/features/video/types/video";
 import useSession from "@/hooks/useSession";
+import AccountExit from "@/features/auth/components/accountExit";
 
 // 홈의 「저장 목록」과 같은 값 — 섹션 라벨은 앱 전체가 하나를 쓴다(`app/page.tsx`).
 const SECTION_LABEL =
@@ -40,6 +30,9 @@ function MyPage() {
   const { loadClip } = useVideoControl();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  // 나가기 다이얼로그의 「연결하러 가기」가 가리킬 실물. 승격은 여기서만
+  // 시작되고 다이얼로그는 포커스만 넘긴다(`accountExit.tsx`).
+  const promoteRef = useRef<HTMLButtonElement>(null);
 
   // /me엔 플레이어가 없다 — 구간을 싣고 홈(워크스페이스)으로 보낸다.
   const handleEdit = (video: Video) => {
@@ -144,6 +137,7 @@ function MyPage() {
                     {/* 문구는 가이드 허용값만 쓴다 — "연결하기" 같은 임의 문구는 위반이라
                         맥락은 위 제목·설명이 전달한다(`googleButton.tsx`). */}
                     <GoogleButton
+                      ref={promoteRef}
                       label="Google 계정으로 계속하기"
                       onClick={handleAdvancement}
                       disabled={isPending}
@@ -165,45 +159,12 @@ function MyPage() {
                 )}
               </div>
 
-              {/* 탈퇴 — 색이 아니라 배치와 문구로 구분한다(--primary와 --destructive가 사실상 같은 빨강) */}
-              <div className="mt-8 border-t border-border pt-6">
-                <p className="text-sm font-medium">데이터 삭제하고 탈퇴</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  계정과 저장한 클립이 모두 영구 삭제됩니다. 되돌릴 수 없어요.
-                </p>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button
-                      variant="outline"
-                      disabled={isPending}
-                      className="mt-4 border-destructive/40 text-destructive hover:bg-destructive/5 hover:text-destructive"
-                    >
-                      탈퇴
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>정말 탈퇴하시겠어요?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        내 계정과 저장한 모든 클립이 영구적으로 삭제됩니다. 이
-                        작업은 되돌릴 수 없어요.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel disabled={isPending}>
-                        취소
-                      </AlertDialogCancel>
-                      <AlertDialogAction
-                        variant="destructive"
-                        onClick={handleWithdraw}
-                        disabled={isPending}
-                      >
-                        삭제하고 탈퇴
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
+              <AccountExit
+                onConfirm={handleWithdraw}
+                disabled={isPending}
+                isAnonymous={session.isAnonymous}
+                promoteRef={promoteRef}
+              />
             </section>
           </div>
         </>
