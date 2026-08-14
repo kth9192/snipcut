@@ -87,6 +87,23 @@ export const auth = betterAuth({
               });
           }
 
+          const marked = (
+            await tx.bookmark.findMany({
+              where: { userId: anonId },
+              select: { videoId: true },
+            })
+          ).map((r) => r.videoId);
+
+          if (marked.length) {
+            await tx.bookmark.deleteMany({
+              where: { userId: anonId },
+            });
+            await tx.bookmark.createMany({
+              data: marked.map((videoId) => ({ videoId, userId: newId })),
+              skipDuplicates: true,
+            });
+          }
+
           await tx.user.delete({ where: { id: anonId } });
         });
       },

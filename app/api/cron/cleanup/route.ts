@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
   const { count } = await client.user.deleteMany({
     where: {
       isAnonymous: true,
-      video: { none: { isPublic: true } },
+      videos: { none: { isPublic: true } },
       sessions: { none: { updatedAt: { gte: cutoff } } },
     },
   });

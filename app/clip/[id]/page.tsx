@@ -24,8 +24,8 @@ const getPublicClip = cache(async (id: string) => {
       user: { select: { id: true, name: true } },
       // 관계는 Video에 달려 있다 — user 인자 안에 넣으면 Prisma가 알 수 없는 인자로
       // 판정해 던진다(타입은 이걸 못 잡는다). 비로그인이면 조인 자체를 건너뛰므로
-      // 결과에 like 키가 아예 없다 → 옵셔널 접근 필수.
-      like: viewerId
+      // 결과에 likes 키가 아예 없다 → 옵셔널 접근 필수.
+      likes: viewerId
         ? { where: { userId: viewerId }, select: { id: true } }
         : false,
     },
@@ -33,12 +33,12 @@ const getPublicClip = cache(async (id: string) => {
 
   if (!clip) return null;
 
-  // like는 조회 재료일 뿐이라 경계에서 isLiked로 접는다(`/api/video/public`과 같은 규약).
-  const { like, ...rest } = clip;
+  // likes는 조회 재료일 뿐이라 경계에서 isLiked로 접는다(`/api/video/public`과 같은 규약).
+  const { likes, ...rest } = clip;
 
   return {
     ...rest,
-    isLiked: Boolean(like?.length),
+    isLiked: Boolean(likes?.length),
   };
 });
 

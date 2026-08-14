@@ -8,19 +8,20 @@ datasource db {
 
 // better-auth core models
 model User {
-  id            String    @id
+  id            String     @id
   name          String
-  email         String?   @unique
-  emailVerified Boolean   @default(false)
+  email         String?    @unique
+  emailVerified Boolean    @default(false)
   image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
   isAnonymous   Boolean?
   description   String?
   sessions      Session[]
   accounts      Account[]
-  video         Video[]
+  videos        Video[]
   likes         Like[]
+  bookmarks     Bookmark[]
 }
 
 model Session {
@@ -67,18 +68,19 @@ model Verification {
 
 // app model
 model Video {
-  id        Int      @id @default(autoincrement())
+  id        Int        @id @default(autoincrement())
   youtubeId String?
   name      String
-  createAt  DateTime @default(now())
+  createAt  DateTime   @default(now())
   startAt   Int
   endAt     Int
   videoUrl  String
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  isPublic  Boolean  @default(false)
-  likeCount Int      @default(0)
-  like      Like[]
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isPublic  Boolean    @default(false)
+  likeCount Int        @default(0)
+  likes     Like[]
+  bookmarks Bookmark[]
 
   @@index([userId])
   @@index([isPublic])
@@ -89,8 +91,20 @@ model Like {
   id       Int      @id @default(autoincrement())
   videoId  Int
   video    Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
-  userId   String?
+  userId   String? //like 한 사람
   user     User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createAt DateTime @default(now())
+
+  @@unique([videoId, userId])
+  @@index([userId])
+}
+
+model Bookmark {
+  id       Int      @id @default(autoincrement())
+  videoId  Int
+  video    Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createAt DateTime @default(now())
 
   @@unique([videoId, userId])

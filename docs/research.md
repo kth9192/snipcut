@@ -96,8 +96,9 @@ better-auth **stateful 세션**(DB `Session` row + 쿠키) 채택 — stateless 
   - ⚠️ **삭제 권한을 플러그인에서 가져왔다** — `disableDeleteAnonymousUser: true`로 암묵적 삭제를 끄고, 클립 이관과 익명 유저 삭제를 `$transaction` 하나로 묶는다. 그 대가로 **플러그인이 훅 *뒤*에 치던 가드**(`isSameUser`·`newSessionIsAnonymous`, `anonymous/index.mjs:153-155`)가 무력해져 훅 앞에 직접 넣었다. **이 두 줄을 지우면 방금 로그인한 계정을 지우고 클립까지 cascade로 날린다.**
   - `onLinkAccount`의 `newUser`는 **세션 객체**다(`index.mjs:149`) — `newUser.user.id`이지 `newUser.id`가 아니다. 타입이 `Record<string, any>` 교차라 오타가 `any`로 통과하므로 컴파일러가 안 잡는다.
   - **승격은 「이관」이다 — 플러그인이 강제한 모델이라 선택지가 아니다.** `onLinkAccount`는 sign-in/callback의 **after 훅**에서 불린다(`anonymous/index.mjs:120-165`). 그 시점엔 구글 로그인이 **이미 별도 `User` 행을 만들었고**(`ctx.context.newSession`, 138행) 세션 쿠키도 그쪽으로 넘어가 있다. 「익명 계정을 그대로 두고 구글 자격증명만 붙이는」 승격 — `userId`가 안 바뀌어 이관 자체가 필요 없는 모델 — 은 **이 플러그인으로 불가능하다.** 두 행이 이미 존재한 뒤에 훅이 온다.
-  - ⚠️ **사용자 소유 테이블이 하나 늘면 `onLinkAccount`도 같이 늘어난다.** 2026-08-13에 `Like`가 빠져 있던 것을 고쳤다 — 클립만 옮기고 표는 `SetNull`로 고아가 되어, 승격한 본인이 자기 표를 취소하지 못하고 다시 눌러 중복 계상되는 상태였다. **북마크를 붙일 때 이 자리를 반드시 볼 것.**
+  - ⚠️ **사용자 소유 테이블이 하나 늘면 `onLinkAccount`도 같이 늘어난다.** 2026-08-13에 `Like`가 빠져 있던 것을 고쳤다 — 클립만 옮기고 표는 `SetNull`로 고아가 되어, 승격한 본인이 자기 표를 취소하지 못하고 다시 눌러 중복 계상되는 상태였다. **북마크(2026-08-14)에서는 지켰다** — 스키마와 이관을 같은 커밋에 넣었다. 이 경고가 실제로 작동한 첫 사례이므로, 다음 테이블도 같은 방식으로 묶는다.
   - 유니크 제약이 걸린 테이블(`Like.@@unique([videoId, userId])`)은 `updateMany`로 못 옮긴다 — 승격 대상이 이미 같은 클립을 좋아요했으면 충돌한다. Prisma의 `skipDuplicates`는 **`createMany`에만** 있으므로, **걷어내고 다시 심는** 형태로 옮긴다(좋아요 라우트의 멱등 패턴과 같다). 비정규화 캐시(`likeCount`)는 그 뒤 `groupBy`로 다시 센다.
+  - `Bookmark`도 같은 제약이라 같은 형태다(2026-08-14). 차이는 둘뿐 — **카운터가 없어 `groupBy` 재계산이 통째로 빠지고**(이관 블록의 길이 차이는 거의 전부 비정규화 컬럼의 유무에서 온다), `userId`가 `Cascade`라 트랜잭션 끝의 계정 삭제가 익명 행을 알아서 걷어간다. 그래서 `deleteMany`는 정합성엔 불필요한데 **`Like` 블록과 모양을 맞추려고 남겼다** — 한 훅 안에 두 블록이 나란히 있으면 다른 모양이 곧 질문이 된다.
   - **env 이름은 우리가 정한다** — better-auth 1.6.25는 `GOOGLE_CLIENT_ID` 류를 자동으로 읽지 않는다(dist 전수 확인). 누락 시 **빌드는 통과하고 로그인 버튼을 누르는 순간** `CLIENT_ID_AND_SECRET_REQUIRED`로 터진다.
   - **Preview 배포에선 동작하지 않는다** — redirect URI 완전 일치가 필요한데 Vercel Preview 도메인이 배포마다 바뀐다. 등록된 건 `http://localhost:8080/...`과 프로덕션 둘뿐.
 - **익명 유저의 `email`**: `temp@<nanoid>.com`(`anonymous/index.mjs:21`, `emailDomainName` 미설정 경로). **실재하지 않는 자동 생성 식별자**라 개인정보가 아니고, 처리방침이 「익명은 수집 없음」을 선언하는 근거다. ⚠️ 화면에 노출하면 정체불명 주소가 보이므로 **`isAnonymous` 분기 밖에서 `session.email`을 렌더하지 말 것**(`/me` 계정 섹션이 그 분기를 쓴다).
@@ -264,7 +265,7 @@ model Like {
 | `useClipDetail(id, 서버값)` | `useQuery` | `/clip/[id]` 상세. 서버 컴포넌트가 넘긴 값은 `initialData`(=시드)일 뿐 **정본은 캐시**다 — 아래 참조 |
 | `useToggleLike` | `useMutation` | 좋아요 토글 → 목록·상세 캐시를 **함께** 낙관적 갱신, 성공 시 서버 확정값으로 덮음 |
 
-> ⚠️ **쿼리 키에 사용자가 없다** — `videoKeys.list()`는 `["video","list"]`이고 공개 목록·상세도 마찬가지인데, 담긴 값은 사용자별이다(내 클립 전체 · `isLiked`). `staleTime: 60초`라 계정이 바뀐 직후 refetch도 안 나가므로 **이전 사용자의 데이터가 그대로 렌더된다**. 그래서 `logout`·`withdraw`가 `queryClient.clear()`로 경계를 긋는다(2026-08-13). 승격(`loginWithGoogle`)은 대상이 아니다 — 클립이 이관돼 캐시가 여전히 맞고 `callbackURL`로 페이지가 새로 뜬다. **근본 해결은 키에 사용자를 넣는 것**이고 그건 미착수(`plan.md` 📦).
+> ⚠️ **쿼리 키에 사용자가 없다** — `videoKeys.list()`는 `["video","list"]`이고 공개 목록·상세도 마찬가지인데, 담긴 값은 사용자별이다(내 클립 전체 · `isLiked`). `staleTime: 60초`라 계정이 바뀐 직후 refetch도 안 나가므로 **이전 사용자의 데이터가 그대로 렌더된다**. 그래서 `logout`·`withdraw`가 `queryClient.clear()`로 경계를 긋는다(2026-08-13). 승격(`loginWithGoogle`)은 대상이 아니다 — 클립이 이관돼 캐시가 여전히 맞고 `callbackURL`로 페이지가 새로 뜬다. **키에 사용자를 넣는 안은 기각됐다**(2026-08-14, 북마크 착수 때 재판단 — 근거·재개 조건은 `rules.md` R13). `clear()`는 목록 개수에 대해 O(1)이라 사용자별 목록이 둘로 늘어도 경계 코드가 그대로다.
 
 > **상세 좋아요 상태를 `useState`에 두면 안 된다** — 뒤로가기는 라우터 캐시의 **옛 RSC 페이로드**를 재사용하는데, `useState`는 마운트마다 그 props로 되감겨 방금 누른 좋아요가 사라진다. `initialData`는 캐시가 비었을 때만 쓰이므로 캐시가 이긴다. `router.refresh()`로 매번 페이로드를 다시 받는 안은 좋아요마다 RSC 왕복(세션+DB)이 붙어 기각(`done.md`).
 >

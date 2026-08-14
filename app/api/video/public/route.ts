@@ -31,8 +31,8 @@ export async function GET(req: NextRequest) {
       take: PAGE_SIZE + 1,
       include: {
         user: { select: { id: true, name: true } },
-        // 비로그인이면 조인 자체를 건너뛴다 → 결과에 like 키가 아예 없다(아래 주의)
-        like: viewerId
+        // 비로그인이면 조인 자체를 건너뛴다 → 결과에 likes 키가 아예 없다(아래 주의)
+        likes: viewerId
           ? { where: { userId: viewerId }, select: { id: true } }
           : false,
       },
@@ -42,12 +42,12 @@ export async function GET(req: NextRequest) {
     const hasNext = videos.length > PAGE_SIZE;
     const page = hasNext ? videos.slice(0, PAGE_SIZE) : videos;
 
-    // like는 조회 재료일 뿐이라 경계에서 isLiked로 접는다 — 내부 PK를 밖으로 흘리지
+    // likes는 조회 재료일 뿐이라 경계에서 isLiked로 접는다 — 내부 PK를 밖으로 흘리지
     // 않고, 클라이언트는 뒤집을 수 있는 boolean만 받는다(낙관적 갱신이 이걸 요구한다).
-    // 비로그인이면 like가 undefined이므로 옵셔널 접근이 필수다.
-    const result = page.map(({ like, ...rest }) => ({
+    // 비로그인이면 likes가 undefined이므로 옵셔널 접근이 필수다.
+    const result = page.map(({ likes, ...rest }) => ({
       ...rest,
-      isLiked: Boolean(like?.length),
+      isLiked: Boolean(likes?.length),
     }));
     const nextCursor = hasNext ? result[result.length - 1].id : null;
 

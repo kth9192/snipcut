@@ -26,7 +26,7 @@ export async function GET(
       },
       include: {
         user: { select: { id: true, name: true } },
-        like: viewerId
+        likes: viewerId
           ? { where: { userId: viewerId }, select: { id: true } }
           : false,
       },
@@ -34,10 +34,10 @@ export async function GET(
 
     if (!clip) return ApiError("not found", 404);
 
-    const { like, ...rest } = clip;
+    const { likes, ...rest } = clip;
 
     return NextResponse.json(
-      { result: { ...rest, isLiked: Boolean(like?.length) } },
+      { result: { ...rest, isLiked: Boolean(likes?.length) } },
       { status: 200 },
     );
   } catch (error) {
