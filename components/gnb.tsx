@@ -61,7 +61,16 @@ function Gnb() {
                 {session.username}
               </Link>
             </Button>
-            {!session.isAnonymous && (
+            {/* 익명에겐 로그아웃이 없다(가역적이지 않아서 — `research.md`). 대신 이탈
+                수단이 있는 자리로 **보내기만** 한다. 이동은 파괴가 아니라 GNB에 둬도
+                오조작 거리 원칙과 충돌하지 않는다.
+                ⚠️ 라벨을 「나가기」로 쓰지 말 것 — 눌러도 이동만 하므로 하지 않는 일을
+                약속하게 된다. 도착지 섹션 제목과 같은 「계정」이라야 예측이 맞는다. */}
+            {session.isAnonymous ? (
+              <Button variant="secondary" asChild>
+                <Link href="/me#account">계정</Link>
+              </Button>
+            ) : (
               <Button
                 variant="secondary"
                 onClick={handleLogout}

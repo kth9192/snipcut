@@ -121,8 +121,9 @@ function MyPage() {
               </div>
             </section>
 
-            {/* 계정 — 파괴적 액션이 있으므로 맨 뒤 */}
-            <section className="border-t border-border pt-8">
+            {/* 계정 — 파괴적 액션이 있으므로 맨 뒤.
+                `id`는 GNB의 익명 전용 「계정」 링크(`/me#account`)가 착지할 자리다. */}
+            <section id="account" className="border-t border-border pt-8">
               <h2 className={SECTION_LABEL}>계정</h2>
 
               <div className="mt-6">
