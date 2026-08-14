@@ -13,7 +13,7 @@ function PrivacyPage() {
         개인정보처리방침
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        시행일: 2026년 8월 6일
+        시행일: 2026년 8월 14일
       </p>
 
       <div className="mt-10 space-y-8 text-sm leading-relaxed">
