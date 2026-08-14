@@ -74,6 +74,10 @@ Next.js 16 App Router + Prisma/NeonDB + better-auth(anonymous) 조합. 서버 �
 better-auth **stateful 세션**(DB `Session` row + 쿠키) 채택 — stateless JWT 아님. 익명 데모라 access/refresh token 회전이 애초에 불필요한 구조다.
 
 - **갱신**: sliding expiration(`updateAge`/`expiresAt`)으로 서버가 활동 중 세션을 자동 연장 → **클라이언트 refresh token 로직 불필요**(서버가 투명하게 처리).
+- **수명은 30일**(`auth.ts`의 `session.expiresIn`, 2026-08-14). 기본값 7일을 그대로 두면 TTL·처리방침(30일)보다 **정체성이 23일 먼저 죽는다** — 익명은 쿠키가 유일한 식별자라 그게 사라지면 계정으로 못 돌아온다.
+  - **값을 바꾸면 기존 세션에도 소급된다** — 갱신 판정이 `expiresAt - expiresIn + updateAge <= now`인데(`api/routes/session.mjs`) `expiresIn`을 늘리면 좌변이 과거로 밀려 **모든 기존 세션이 다음 조회에서 즉시 갱신**되고 `expiresAt`은 `now + 새 expiresIn`으로 다시 잡힌다. 배포 직후 세션당 UPDATE 1회가 도는 셈. 반대로 **줄이면** 좌변이 미래로 밀려 한동안 갱신이 멈추고 옛 만료일이 그대로 산다 — 줄이는 변경은 즉시 반영되지 않는다.
+  - `updateAge` 기본값은 1일(`create-context.mjs`) — 명시하지 않았다.
+  - **반대 방향(TTL을 7일로 줄여 맞추기)은 기각.** 정합만 보면 그쪽도 맞지만 **보관 기능은 시간을 전제한다** — 일주일짜리 보관함은 값어치가 얇고 승격을 유도할 창도 좁아진다. 좋아요는 순간의 반응이라 짧아도 되지만 북마크는 다르다.
 - **취소**: `Session` row 삭제로 즉시 무효화(탈퇴·cron 정리). stateless JWT의 "취소 불가 → 단기 토큰 → refresh 필요" 문제 자체가 없음.
 - **익명 특성**: 만료된 익명 세션은 재인증할 자격증명이 없음 → 재로그인은 갱신이 아니라 **빈 새 계정 생성**. 그래서 401은 "복구" 대상이 아니라 "종료"가 맞다.
 - **401 처리(구현 완료 2026-07-02)**: `lib/axios.ts` response 인터셉터 한 곳에서 토스트 + `authClient.signOut()`으로 수렴 → UI가 로그아웃 상태로 자연 복귀. 가드: `Promise.reject` 재던짐 · `/auth/*` 제외 · 병렬 dedupe 플래그. 상세 `done.md`.
