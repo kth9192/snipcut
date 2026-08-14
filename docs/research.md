@@ -1,7 +1,7 @@
 # 코드베이스 현황
 
-> 마지막 업데이트: 2026-07-27 (Phase A·J·P 완료 + Phase G의 G-1b·G-2·G-3까지 반영 · **전 항목 코드 대조 완료**)
-> 완료 이력은 `done.md`, 진행 계획은 `plan.md`.
+> **이 문서가 「현재 진실」의 정본이다** — 값·근거·제약, 그리고 **종료된 작업이 남긴 지뢰**까지. 완료 경위는 `done.md`, 활성 작업은 `plan.md`, 방향은 `product.md`.
+> 마지막 코드 대조: 2026-08-14(B-0 익명 이탈까지 반영).
 
 ---
 
@@ -26,8 +26,11 @@
 4. 저장         → 클립으로 DB 저장 (name, startAt, endAt, videoUrl, videoId)
 5. 클립 재생    → 저장된 클립 선택 시 해당 구간 반복 재생
 6. 공유         → 공개 토글(또는 링크 복사 시 publish-on-share) → /clip/[id] 공유
-7. 로그아웃     → 세션만 종료(데이터 보존). 계정·클립 삭제는 명시적 "탈퇴"로만
+7. 이탈         → 구글 계정: GNB 로그아웃(세션만 종료) 또는 /me 탈퇴
+                  익명: 「나가기」(= 탈퇴) 하나뿐 — GNB에 로그아웃이 없다
 ```
+
+> **익명에겐 로그아웃이 없다(2026-08-14, B-0)**: 쿠키가 유일한 식별자라 `signOut()`은 가역적이지 않은데(재로그인은 **새 유저**를 만든다) 계정·클립은 남아 본인이 지울 수도 비공개로 돌릴 수도 없었다. 그래서 GNB 로그아웃은 `!session.isAnonymous`로 가리고, 익명의 이탈은 `/me`의 「나가기」(= `withdraw`) 하나로 합쳤다. ⚠️ **불리언 하나가 두 사용자군을 동시에 뒤집는 자리다** — 조건이 뒤집혀 들어간 적이 실제로 있다.
 
 > **휘발 정책 재설계(Phase A)**: 로그아웃=삭제는 폐기됐다. 익명 계정·클립은 보존되고, **30일 비활성 + 공개 클립 없음**인 익명 계정만 TTL cron이 정리한다. 공개 클립 보유 계정은 durable. 영구 삭제는 명시적 **탈퇴**(`withdraw`)로만. 근거: `product.md` 운영 기조 결정.
 
@@ -41,7 +44,7 @@
 | 클립 목록 | 저장 클립 편집(홈에서 재생)·공유 페이지 열기(공개분만)·공개 토글·링크 복사(publish-on-share)·삭제 |
 | 공유 페이지 | `/clip/[id]` 공개 클립 정규 상세(서버 렌더 + OG 메타) |
 | 공개 갤러리 | `/explore` 최신순 무한쿼리 + "더 보기" 버튼 · 제목 검색(GET 폼 → `?title=`) |
-| 익명 세션 | 로그인 → 임시 계정 / 로그아웃 → 세션만 종료 / 탈퇴 → 계정·클립 삭제 |
+| 익명 세션 | 로그인 → 임시 계정 / 이탈은 「나가기」 하나(= 계정·클립 삭제, 위 참조) |
 | 계정 승격 | `/me` 계정 섹션에서 구글 계정 연결 → 클립을 그대로 들고 이관. 로그아웃 상태의 구글 로그인은 GNB에 별도로 있다(쿠키를 지운 사람의 복귀 경로) |
 | 내 프로필 | `/me` — 계정(구글 연결·탈퇴)·프로필(폼)·내 클립 전체. `/curator/[id]`는 여기서 **공개분만 추린 투영**이다 |
 
@@ -74,6 +77,7 @@ better-auth **stateful 세션**(DB `Session` row + 쿠키) 채택 — stateless 
 - **취소**: `Session` row 삭제로 즉시 무효화(탈퇴·cron 정리). stateless JWT의 "취소 불가 → 단기 토큰 → refresh 필요" 문제 자체가 없음.
 - **익명 특성**: 만료된 익명 세션은 재인증할 자격증명이 없음 → 재로그인은 갱신이 아니라 **빈 새 계정 생성**. 그래서 401은 "복구" 대상이 아니라 "종료"가 맞다.
 - **401 처리(구현 완료 2026-07-02)**: `lib/axios.ts` response 인터셉터 한 곳에서 토스트 + `authClient.signOut()`으로 수렴 → UI가 로그아웃 상태로 자연 복귀. 가드: `Promise.reject` 재던짐 · `/auth/*` 제외 · 병렬 dedupe 플래그. 상세 `done.md`.
+  - ⚠️ **이 경로는 `useSession().logout()`을 거치지 않는다** — `authClient.signOut()`을 인터셉터가 직접 부른다. 그래서 UI에서 로그아웃 버튼을 숨겨도(`plan.md` B-0, 익명은 GNB 로그아웃 비노출) **이 경로는 막히지 않는다.** 익명이 일시적 401을 한 번 맞으면 그 자리에서 세션이 끊기는데, 쿠키가 유일한 식별자라 그 계정은 영구히 도달 불가가 된다(계정·클립은 남은 채). UI 레벨 가드로는 닫을 수 없는 구멍이다.
 - **axios 유지(fetch 미채택)**: 401 인터셉터를 전송 계층 한 곳에 두려는 게 주 근거. axios가 비-2xx 자동 throw(→RQ 에러 인식)·JSON 파싱·인터셉터를 무료 제공(fetch면 셋 다 수동 재구현). 규모상 fetch로도 가능하나(의존성 절감) 동작·검증된 얇은 계층 교체는 이득 0·회귀 리스크라 유지(YAGNI). 대안: RQ `QueryCache onError`.
 - **프로필 필드**: 공개-표시 필드는 별도 `Profile` 테이블 없이 better-auth `User`에 직접(A안 — `name`·`image`와 같은 관심사). 앱에서 쓰려면 **서버 `user.additionalFields` + 클라 `inferAdditionalFields<typeof auth>()` 양쪽**이 필요하다(G-5에서 둘 다 적용). **다른 관심사**(비공개 설정·분석) 필드가 생기면 그때 별도 테이블로 분리(B 전환선).
   - ⚠️ `additionalFields`의 `required` **기본값은 `true`**(`@better-auth/core` `DBFieldAttributeConfig`). nullable 컬럼엔 `required: false`를 명시하지 않으면 DB 스키마와 입력 타입이 어긋난다.
@@ -118,6 +122,7 @@ features/{auth,curator,video}/  # api·components·hooks·stores·types·utils �
 ├─ curator/types/curator.ts           # CuratorProfile — 서버 페이지 → 뷰 prop 계약(런타임 파서 없음)
 ├─ video/components/player.tsx        # react-player 3 래퍼 (currentTime 폴링 루프) — 순수 UI, store 미참조
 ├─ video/hooks/use-video-hotkeys.ts   # editable 플래그로 편집키 게이트 — fail-closed(R5)
+├─ video/components/clip.tsx          # 내 클립 행 — onSelect **필수 prop**(옵셔널로 되돌리지 말 것, 아래)
 ├─ video/components/clipCard.tsx      # 갤러리 카드 — PublicClip. 작성자 줄은 showAuthor로 제어(프로필에선 off)
 ├─ video/components/clipViewer.tsx    # 공개 클립 상세 본문 — PublicClip, 작성자 링크 상시 노출
 ├─ video/types/video.ts               # Video · PublicClip(+ClipAuthor) · zod 요청 스키마
@@ -147,6 +152,8 @@ test/                         # vitest — 앱 코드가 아니라 루트에 분
 - `next.config.ts` `images.remotePatterns`에 `i.ytimg.com` — 썸네일이 여기서 온다. 빠지면 `next/image`가 거부한다.
 
 > **구조 변화**: ① `features/auth/components/Header.tsx` → 앱 전역 `components/gnb.tsx`로 승격. ② Phase G에서 `features/curator/` 신설. ③ 프로필 페이지는 **서버 컴포넌트가 Prisma를 직접 조회** — API·RQ 훅을 경유하지 않는 유일한 읽기 경로.
+>
+> ⚠️ **`Clip`의 `onSelect`를 옵셔널로 되돌리지 말 것** — 이 컴포넌트는 원래 `useVideoControl().loadClip`을 직접 잡아 「홈에 마운트된다」를 암묵 전제했고, 플레이어 없는 `/me`에선 눌러도 아무 일이 없었다(**R5와 같은 구조**). 옵셔널로 두면 호출자가 기본값에 기대 같은 전제가 되살아난다. 지금은 `useVideoControl` import까지 지워서 되돌리면 린트가 잡는다.
 
 ---
 
@@ -223,7 +230,7 @@ model Like {
 | POST | `/api/video` | 클립 저장 (`extractYoutubeId`로 `youtubeId` 채움) |
 | GET | `/api/video/[id]` | 공개 클립 단건 (`isPublic:true`만, 아니면 404). `user{id,name}` + `isLiked` 동봉 — 상세 캐시(`useClipDetail`)의 정본 |
 | PATCH | `/api/video/[id]` | `isPublic` 토글 (인증 + 소유권) |
-| PATCH | `/api/video/[id]/like` | 좋아요 토글 (인증). **멱등** — `createMany(skipDuplicates)`/`deleteMany`로 행이 실제 움직인 경우에만 `likeCount` 증감. 응답의 카운터는 **행을 움직인 뒤에** 읽는다(가드 조회는 존재 확인만 — 시작 시점 값을 실으면 그 사이 남이 누른 좋아요를 모른 채 나간다). **자기 클립도 누를 수 있다**(2026-08-13 금지 해제, 경위 `done.md`). 남은 제약은 `isPublic: true` 하나 — 비공개 클립은 404 |
+| PATCH | `/api/video/[id]/like` | 좋아요 토글 (인증). **멱등** — `createMany(skipDuplicates)`/`deleteMany`로 행이 실제 움직인 경우에만 `likeCount` 증감. 응답의 카운터는 **행을 움직인 뒤에** 읽는다(가드 조회는 존재 확인만 — 시작 시점 값을 실으면 그 사이 남이 누른 좋아요를 모른 채 나간다). ⚠️ 클라이언트는 응답을 **서버 확정값으로 믿고 낙관적 값을 덮으므로**, 낡은 카운터를 실으면 화면의 수가 **오히려 뒤로 간다**(2026-08-13 보수). **자기 클립도 누를 수 있다**(2026-08-13 금지 해제, 경위 `done.md`). 남은 제약은 `isPublic: true` 하나 — 비공개 클립은 404 |
 | DELETE | `/api/video/[id]` | 클립 삭제 (인증 + 소유권) |
 | GET | `/api/video/public` | 공개 목록 (커서 페이지네이션·최신순, `?curatorId=`·`?title=` 필터, `user{id,name}`·`isLiked` 동봉) |
 | GET | `/api/cron/cleanup` | TTL 정리 (Bearer `CRON_SECRET`, 30일 비활성·공개 없는 익명 계정. `isAuthorizedCron`으로 fail-closed) |
@@ -269,6 +276,7 @@ model Like {
 | `useVideoStore` | `videoId?`, `videoUrl`, `title`, `currentMin`, `currentMax`, `fullLeng` | 각 setter + `reset()` |
 
 > `useVideoStore`가 영상 상태 단일 진실 공급원. `Player`는 store 미참조(순수 UI, props만). Toast는 `showToast`로 전역 호출(D0) → `GlobalToast`가 `layout.tsx`에 1회 마운트.
+> mute는 **controlled prop 유지** — `controls` off라 우리 버튼 외에 mute를 바꿀 경로가 없어 desync가 불가능하다(YAGNI). 플레이어 계열 작업 시 주의.
 > ⚠️ **이름은 반드시 `use` 접두사**(파일명은 `stores/systemStore.ts` 그대로). React Compiler·린트가 이름으로 훅을 판별하므로 어기면 조용히 깨진다 — R3.
 > 구독은 컴포넌트에서 훅으로, 이벤트 핸들러·인터셉터 등 렌더 밖에서는 `useSystemStore.getState()`로. 후자는 훅이 아니라 구독도 안 걸린다.
 
@@ -291,6 +299,8 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 - **폰트**: Pretendard 자가호스팅(`next/font/local`, variable woff2 `app/fonts/`), 한·영 단일 패밀리(weight로 위계). `font-heading` = `var(--font-sans)`(서체 차별 아님).
 
 색 변경은 반드시 1단계(`:root` CSS 변수)에서만. 하드코딩 hex·비시스템 Tailwind 클래스 금지.
+
+> ⚠️ **파괴적 액션은 색으로 구분되지 않는다** — `--primary`(`oklch(0.577 0.241 26)`)와 `--destructive`(`oklch(0.577 0.245 27.325)`)는 **명도 동일·색상 1.3° 차**라 눈으로 구분 불가다. 이 시스템에서 위험 신호는 색이 아니라 **배치와 문구**로 준다 — 그래서 탈퇴가 `/me` 맨 끝에, 결과를 명시하는 문구와 함께 있다(`plan.md` B-0). 파괴적 UI를 새로 만들 때 `variant="destructive"`만 붙이고 「표시했다」고 여기지 말 것.
 
 **예외 4곳** — 토큰을 받을 수 없거나 **받으면 안 되는** 지점이다. 앞의 3곳은 캐스케이드 밖이라 못 받고, 마지막 1곳은 외부 브랜드 규격이 지배해 안 받는다. 팔레트를 바꾸면 앞의 3곳만 함께 고친다.
 
@@ -318,6 +328,8 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 |------|------|
 | ESLint | 9→10 보류: `eslint-plugin-react`(전이 의존)가 eslint 10 비호환(`context.getFilename` 제거) |
 | 배포 | `BETTER_AUTH_SECRET` 미설정 시 재시작마다 세션 무효화 / `CRON_SECRET` 필요 |
+| cron 검증 | Hobby 플랜은 로그 보존이 짧아 **지난 실행 이력을 못 본다.** 판정은 프로덕션에 **정상 시크릿으로 직접 호출**이 가장 확실하다(cron이 매일 하는 일이라 추가 위험 없음). ⚠️ 확인용으로 `Bearer undefined`를 보내지 말 것 — 뚫려 있으면 그 호출 자체가 계정·클립을 cascade 삭제한다 |
+| `CustomSpinner` | **그려지지 않는다.** `text-neutral-tertiary`·`fill-brand` 둘 다 globals.css에 대응 토큰이 없고(전체 css grep 0건), 두 번째 `<path d="M93.96739.0409…">`는 소수점이 둘인 문법 오류다. `fill="currentFill"`도 없는 키워드. 쓰는 곳은 `/curator/[id]` 한 곳 — `/me`·`clipList`는 인라인 스피너를 쓴다. **스피너를 하나로 합칠 때 같이 고친다** |
 | `/explore` | 페이지는 서버 컴포넌트(`searchParams` 수신)지만 **목록 조회는 여전히 클라이언트** — 첫 페이지 서버 렌더(SEO)는 미적용 |
 | SEO | `robots.txt`·`sitemap.ts` 없음 (루트 `og:image`는 2026-08-03 해결 — `app/opengraph-image.tsx`) |
 | 폴백 썸네일 | 해결(2026-08-03) — 정적 SVG 폐기, `clipThumbnailFallback` 컴포넌트(브랜드 마크만, 테마 토큰). `done.md` |
