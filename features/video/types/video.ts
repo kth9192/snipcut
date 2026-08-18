@@ -23,6 +23,12 @@ export interface PublicClip extends Video {
   isLiked: boolean;
 }
 
+// 상세 조회에만 실리는 필드 — 진입 표면이 `/clip/[id]` 전용이라 목록은 이 값을
+// 만들지 않는다. PublicClip에 optional로 얹으면 공용 타입이 못 지킬 약속을 한다.
+export interface ClipDetail extends PublicClip {
+  isBookmarked: boolean;
+}
+
 // 클립 생성 요청 — API 경계 런타임 검증 + 타입 추론(단일 소스)
 export const VideoRequestSchema = z
   .object({
@@ -64,3 +70,7 @@ export interface LikeToggleResult {
   isLike: boolean;
   likeCount: number;
 }
+
+export const VideoBookmarkRequestSchema = z.object({
+  isBookmarked: z.boolean(),
+});

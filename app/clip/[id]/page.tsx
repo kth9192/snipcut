@@ -23,9 +23,17 @@ const getPublicClip = cache(async (id: string) => {
     include: {
       user: { select: { id: true, name: true } },
       // 관계는 Video에 달려 있다 — user 인자 안에 넣으면 Prisma가 알 수 없는 인자로
-      // 판정해 던진다(타입은 이걸 못 잡는다). 비로그인이면 조인 자체를 건너뛰므로
-      // 결과에 likes 키가 아예 없다 → 옵셔널 접근 필수.
+      // 판정해 던진다(타입은 이걸 못 잡는다).
+      //
+      // ⚠️ 아래 **조건부 조인 전부**에 해당한다(지금 둘, 앞으로 늘어도 같다):
+      // 삼항이 false면 Prisma가 조인을 건너뛰어 **결과에 그 키가 아예 없다.**
+      // 타입은 항상 있는 것처럼 나오므로 `tsc`·`eslint`가 둘 다 통과한다 —
+      // 읽는 쪽에서 `?.`를 빠뜨리면 비로그인 방문자에게만 500이 난다.
+      // 2026-08-18에 `bookmarks`가 이 주석 두 줄 아래에서 정확히 그렇게 터졌다.
       likes: viewerId
+        ? { where: { userId: viewerId }, select: { id: true } }
+        : false,
+      bookmarks: viewerId
         ? { where: { userId: viewerId }, select: { id: true } }
         : false,
     },
@@ -33,12 +41,16 @@ const getPublicClip = cache(async (id: string) => {
 
   if (!clip) return null;
 
-  // likes는 조회 재료일 뿐이라 경계에서 isLiked로 접는다(`/api/video/public`과 같은 규약).
-  const { likes, ...rest } = clip;
+  // 조인 결과는 조회 재료일 뿐이라 경계에서 불리언으로 접는다(`/api/video/public`과
+  // 같은 규약) — 내부 PK를 밖으로 흘리지 않고, 클라이언트는 뒤집을 수 있는 값만 받는다.
+  // ⚠️ 이 시드는 `GET /api/video/[id]`와 **같은 모양이어야 한다.** 캐시가 정본이고
+  // 이건 그 초기값이라, 한쪽만 늘리면 첫 렌더와 재조회 뒤 화면이 갈린다.
+  const { likes, bookmarks, ...rest } = clip;
 
   return {
     ...rest,
     isLiked: Boolean(likes?.length),
+    isBookmarked: Boolean(bookmarks?.length),
   };
 });
 

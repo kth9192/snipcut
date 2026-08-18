@@ -29,15 +29,24 @@ export async function GET(
         likes: viewerId
           ? { where: { userId: viewerId }, select: { id: true } }
           : false,
+        bookmarks: viewerId
+          ? { where: { userId: viewerId }, select: { id: true } }
+          : false,
       },
     });
 
     if (!clip) return ApiError("not found", 404);
 
-    const { likes, ...rest } = clip;
+    const { likes, bookmarks, ...rest } = clip;
 
     return NextResponse.json(
-      { result: { ...rest, isLiked: Boolean(likes?.length) } },
+      {
+        result: {
+          ...rest,
+          isLiked: Boolean(likes?.length),
+          isBookmarked: Boolean(bookmarks?.length),
+        },
+      },
       { status: 200 },
     );
   } catch (error) {

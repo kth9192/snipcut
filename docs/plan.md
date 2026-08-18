@@ -85,7 +85,14 @@ model Bookmark {
 
 **`isBookmarked`는 상세 조회에만 싣는다** — 진입 표면이 상세 전용이라 `/api/video/public`은 손대지 않는다. 덕분에 낙관적 갱신이 **detail 캐시 하나**로 끝나고(좋아요의 접두어 순회가 필요 없다), 대신 타입은 `PublicClip`이 아니라 `ClipDetail extends PublicClip`에 둔다 — 목록이 주지 않는 필드를 공용 타입에 넣으면 거짓말이 된다.
 
-**착수 전에 정할 것 둘**(2026-08-18 시행에서 드러났고, 코드는 되돌렸다):
+**설계 확정(2026-08-18)** — 넷 다 「왜 저쪽이 아닌가」가 반드시 다시 나오는 자리다.
+
+- **정렬 축이 조회 기준 테이블을 정한다.** `Video` 기준으로는 「담은 순서」를 **낼 수 없다** — 생성된 타입 실측(7.8.0): `VideoOrderByWithRelationInput.bookmarks`는 `{ _count?: SortOrder }`뿐이고 개별 `Bookmark.id`가 노출되지 않는다(to-many는 집계로만 정렬된다). 그래서 `bookmark.findMany` 기준이고, 결과가 한 겹 감싸이는 건 그 대가다. **「Video 기준이 더 단순한데 왜?」는 이미 답이 나왔다.**
+- **응답은 `{ result: true }`** — `DELETE /api/video/[id]`와 같은 규약이라 예외가 아니다. 좋아요가 데이터를 싣는 건 `likeCount`라는 **실제 정보**가 있어서지 규약이 달라서가 아니다. 멱등이라 `isBookmarked`를 되돌려줘도 정보량이 0이고, `videoId`는 mutation 변수에 이미 있다 → `BookmarkToggleResult` 타입은 **만들지 않는다.**
+- **훅 반환은 언랩**(`{ data: data?.result, error, isLoading, … }`) — `useVideoClipList`와 같은 모양. `/me` 한 페이지에 놓일 목록 둘의 모양을 맞추는 게 기준이다(`usePublicClipList`는 무한스크롤이라 애초에 다른 계열).
+- **목록 갱신은 `onSettled`의 `invalidateQueries`** — 평면 쿼리라 재조회가 싸고, 무한스크롤이 아니라 좋아요의 기각 근거(쌓아둔 페이지를 통째로 다시 받음)가 안 붙는다. 캐시 직접 조작은 서버의 `Bookmark.id` 순서를 **클라이언트가 흉내내게 된다.**
+
+**시행에서 드러난 제약 둘**(2026-08-18, 코드는 되돌렸다):
 
 - **서버 렌더 시드도 같이 늘어난다** — `/clip/[id]`의 `getPublicClip`은 `GET /api/video/[id]`와 **같은 모양이어야 한다**(캐시가 정본이고 시드는 그 초기값). 한쪽만 고치면 첫 렌더와 재조회 뒤 화면이 갈린다. **상세에 필드를 더할 땐 항상 두 자리다.**
 - **낙관적 갱신 헬퍼가 제네릭이어야 한다** — `useToggleLike`의 `optimistic`/`confirmed`가 목록(`PublicClip`)과 상세(`ClipDetail`) 양쪽에 쓰인다. `PublicClip`으로 못박으면 상세에 넣는 순간 `isBookmarked`가 타입에서 사라진다.

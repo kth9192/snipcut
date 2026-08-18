@@ -1,4 +1,5 @@
 import {
+  ClipDetail,
   ExploreQuery,
   LikeToggleResult,
   PublicClip,
@@ -37,15 +38,15 @@ const publicClipFetcher = async (
 
 const clipDetailFetcher = async (
   id: number,
-): Promise<ApiResponse<PublicClip>> =>
+): Promise<ApiResponse<ClipDetail>> =>
   await instance.get(`/video/${id}`).then((res) => res.data);
 
 const patchClipDetail = (
   queryClient: QueryClient,
   id: number,
-  patch: (clip: PublicClip) => PublicClip,
+  patch: (clip: ClipDetail) => ClipDetail,
 ) =>
-  queryClient.setQueryData<ApiResponse<PublicClip>>(
+  queryClient.setQueryData<ApiResponse<ClipDetail>>(
     videoKeys.detail(id),
     (old) => old && { ...old, result: patch(old.result) },
   );
@@ -193,7 +194,7 @@ export const useToggleLike = () => {
     { id: number; isLiked: boolean },
     {
       previousLists: [readonly unknown[], PublicListCache | undefined][];
-      previousDetail?: ApiResponse<PublicClip>;
+      previousDetail?: ApiResponse<ClipDetail>;
     }
   >({
     mutationFn: ({ id, isLiked }) => toggleLike(id, isLiked),
@@ -210,11 +211,11 @@ export const useToggleLike = () => {
         queryKey: videoKeys.publicList(),
       });
 
-      const previousDetail = queryClient.getQueryData<ApiResponse<PublicClip>>(
+      const previousDetail = queryClient.getQueryData<ApiResponse<ClipDetail>>(
         videoKeys.detail(id),
       );
 
-      const optimistic = (clip: PublicClip) => ({
+      const optimistic = <T extends PublicClip>(clip: T): T => ({
         ...clip,
         isLiked,
         likeCount: clip.likeCount + (isLiked ? 1 : -1),
@@ -230,7 +231,7 @@ export const useToggleLike = () => {
     // 때문에 조금씩 어긋난다. 목록 전체 무효화(`invalidateQueries`)는 무한스크롤로
     // 쌓아둔 페이지를 전부 다시 받게 되므로 좋아요처럼 잦은 액션에는 쓰지 않는다.
     onSuccess: ({ result }) => {
-      const confirmed = (clip: PublicClip) => ({
+      const confirmed = <T extends PublicClip>(clip: T): T => ({
         ...clip,
         isLiked: result.isLike,
         likeCount: result.likeCount,
@@ -253,7 +254,7 @@ export const useToggleLike = () => {
   });
 };
 
-export const useClipDetail = (id: number, initialClip: PublicClip) =>
+export const useClipDetail = (id: number, initialClip: ClipDetail) =>
   useQuery({
     queryKey: videoKeys.detail(id),
     queryFn: () => clipDetailFetcher(id),

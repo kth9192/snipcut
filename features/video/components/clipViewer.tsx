@@ -1,22 +1,22 @@
 "use client";
+import CuratorAvatar from "@/components/curatorAvatar";
 import { Button } from "@/components/ui/button";
+import useSession from "@/hooks/useSession";
+import { cn } from "@/lib/utils";
 import { watchUrl } from "@/lib/youtube";
+import { useSystemStore } from "@/stores/systemStore";
 import { ClipboardCopy, ExternalLink, ThumbsUp } from "lucide-react";
 import Link from "next/link";
+import { useRef } from "react";
+import { useClipDetail, useToggleLike } from "../api/video";
+import useVideoHotkeys from "../hooks/use-video-hotkeys";
 import { useCopyToast } from "../hooks/useCopyToast";
-import { PublicClip } from "../types/video";
+import { ClipDetail } from "../types/video";
 import { convertIndicatorFormat, formatClipDate } from "../utils/time";
 import Player from "./player";
-import useVideoHotkeys from "../hooks/use-video-hotkeys";
-import { useRef } from "react";
-import CuratorAvatar from "@/components/curatorAvatar";
-import useSession from "@/hooks/useSession";
-import { useSystemStore } from "@/stores/systemStore";
-import { useClipDetail, useToggleLike } from "../api/video";
-import { cn } from "@/lib/utils";
 
 interface ClipViewerProps {
-  clip: PublicClip;
+  clip: ClipDetail;
 }
 
 function ClipViewer({ clip }: ClipViewerProps) {
