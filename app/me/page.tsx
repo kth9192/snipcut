@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import ProfileForm from "@/features/auth/components/profileForm";
 import BookmarkedList from "@/features/video/components/bookmarked-list";
 import ClipList from "@/features/video/components/clipList";
-import { useVideoControl } from "@/features/video/hooks/use-vodeo-control";
+import { useVideoControl } from "@/features/video/hooks/use-video-control";
 import { Video } from "@/features/video/types/video";
 import useSession from "@/hooks/useSession";
 import AccountExit from "@/features/auth/components/accountExit";
