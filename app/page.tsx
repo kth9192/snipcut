@@ -11,7 +11,7 @@ import TimeReadout from "@/features/video/components/time-readout";
 import ShortcutHelpDialog from "@/features/video/components/shortcut-help-dialog";
 import Slider from "@/features/video/components/slider";
 import useVideoHotkeys from "@/features/video/hooks/use-video-hotkeys";
-import { useVideoControl } from "@/features/video/hooks/useVideoControl";
+import { useVideoControl } from "@/features/video/hooks/use-vodeo-control";
 import { useVideoStore } from "@/features/video/stores/use-video-store";
 import useSession from "@/hooks/useSession";
 import { cn } from "@/lib/utils";

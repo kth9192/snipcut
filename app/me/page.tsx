@@ -14,8 +14,9 @@ import EmptyState from "@/components/emptyState";
 import GoogleButton from "@/components/googleButton";
 import { Button } from "@/components/ui/button";
 import ProfileForm from "@/features/auth/components/profileForm";
+import BookmarkedList from "@/features/video/components/bookmarked-list";
 import ClipList from "@/features/video/components/clipList";
-import { useVideoControl } from "@/features/video/hooks/useVideoControl";
+import { useVideoControl } from "@/features/video/hooks/use-vodeo-control";
 import { Video } from "@/features/video/types/video";
 import useSession from "@/hooks/useSession";
 import AccountExit from "@/features/auth/components/accountExit";
@@ -118,6 +119,22 @@ function MyPage() {
               </p>
               <div className="mt-6">
                 <ClipList onSelect={handleEdit} />
+              </div>
+
+              <h2>좋아한 클립</h2>
+              <p>내가 좋아요를 누른 클립이에요</p>
+            </section>
+
+            {/* 저장한 클립 — 남이 만든 것도 담기므로 「내 클립」과 다른 섹션이다.
+                카드에 북마크 표식을 넣지 않는 것과 같은 이유로, 여기 목록에 있다는
+                것 자체가 「저장했다」는 표시다(`docs/plan.md` B-4). */}
+            <section className="border-t border-border pt-8">
+              <h2 className={SECTION_LABEL}>저장한 클립</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                나중에 보려고 저장해 둔 클립이에요. 담은 순서로 쌓여요.
+              </p>
+              <div className="mt-6">
+                <BookmarkedList />
               </div>
             </section>
 

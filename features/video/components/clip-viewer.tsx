@@ -1,25 +1,25 @@
 "use client";
 import CuratorAvatar from "@/components/curatorAvatar";
 import { Button } from "@/components/ui/button";
-import useSession from "@/hooks/useSession";
 import { cn } from "@/lib/utils";
 import { watchUrl } from "@/lib/youtube";
 import { useSystemStore } from "@/stores/systemStore";
-import { ClipboardCopy, ExternalLink, ThumbsUp } from "lucide-react";
+import { Bookmark, ClipboardCopy, ExternalLink, ThumbsUp } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
-import { useClipDetail, useToggleLike } from "../api/video";
+import { useClipDetail, useToggleBookmark, useToggleLike } from "../api/video";
 import useVideoHotkeys from "../hooks/use-video-hotkeys";
-import { useCopyToast } from "../hooks/useCopyToast";
+import { useCopyToast } from "../hooks/use-copy-toast";
 import { ClipDetail } from "../types/video";
 import { convertIndicatorFormat, formatClipDate } from "../utils/time";
 import Player from "./player";
 
 interface ClipViewerProps {
   clip: ClipDetail;
+  isLoggedIn: boolean;
 }
 
-function ClipViewer({ clip }: ClipViewerProps) {
+function ClipViewer({ clip, isLoggedIn }: ClipViewerProps) {
   const { copyWithToast } = useCopyToast();
 
   const playerRef = useRef<HTMLVideoElement | null>(null);
@@ -30,21 +30,26 @@ function ClipViewer({ clip }: ClipViewerProps) {
   const created = formatClipDate(clip.createAt);
   const sourceUrl = watchUrl(clip.youtubeId, clip.startAt, clip.videoUrl);
 
-  const { session } = useSession();
   const showToast = useSystemStore((state) => state.showToast);
 
   const { mutate: toggleLike } = useToggleLike();
 
+  const { mutate: toggleBookmark } = useToggleBookmark();
+
   // 서버 컴포넌트가 넘긴 clip은 시드일 뿐이고 정본은 캐시다 — 뒤로가기로 낡은 RSC
   // props를 들고 돌아와도 캐시가 이긴다(`useState`는 마운트마다 props로 되감겼다).
   const { data } = useClipDetail(clip.id, clip);
-  const { isLiked, likeCount } = data.result;
+  const { isLiked, likeCount, isBookmarked } = data.result;
 
   const handleToggleLike = () => {
-    if (!session.isLoggedIn) return showToast("로그인 후 사용할 수 있습니다.");
+    if (!isLoggedIn) return showToast("로그인 후 사용할 수 있습니다.");
 
     // 낙관적 갱신·롤백은 전부 useToggleLike가 캐시에 대고 한다
     toggleLike({ id: clip.id, isLiked: !isLiked });
+  };
+
+  const handleToggleBookmark = () => {
+    toggleBookmark({ id: clip.id, isBookmarked: !isBookmarked });
   };
 
   return (
@@ -71,18 +76,48 @@ function ClipViewer({ clip }: ClipViewerProps) {
               </time>
             </p>
           </div>
-          <Button
-            variant={"outline"}
-            size={"sm"}
-            aria-pressed={isLiked}
-            onClick={handleToggleLike}
-            className="flex items-center gap-1.5 px-3 text-base"
-          >
-            <ThumbsUp
-              className={cn("", isLiked && "fill-current text-red-500")}
-            />
-            {likeCount}
-          </Button>
+
+          <div className="flex items-center gap-2">
+            {isLoggedIn ? (
+              <Button
+                variant={"outline"}
+                size={"sm"}
+                aria-pressed={isLiked}
+                onClick={handleToggleLike}
+                className="flex items-center gap-1.5 px-3 text-base"
+              >
+                <ThumbsUp
+                  className={cn("", isLiked && "fill-current text-red-500")}
+                />
+                {likeCount}
+              </Button>
+            ) : (
+              // 로그인하면 이 자리가 버튼으로 바뀐다 — 숫자가 튀지 않도록
+              // sm 버튼의 h-7·gap-1.5·px-3·아이콘 size-3.5를 그대로 맞춘다.
+              <span className="inline-flex h-7 items-center gap-1.5 px-3 text-base">
+                <ThumbsUp
+                  className={cn(
+                    "size-3.5",
+                    isLiked && "fill-current text-red-500",
+                  )}
+                />
+                {likeCount}
+              </span>
+            )}
+
+            {isLoggedIn && (
+              <Button
+                variant={"outline"}
+                size="sm"
+                onClick={handleToggleBookmark}
+                className="flex items-center gap-1.5 px-3 text-base"
+              >
+                <Bookmark
+                  className={cn("", isBookmarked && "fill-current text-black")}
+                />
+              </Button>
+            )}
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button

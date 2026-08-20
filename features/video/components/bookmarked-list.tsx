@@ -1,0 +1,50 @@
+"use client";
+
+import EmptyState from "@/components/emptyState";
+import { Button } from "@/components/ui/button";
+import { Bookmark, TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { useBookmarkedList } from "../api/video";
+import ClipCard from "./clip-card";
+import { GridSkeleton } from "./grid-skeleton";
+
+function BookmarkedList() {
+  const { data: clips, isLoading, error } = useBookmarkedList();
+
+  if (isLoading) return <GridSkeleton />;
+
+  if (error)
+    return (
+      <EmptyState
+        icon={<TriangleAlert className="size-10" />}
+        title={"저장한 클립을 불러오지 못했어요"}
+        description="잠시 후 다시 시도해주세요"
+      />
+    );
+
+  // 비공개로 돌아간 클립은 서버가 목록에서 빼므로(`isPublic` 필터), 여기 남은 건
+  // 전부 눌러서 볼 수 있는 것들이다 — 카드에 「볼 수 없음」 상태를 만들 필요가 없다.
+  if (!clips || clips.length === 0)
+    return (
+      <EmptyState
+        icon={<Bookmark className="size-10" />}
+        title={"아직 저장한 클립이 없어요"}
+        description="마음에 드는 클립에서 북마크를 눌러보세요"
+        action={
+          <Button asChild variant="outline">
+            <Link href="/explore">둘러보기</Link>
+          </Button>
+        }
+      />
+    );
+
+  return (
+    <ul className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {clips.map((clip) => (
+        <ClipCard key={clip.id} publicClip={clip} />
+      ))}
+    </ul>
+  );
+}
+
+export default BookmarkedList;

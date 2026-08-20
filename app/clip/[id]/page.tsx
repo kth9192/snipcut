@@ -1,4 +1,4 @@
-import ClipViewer from "@/features/video/components/clipViewer";
+import ClipViewer from "@/features/video/components/clip-viewer";
 import { convertIndicatorFormat } from "@/features/video/utils/time";
 import { auth } from "@/lib/auth";
 import { BRAND_NAME } from "@/lib/brand";
@@ -48,9 +48,12 @@ const getPublicClip = cache(async (id: string) => {
   const { likes, bookmarks, ...rest } = clip;
 
   return {
-    ...rest,
-    isLiked: Boolean(likes?.length),
-    isBookmarked: Boolean(bookmarks?.length),
+    clip: {
+      ...rest,
+      isLiked: Boolean(likes?.length),
+      isBookmarked: Boolean(bookmarks?.length),
+    },
+    viewerId,
   };
 });
 
@@ -60,22 +63,24 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const clip = await getPublicClip(id);
+  const clipInfo = await getPublicClip(id);
 
-  if (!clip) return { title: "클립을 찾을 수 없음" };
+  if (!clipInfo) return { title: "클립을 찾을 수 없음" };
 
-  const range = `${convertIndicatorFormat(clip.startAt)} ~ ${convertIndicatorFormat(
-    clip.endAt,
+  const range = `${convertIndicatorFormat(clipInfo.clip.startAt)} ~ ${convertIndicatorFormat(
+    clipInfo.clip.endAt,
   )}`;
-  const description = `${clip.user.name}님이 자른 ${range} 구간 클립`;
-  const url = `/clip/${clip.id}`;
-  const thumbnail = await ogThumbnail(clip.youtubeId);
+  const description = `${clipInfo.clip.user.name}님이 자른 ${range} 구간 클립`;
+  const url = `/clip/${clipInfo.clip.id}`;
+  const thumbnail = await ogThumbnail(clipInfo.clip.youtubeId);
   // 썸네일이 없으면 `images`를 아예 넘기지 않는다 — 빈 배열은 "이미지 없음"으로
   // 확정돼 루트 `opengraph-image`까지 덮어버린다. 생략해야 그쪽으로 폴백된다.
-  const images = thumbnail ? [{ ...thumbnail, alt: clip.name }] : undefined;
+  const images = thumbnail
+    ? [{ ...thumbnail, alt: clipInfo.clip.name }]
+    : undefined;
 
   return {
-    title: clip.name,
+    title: clipInfo.clip.name,
     description,
     alternates: { canonical: url },
     openGraph: {
@@ -84,14 +89,14 @@ export async function generateMetadata({
       type: "video.other",
       siteName: BRAND_NAME,
       locale: "ko_KR",
-      title: clip.name,
+      title: clipInfo.clip.name,
       description,
       url,
       images,
     },
     twitter: {
       card: "summary_large_image",
-      title: clip.name,
+      title: clipInfo.clip.name,
       description,
       images: images?.map((image) => image.url),
     },
@@ -100,11 +105,13 @@ export async function generateMetadata({
 
 async function ClipPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const clip = await getPublicClip(id);
+  const clipInfo = await getPublicClip(id);
 
-  if (!clip) notFound();
+  if (!clipInfo) notFound();
 
-  return <ClipViewer clip={clip} />;
+  return (
+    <ClipViewer clip={clipInfo.clip} isLoggedIn={Boolean(clipInfo.viewerId)} />
+  );
 }
 
 export default ClipPage;

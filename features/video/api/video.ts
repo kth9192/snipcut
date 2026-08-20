@@ -1,3 +1,4 @@
+import { videoKeys } from "@/features/video/api/video.keys";
 import {
   ClipDetail,
   ExploreQuery,
@@ -6,9 +7,8 @@ import {
   Video,
   VideoRequest,
 } from "@/features/video/types/video";
-import { videoKeys } from "@/features/video/api/video.keys";
-import instance, { toastApiError } from "@/lib/axios";
 import { ApiErrorBody, ApiResponse } from "@/lib/api";
+import instance, { toastApiError } from "@/lib/axios";
 import {
   InfiniteData,
   QueryClient,
@@ -20,15 +20,21 @@ import {
 import { AxiosError, AxiosResponse } from "axios";
 
 // ── 전송 계층 (axios, 모듈 비공개) ──
+//
+// ⚠️ **타입 인자는 반환 타입이 아니라 axios 호출에 붙인다.** `instance.get()`은
+// `AxiosResponse<any>`를 주므로, 반환 타입만 선언하면 `any`가 무엇에든 대입돼
+// **검사가 아니라 주장**이 된다 — 실제로 `.then((res) => res.data)`를 빠뜨린 채
+// `tsc` exit 0이었다. 호출에 붙이면 `res.data`가 타입을 갖고 두 실수가 잡힌다
+// (실측 2026-08-19: `.then` 누락 → TS2741, 없는 키 접근 → TS2339). `rules.md` R12.
 const clipListFetcher = async (): Promise<ApiResponse<Video[]>> =>
-  await instance.get("/video").then((res) => res.data);
+  await instance.get<ApiResponse<Video[]>>("/video").then((res) => res.data);
 
 const publicClipFetcher = async (
   cursor: number | null,
   query?: ExploreQuery,
 ): Promise<ApiResponse<PublicClip[]>> =>
   await instance
-    .get("/video/public", {
+    .get<ApiResponse<PublicClip[]>>("/video/public", {
       params: {
         ...(cursor != null ? { cursor } : undefined),
         ...query,
@@ -39,7 +45,9 @@ const publicClipFetcher = async (
 const clipDetailFetcher = async (
   id: number,
 ): Promise<ApiResponse<ClipDetail>> =>
-  await instance.get(`/video/${id}`).then((res) => res.data);
+  await instance
+    .get<ApiResponse<ClipDetail>>(`/video/${id}`)
+    .then((res) => res.data);
 
 const patchClipDetail = (
   queryClient: QueryClient,
@@ -72,7 +80,22 @@ const toggleLike = async (
   id: number,
   isLike: boolean,
 ): Promise<ApiResponse<LikeToggleResult>> =>
-  await instance.patch(`/video/${id}/like`, { isLike }).then((res) => res.data);
+  await instance
+    .patch<ApiResponse<LikeToggleResult>>(`/video/${id}/like`, { isLike })
+    .then((res) => res.data);
+
+const getBookmarkedList = async (): Promise<ApiResponse<PublicClip[]>> =>
+  await instance
+    .get<ApiResponse<PublicClip[]>>("/video/bookmarked")
+    .then((res) => res.data);
+
+const toggleBookmark = async (
+  id: number,
+  isBookmark: boolean,
+): Promise<ApiResponse<boolean>> =>
+  await instance
+    .patch<ApiResponse<boolean>>(`/video/${id}/bookmark`, { isBookmark })
+    .then((res) => res.data);
 
 export const useVideoClipList = () => {
   const { data, error, isLoading, isFetching, refetch } = useQuery({
@@ -254,6 +277,44 @@ export const useToggleLike = () => {
   });
 };
 
+export const useToggleBookmark = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    ApiResponse<boolean>,
+    AxiosError<ApiErrorBody>,
+    { id: number; isBookmarked: boolean },
+    { previousDetail?: ApiResponse<ClipDetail> }
+  >({
+    mutationFn: ({ id, isBookmarked }) => toggleBookmark(id, isBookmarked),
+    onMutate: async ({ id, isBookmarked }) => {
+      await queryClient.cancelQueries({ queryKey: videoKeys.detail(id) });
+
+      const previousDetail = queryClient.getQueryData<ApiResponse<ClipDetail>>(
+        videoKeys.detail(id),
+      );
+
+      const optimistic = (clip: ClipDetail): ClipDetail => ({
+        ...clip,
+        isBookmarked,
+      });
+
+      patchClipDetail(queryClient, id, optimistic);
+
+      return { previousDetail };
+    },
+    onError: (error, { id }, context) => {
+      if (context?.previousDetail) {
+        queryClient.setQueryData(videoKeys.detail(id), context.previousDetail);
+      }
+
+      toastApiError("북마크 변경에 실패했습니다. 다시 시도해주세요")(error);
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: videoKeys.bookmarked() }),
+  });
+};
+
 export const useClipDetail = (id: number, initialClip: ClipDetail) =>
   useQuery({
     queryKey: videoKeys.detail(id),
@@ -261,3 +322,13 @@ export const useClipDetail = (id: number, initialClip: ClipDetail) =>
     initialData: { result: initialClip },
     staleTime: 60 * 1000,
   });
+
+export const useBookmarkedList = () => {
+  const { data, error, isLoading, isFetching, refetch } = useQuery({
+    queryKey: videoKeys.bookmarked(),
+    queryFn: getBookmarkedList,
+    retry: false,
+  });
+
+  return { data: data?.result, error, isLoading, isFetching, refetch };
+};
