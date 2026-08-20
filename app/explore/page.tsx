@@ -1,5 +1,5 @@
 import ExploreFilter from "@/app/explore/exploreFilter";
-import ExploreList from "@/features/video/components/exploreList";
+import ExploreList from "@/features/video/components/explore-list";
 import { ExploreQuerySchema } from "@/features/video/types/video";
 
 async function ExplorePage({ searchParams }: PageProps<"/explore">) {

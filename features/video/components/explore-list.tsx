@@ -3,12 +3,12 @@
 import React from "react";
 import { ExploreQuery } from "../types/video";
 import { usePublicClipList } from "../api/video";
-import { GridSkeleton } from "./gridSkeleton";
+import { GridSkeleton } from "./grid-skeleton";
 import EmptyState from "@/components/emptyState";
 import { Clapperboard, SearchX, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import ClipCard from "./clipCard";
+import ClipCard from "./clip-card";
 
 interface ExploreListProps {
   query: ExploreQuery;

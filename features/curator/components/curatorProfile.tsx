@@ -5,7 +5,7 @@ import EmptyState from "@/components/emptyState";
 import CustomSpinner from "@/components/spinner";
 import { Button } from "@/components/ui/button";
 import { usePublicClipList } from "@/features/video/api/video";
-import ClipCard from "@/features/video/components/clipCard";
+import ClipCard from "@/features/video/components/clip-card";
 import { Clapperboard, Pencil, TriangleAlert } from "lucide-react";
 import { CuratorProfile } from "../types/curator";
 import Link from "next/link";
