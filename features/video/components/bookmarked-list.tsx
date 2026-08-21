@@ -17,7 +17,7 @@ function BookmarkedList() {
     return (
       <EmptyState
         icon={<TriangleAlert className="size-10" />}
-        title={"저장한 클립을 불러오지 못했어요"}
+        title={"북마크를 불러오지 못했어요"}
         description="잠시 후 다시 시도해주세요"
       />
     );
@@ -28,7 +28,7 @@ function BookmarkedList() {
     return (
       <EmptyState
         icon={<Bookmark className="size-10" />}
-        title={"아직 저장한 클립이 없어요"}
+        title={"아직 북마크가 없어요"}
         description="마음에 드는 클립에서 북마크를 눌러보세요"
         action={
           <Button asChild variant="outline">

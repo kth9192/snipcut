@@ -50,8 +50,8 @@ function AccountExit({
       </p>
       <p className="mt-1 text-sm text-muted-foreground">
         {isAnonymous
-          ? "익명 계정은 한번 나가면 다시 돌아올 수 없어요. 계정과 저장한 클립이 모두 영구 삭제됩니다."
-          : "계정과 저장한 클립이 모두 영구 삭제됩니다. 되돌릴 수 없어요."}
+          ? "익명 계정은 한번 나가면 다시 돌아올 수 없어요. 계정과 내 클립이 모두 영구 삭제됩니다."
+          : "계정과 내 클립이 모두 영구 삭제됩니다. 되돌릴 수 없어요."}
       </p>
       <AlertDialog>
         <AlertDialogTrigger asChild>
