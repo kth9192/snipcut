@@ -46,7 +46,7 @@
 | 공개 갤러리 | `/explore` 최신순 무한쿼리 + "더 보기" 버튼 · 제목 검색(GET 폼 → `?title=`) |
 | 익명 세션 | 로그인 → 임시 계정 / 이탈은 「나가기」 하나(= 계정·클립 삭제, 위 참조) |
 | 계정 승격 | `/me` 계정 섹션에서 구글 계정 연결 → 클립을 그대로 들고 이관. 로그아웃 상태의 구글 로그인은 GNB에 별도로 있다(쿠키를 지운 사람의 복귀 경로) |
-| 내 프로필 | `/me` — 계정(구글 연결·탈퇴)·프로필(폼)·내 클립 전체. `/curator/[id]`는 여기서 **공개분만 추린 투영**이다 |
+| 내 프로필 | `/me` **허브**(프로필 폼·계정·스포크 링크) + 스포크 셋 `/me/clips`·`/me/liked`·`/me/bookmarked`. 게이트·네비는 `app/me/layout.tsx`가 갖는다. `/curator/[id]`는 내 클립에서 **공개분만 추린 투영**이다 |
 
 ---
 
@@ -62,6 +62,8 @@ Next.js 16 App Router + Prisma/NeonDB + better-auth(anonymous) 조합. 서버 �
   - ⚠️ `babel-plugin-react-compiler` `1.0.0` vs Next 16.2.9가 테스트한 `0.0.0-experimental-1371fcb-20260227`. peer가 `"*"`(optional)이라 어긋나도 경고 없음.
 - **ESLint 10 보류** — `eslint-plugin-react`가 eslint 10 비호환(`context.getFilename` 제거). **직접 의존이 아니라 `eslint-config-next` 경유 전이 의존**이라 우리가 못 고치고 상류 갱신을 기다려야 한다(U-4).
 - **모듈 경계 룰** — `eslint.config.mjs`가 `features/auth` ↔ `features/video` 상호 임포트를 **에러로 금지**한다. 두 feature가 공유할 상수·타입은 feature 밖(`lib/`·`components/`)에 둘 것 → R9.
+- **`typedRoutes: true`**(2026-08-21) — `<Link href>`·`router.push`의 경로가 **컴파일에서 검증된다.** 유니온은 `.next/dev/types/routes.d.ts`에 자동 생성되고 `next-env.d.ts`가 참조한다. 켜기 전엔 없는 경로도 `tsc` exit 0이었다(프로브로 확인). ⚠️ **경로를 배열·객체로 모을 땐 `as const`가 필수** — 없으면 `href`가 `string`으로 넓어져 `RouteImpl`에 대입되지 않는다(TS2322). 동적 경로(`` `/clip/${id}` ``·`` `/curator/${id}` ``) 넷은 켠 뒤에도 그대로 통과했다.
+- **`docs/`는 prettier 대상이 아니다**(`.prettierignore`, 2026-08-21) — 파이프를 패딩하면 한국어 표 한 줄이 수백 자가 되고 diff가 안 읽힌다. `plan.md`는 「한 항목 = 한 줄」 구조라 특히 그렇다. 실제로 한 번 걸려 `done.md` diff가 554줄로 부풀었고 그중 실질은 96줄이었다.
 - **테스트 위치** — 앱 코드가 아니라 루트 `test/`. `vitest.config.ts`가 `@/` alias를 tsconfig와 맞춘다 — **없으면 `@/`를 임포트하는 모듈은 테스트에서 못 불러온다**(2026-08-03 추가).
 - **빌드** — `build`가 `prisma migrate deploy && next build`라 **배포 시 마이그레이션이 자동 적용**된다. dev 포트는 8080.
 - **pnpm 설정은 `pnpm-workspace.yaml`이 정본** — pnpm 11에서 `overrides`·`allowBuilds`가 이리로 옮겨갔다. `package.json`의 `pnpm.*`에 쓰면 **경고 없이 무시된다**(2026-08-03 실측, R11). `package.json`에 남은 `pnpm.onlyBuiltDependencies`는 그래서 죽은 값이다.
@@ -239,7 +241,7 @@ model Like {
 | DELETE | `/api/video/[id]` | 클립 삭제 (인증 + 소유권) |
 | PATCH | `/api/video/[id]/bookmark` | 북마크 토글 (인증). 좋아요와 같은 **멱등** 형태(`createMany(skipDuplicates)`/`deleteMany`)지만 **카운터가 없어 트랜잭션이 필요 없다** — 응답은 `result: true` 하나. 가드는 `isPublic: true` |
 | GET | `/api/video/public` | 공개 목록 (커서 페이지네이션·최신순, `?curatorId=`·`?title=` 필터, `user{id,name}`·`isLiked` 동봉) |
-| GET | `/api/video/bookmarked` | 내가 저장한 클립 (인증, 담은 역순). `video.isPublic:true`로 걸러 **볼 수 없는 항목이 목록에 안 남는다** |
+| GET | `/api/video/bookmarked` | 내가 담은 클립 = 북마크 (인증, 담은 역순). `video.isPublic:true`로 걸러 **볼 수 없는 항목이 목록에 안 남는다** |
 | GET | `/api/video/liked` | 내가 좋아한 클립 (인증, 누른 역순). 위와 같은 `isPublic` 필터. ⚠️ **`likes` 조인이 없다** — 모든 행이 정의상 내 좋아요라 `isLiked`가 상수 `true`다. 북마크 쪽과 달리 조인할 이유가 없으니 대칭이 깨진 게 아니다 |
 | GET | `/api/cron/cleanup` | TTL 정리 (Bearer `CRON_SECRET`, 30일 비활성·공개 없는 익명 계정. `isAuthorizedCron`으로 fail-closed) |
 
@@ -274,7 +276,7 @@ model Like {
 | `useClipDetail(id, 서버값)` | `useQuery` | `/clip/[id]` 상세. 서버 컴포넌트가 넘긴 값은 `initialData`(=시드)일 뿐 **정본은 캐시**다 — 아래 참조 |
 | `useToggleLike` | `useMutation` | 좋아요 토글 → 목록·상세 캐시를 **함께** 낙관적 갱신, 성공 시 서버 확정값으로 덮음. `liked`는 **무효화**다 — 항목이 통째로 빠지고 되살아나는 건 `±1` 보정으로 표현되는 종류가 아니다 |
 | `useToggleBookmark` | `useMutation` | 북마크 토글 → `detail` 낙관적 갱신 + `bookmarked` 무효화 |
-| `useBookmarkedList` | `useQuery` | 저장한 클립 목록. `retry:false` |
+| `useBookmarkedList` | `useQuery` | 북마크 목록. `retry:false` |
 | `useLikedList` | `useQuery` | 좋아한 클립 목록. `retry:false` |
 
 > ⚠️ **쿼리 키에 사용자가 없다** — `videoKeys.list()`는 `["video","list"]`이고 공개 목록·상세도 마찬가지인데, 담긴 값은 사용자별이다(내 클립 전체 · `isLiked`). `staleTime: 60초`라 계정이 바뀐 직후 refetch도 안 나가므로 **이전 사용자의 데이터가 그대로 렌더된다**. 그래서 `logout`·`withdraw`가 `queryClient.clear()`로 경계를 긋는다(2026-08-13). 승격(`loginWithGoogle`)은 대상이 아니다 — 클립이 이관돼 캐시가 여전히 맞고 `callbackURL`로 페이지가 새로 뜬다. **키에 사용자를 넣는 안은 기각됐다**(2026-08-14, 북마크 착수 때 재판단 — 근거·재개 조건은 `rules.md` R13). `clear()`는 목록 개수에 대해 O(1)이라 사용자별 목록이 둘로 늘어도 경계 코드가 그대로다.
