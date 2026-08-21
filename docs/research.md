@@ -255,6 +255,12 @@ model Like {
 
 `videoKeys`(`features/video/api/video.keys.ts`) 키 팩토리 + axios 전송 계층(모듈 비공개). 큐레이터 훅·키팩토리는 없다(위 「프로필엔 API가 없다」).
 
+> **분할 축 — 키 팩토리 하나 = 캐시 하나 = 파일 하나**(2026-08-21). `videoKeys`에 팩토리가 하나 늘면 `api/` 아래 파일이 하나 는다(`all`은 접두어의 뿌리라 파일이 없다). ⚠️ **파라미터로 갈리는 키는 같은 캐시 계열이다** — `publicList(query)`는 필터마다 키가 갈리지만 파일은 하나다. 근거는 **낙관적 갱신의 정합성 단위가 캐시**라는 것 — 「같은 클립이 `list`·`publicList`·`detail`에 동시에 들어 있다」는 불변식은 훅이 아니라 캐시에 붙은 성질이다.
+>
+> 새 훅의 자리는 셋으로 판정한다 — ① `setQueryData`로 **고치는** 캐시의 파일로 간다 ② `invalidateQueries`만 하는 캐시는 **소유가 아니다**(키만 쓰고 값을 안 만진다 — `useToggleBookmark`가 `bookmarked`를 무효화하면서도 상세 파일에 사는 이유) ③ 낙관 갱신을 **두 캐시에** 하면 그때만 규칙이 답을 안 주고 소비자가 어디인지로 정한다. ③은 지금 `useToggleLike` 하나뿐이고 **셋이 되면 축을 다시 본다.**
+>
+> **위반 신호**: 어떤 파일이 **자기 소유가 아닌 키로** `setQueryData`/`setQueriesData`를 부른다(`grep -rn "setQuer\(y\|ies\)Data" features/video/api/`). 캐시 조작이 파일 밖에서 필요하면 직접 부르지 말고 **소유 파일이 `patchX` 헬퍼를 내보낸다** — `patchClipInLists`가 그 형태고 `patchClipDetail`은 밖에서 쓸 일이 없어 비공개다. **훅 축(훅 1개=파일 1개) 기각** — 「어디 넣지?」를 안 묻는 게 유일한 장점인데 대가로 캐시 규약이 흩어져 위 위반이 자연스러워진다. **배럴 파일 기각** — 임포트를 안 고치는 대신 「필요한 것만 가져간다」는 목적이 상쇄된다.
+
 | 훅 | 종류 | 용도 |
 |----|------|------|
 | `useVideoClipList` | `useQuery` | 내 클립 목록 |
@@ -264,6 +270,8 @@ model Like {
 | `usePublicClipList(query?)` | `useInfiniteQuery` | `/explore` 갤러리 + 큐레이터 프로필 목록. `query`는 `ExploreQuery`(`curatorId`·`title`)로, **쿼리 키이자 axios params 그대로** 쓰인다 (서버 `nextCursor:null` → RQ `undefined` 매핑). `retry:false` — 실패 시 즉시 에러 화면, 복구는 새로고침 |
 | `useClipDetail(id, 서버값)` | `useQuery` | `/clip/[id]` 상세. 서버 컴포넌트가 넘긴 값은 `initialData`(=시드)일 뿐 **정본은 캐시**다 — 아래 참조 |
 | `useToggleLike` | `useMutation` | 좋아요 토글 → 목록·상세 캐시를 **함께** 낙관적 갱신, 성공 시 서버 확정값으로 덮음 |
+| `useToggleBookmark` | `useMutation` | 북마크 토글 → `detail` 낙관적 갱신 + `bookmarked` 무효화 |
+| `useBookmarkedList` | `useQuery` | 저장한 클립 목록. `retry:false` |
 
 > ⚠️ **쿼리 키에 사용자가 없다** — `videoKeys.list()`는 `["video","list"]`이고 공개 목록·상세도 마찬가지인데, 담긴 값은 사용자별이다(내 클립 전체 · `isLiked`). `staleTime: 60초`라 계정이 바뀐 직후 refetch도 안 나가므로 **이전 사용자의 데이터가 그대로 렌더된다**. 그래서 `logout`·`withdraw`가 `queryClient.clear()`로 경계를 긋는다(2026-08-13). 승격(`loginWithGoogle`)은 대상이 아니다 — 클립이 이관돼 캐시가 여전히 맞고 `callbackURL`로 페이지가 새로 뜬다. **키에 사용자를 넣는 안은 기각됐다**(2026-08-14, 북마크 착수 때 재판단 — 근거·재개 조건은 `rules.md` R13). `clear()`는 목록 개수에 대해 O(1)이라 사용자별 목록이 둘로 늘어도 경계 코드가 그대로다.
 
