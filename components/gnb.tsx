@@ -1,6 +1,6 @@
 "use client";
 
-import CuratorAvatar from "@/components/curatorAvatar";
+import CuratorAvatar from "@/components/curator-avatar";
 import GoogleButton from "@/components/googleButton";
 import { Button } from "@/components/ui/button";
 import { Wordmark } from "@/components/wordmark";

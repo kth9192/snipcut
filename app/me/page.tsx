@@ -9,8 +9,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useTransition } from "react";
 
-import CuratorAvatar from "@/components/curatorAvatar";
-import EmptyState from "@/components/emptyState";
+import CuratorAvatar from "@/components/curator-avatar";
+import EmptyState from "@/components/empty-state";
 import GoogleButton from "@/components/googleButton";
 import { Button } from "@/components/ui/button";
 import ProfileForm from "@/features/auth/components/profileForm";

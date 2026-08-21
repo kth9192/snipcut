@@ -1,5 +1,5 @@
 "use client";
-import CuratorAvatar from "@/components/curatorAvatar";
+import CuratorAvatar from "@/components/curator-avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { watchUrl } from "@/lib/youtube";
@@ -7,7 +7,11 @@ import { useSystemStore } from "@/stores/systemStore";
 import { Bookmark, ClipboardCopy, ExternalLink, ThumbsUp } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
-import { useClipDetail, useToggleBookmark, useToggleLike } from "../api/clip-detail";
+import {
+  useClipDetail,
+  useToggleBookmark,
+  useToggleLike,
+} from "../api/clip-detail";
 import useVideoHotkeys from "../hooks/use-video-hotkeys";
 import { useCopyToast } from "../hooks/use-copy-toast";
 import { ClipDetail } from "../types/video";

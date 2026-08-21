@@ -1,4 +1,4 @@
-import EmptyState from "@/components/emptyState";
+import EmptyState from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Compass } from "lucide-react";
 import Link from "next/link";

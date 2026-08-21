@@ -1,6 +1,6 @@
 "use client";
 
-import EmptyState from "@/components/emptyState";
+import EmptyState from "@/components/empty-state";
 import { ThumbsUp, TriangleAlert } from "lucide-react";
 import { useLikedList } from "../api/liked";
 import ClipCard from "./clip-card";

@@ -143,8 +143,8 @@ lib/
    (db.ts=PrismaNeon, utils.ts=cn)
 
 components/gnb.tsx            # 전역 헤더. 아바타 + 닉네임 그대로 렌더(폴백 없음)→/me
-components/curatorAvatar.tsx  # 이니셜 원형 (닉네임 첫 글자 + user.id 해시 hue)
-   (footer·brandMark·spinner·Toast·globalToast·emptyState·ui/*는 이름대로)
+components/curator-avatar.tsx # 이니셜 원형 (닉네임 첫 글자 + user.id 해시 hue)
+   (footer·brand-mark·spinner·Toast·global-toast·empty-state·section-label·ui/*는 이름대로. ⚠️ `Toast.tsx`·`googleButton.tsx`는 **아직 kebab 미이관**)
 
 test/                         # vitest — 앱 코드가 아니라 루트에 분리
 ```
@@ -323,7 +323,7 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 
 | 위치 | 이유 | 상태 |
 |---|---|---|
-| `components/curatorAvatar.tsx` | 시드 해시로 만든 *생성된 정체성 색* — 애초에 테마 토큰이 아님 | 의도됨(HSL 계산값) |
+| `components/curator-avatar.tsx` | 시드 해시로 만든 *생성된 정체성 색* — 애초에 테마 토큰이 아님 | 의도됨(HSL 계산값) |
 | `app/opengraph-image.tsx` | Satori가 CSS 변수·Tailwind를 해석 못 함 | 의도됨(sRGB 환산 수동 동기화) |
 | `features/video/components/slider.tsx` | `react-range`의 `getTrackBackground()`가 **문자열 색**으로 gradient를 만든다 | ⚠️ **토큰과 어긋남** |
 | `components/googleButton.tsx` | 구글 브랜딩 가이드가 표면·테두리·본문색·로고를 **정확한 브랜드 값**으로 못박는다 | 의도됨. **팔레트를 바꿔도 여기는 건드리지 않는다** |

@@ -1,4 +1,4 @@
-import ExploreFilter from "@/app/explore/exploreFilter";
+import ExploreFilter from "@/app/explore/explore-filter";
 import ExploreList from "@/features/video/components/explore-list";
 import { ExploreQuerySchema } from "@/features/video/types/video";
 
