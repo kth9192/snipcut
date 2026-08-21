@@ -99,7 +99,7 @@ export default function Home() {
           </Button>
         </div>
 
-        {/* 워크스페이스: 좌 작업 / 우 저장 목록 */}
+        {/* 워크스페이스: 좌 작업 / 우 내 클립 */}
         <div className="flex w-full flex-col items-center gap-8 lg:flex-row lg:items-start lg:justify-center">
           {/* 좌: 작업 패널 */}
           <section className="flex w-full max-w-xl flex-col items-center gap-6 rounded-2xl border border-border/70 bg-card p-8">
@@ -221,10 +221,9 @@ export default function Home() {
             )}
           </section>
 
-          {/* 우: 저장 목록 (로그인 시) */}
           {session.isLoggedIn && (
             <aside className="relative flex w-full max-w-sm flex-col gap-4">
-              <SectionLabel>저장 목록</SectionLabel>
+              <SectionLabel>내 클립</SectionLabel>
 
               <ClipList onSelect={loadClip} />
             </aside>

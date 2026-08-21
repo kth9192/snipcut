@@ -6,30 +6,25 @@
 
 import { useRouter } from "next/navigation";
 
-import SectionLabel from "@/components/section-label";
-import BookmarkedList from "@/features/video/components/bookmarked-list";
-import ClipList from "@/features/video/components/clipList";
-import LikedList from "@/features/video/components/liked-list";
-import { useVideoControl } from "@/features/video/hooks/use-video-control";
-import { Video } from "@/features/video/types/video";
-import ProfileForm from "@/features/auth/components/profileForm";
-import { ArrowUpRight } from "lucide-react";
 import CuratorAvatar from "@/components/curator-avatar";
-import useSession from "@/hooks/useSession";
-import AccountExit from "@/features/auth/components/accountExit";
-import { useRef, useTransition } from "react";
 import GoogleButton from "@/components/googleButton";
+import SectionLabel from "@/components/section-label";
+import AccountExit from "@/features/auth/components/accountExit";
+import ProfileForm from "@/features/auth/components/profileForm";
+import useSession from "@/hooks/useSession";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import { useRef, useTransition } from "react";
+
+// 스포크로 내려가는 링크 — 머리의 「내 공개 프로필 보기」와 같은 강조 링크 어휘를
+// 쓰되 아이콘만 다르다. ↗는 「이 영역 밖으로 나간다」(공개 프로필), →는 「같은
+// 영역 안에서 더 들어간다」(스포크). 셋이 나란히 서므로 값은 한 곳에 둔다.
+const SPOKE_LINK =
+  "mt-6 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline";
 
 function MyPage() {
   const { session, refetch, withdraw, loginWithGoogle } = useSession();
-  const { loadClip } = useVideoControl();
   const router = useRouter();
-  // /me엔 플레이어가 없다 — 구간을 싣고 홈(워크스페이스)으로 보낸다.
-  const handleEdit = (video: Video) => {
-    loadClip(video);
-    router.push("/");
-  };
 
   const [isPending, startTransition] = useTransition();
   // 나가기 다이얼로그의 「연결하러 가기」가 가리킬 실물. 승격은 여기서만
@@ -93,9 +88,10 @@ function MyPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             비공개 클립까지 전부 보여요. 편집은 홈에서 이어집니다.
           </p>
-          <div className="mt-6">
-            <ClipList onSelect={handleEdit} />
-          </div>
+          <Link href="/me/clips" className={SPOKE_LINK}>
+            내 클립 보기
+            <ArrowRight className="size-4" />
+          </Link>
         </section>
 
         <section className="border-t border-border pt-8">
@@ -103,22 +99,21 @@ function MyPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             내가 좋아요를 누른 클립이에요
           </p>
-          <div className="mt-6">
-            <LikedList />
-          </div>
+          <Link href="/me/liked" className={SPOKE_LINK}>
+            좋아한 클립 보기
+            <ArrowRight className="size-4" />
+          </Link>
         </section>
 
-        {/* 저장한 클립 — 남이 만든 것도 담기므로 「내 클립」과 다른 섹션이다.
-                카드에 북마크 표식을 넣지 않는 것과 같은 이유로, 여기 목록에 있다는
-                것 자체가 「저장했다」는 표시다(`docs/plan.md` B-4). */}
         <section className="border-t border-border pt-8">
-          <SectionLabel>저장한 클립</SectionLabel>
+          <SectionLabel>북마크</SectionLabel>
           <p className="mt-2 text-sm text-muted-foreground">
-            나중에 보려고 저장해 둔 클립이에요. 담은 순서로 쌓여요.
+            나중에 보려고 담아 둔 클립이에요. 담은 순서로 쌓여요.
           </p>
-          <div className="mt-6">
-            <BookmarkedList />
-          </div>
+          <Link href="/me/bookmarked" className={SPOKE_LINK}>
+            북마크 보기
+            <ArrowRight className="size-4" />
+          </Link>
         </section>
 
         {/* 계정 — 파괴적 액션이 있으므로 맨 뒤.
@@ -131,7 +126,7 @@ function MyPage() {
               <div className="flex flex-col items-start gap-3">
                 <p className="text-sm font-medium">구글 계정 연결</p>
                 <p className="text-sm text-muted-foreground">
-                  지금 저장한 클립은 이 브라우저에만 묶여 있어요. 구글 계정을
+                  지금까지 만든 클립은 이 브라우저에만 묶여 있어요. 구글 계정을
                   연결하면 다른 기기에서도, 브라우저 기록을 지운 뒤에도 그대로
                   이어볼 수 있습니다.
                 </p>
@@ -144,8 +139,8 @@ function MyPage() {
                   disabled={isPending}
                 />
                 <p className="text-xs text-muted-foreground">
-                  저장한 클립은 그대로 유지됩니다. 닉네임은 새로 지정될 수
-                  있으며, 위에서 바로 바꿀 수 있어요.
+                  내 클립과 좋아요·북마크가 그대로 유지됩니다. 닉네임은 새로
+                  지정될 수 있으며, 위에서 바로 바꿀 수 있어요.
                 </p>
               </div>
             ) : (
