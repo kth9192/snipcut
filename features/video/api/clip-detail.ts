@@ -119,6 +119,15 @@ export const useToggleLike = () => {
 
       toastApiError("좋아요 변경에 실패했습니다. 다시 시도해주세요")(error);
     },
+    // 「좋아한 클립」 목록은 **낙관적으로 못 고친다** — 취소하면 항목이 통째로
+    // 빠지고 다시 누르면 되살아나는데, 그건 위 `optimistic`의 ±1 보정으로 표현되는
+    // 종류가 아니다(위치도 서버가 정한다). 그래서 여기만 무효화로 간다.
+    // ⚠️ **`liked()` 키 하나만.** `all`이나 `publicList`를 넣으면 무한스크롤로
+    // 쌓아둔 페이지를 전부 다시 받는다 — 위 `onSuccess` 주석과 같은 이유다.
+    // 좋아요는 `/clip/[id]`에서만 눌리므로 이 시점에 `liked`는 비활성이다.
+    // 즉 재조회가 아니라 stale 표시로 끝나고, `/me`로 돌아올 때 한 번 받는다.
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: videoKeys.liked() }),
   });
 };
 

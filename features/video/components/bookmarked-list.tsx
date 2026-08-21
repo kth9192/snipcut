@@ -39,11 +39,11 @@ function BookmarkedList() {
     );
 
   return (
-    <ul className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <ol className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {clips.map((clip) => (
         <ClipCard key={clip.id} publicClip={clip} />
       ))}
-    </ul>
+    </ol>
   );
 }
 

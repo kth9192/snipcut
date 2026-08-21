@@ -61,11 +61,11 @@ function ExploreList({ query }: ExploreListProps) {
         />
       ) : (
         <>
-          <ul className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ol className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {clips.map((video) => (
               <ClipCard key={video.id} publicClip={video} />
             ))}
-          </ul>
+          </ol>
           {hasNextPage && (
             <div className="flex justify-center py-8">
               <Button

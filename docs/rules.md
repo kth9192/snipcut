@@ -314,6 +314,17 @@ babel.transformSync(src, { plugins: [["babel-plugin-react-compiler", {}]] })  //
 - 원인은 `instance.get()`이 **`AxiosResponse<any>`를 준다**는 것이다. 반환 타입만 선언하면 그 `any`가 무엇에든 대입돼 아무것도 안 걸린다 — 실제로 `.then`을 빠뜨린 채 `tsc` exit 0이었다. 호출에 붙이면 `res.data`가 타입을 얻어 두 실수가 다 잡힌다.
 - **`any`로 나가는 경계는 응답 직렬화만이 아니다.** 위 첫 표의 「`NextResponse.json`이 `any`를 받는 경계」와 짝이다 — 보내는 쪽과 받는 쪽에 같은 구멍이 하나씩 있다.
 
+**정밀화 (검증 스크립트, 2026-08-21)** — **`pnpm dlx`는 핀을 무시한다.** `package.json`에 캐럿 없이 박아둔 `eslint: "9.39.4"`·`typescript: "6.0.3"`을 건너뛰고 레지스트리 최신을 받아온다(`dlx` = download and execute — `node_modules`를 아예 안 본다). `check` 스크립트를 `pnpm dlx eslint .`로 쓰자 ESLint **10.8.1**이 내려와 `react/display-name` 로딩에서 `contextOrFilename.getFilename is not a function`으로 죽었다 — `eslint-config-next@16.2.12`가 끌고 오는 `eslint-plugin-react@7.37.5`의 peer가 `… || ^9.7`이라 **10을 아예 안 받는다**.
+
+| | 로컬 `node_modules/.bin` | 없을 때 |
+|---|---|---|
+| `npx X` | **먼저 본다** | 레지스트리에서 받아 실행 |
+| `pnpm dlx X` | **안 본다** | 항상 받아 실행 |
+| `pnpm exec X` | **로컬만** | 실패 |
+
+- **앞의 넷보다 나쁘다.** 저것들이 「검사한 것 중 문제없음」이었다면 이건 **다른 것을 검사한 결과**다. 초록불이든 빨간불이든 내 저장소 얘기가 아니다.
+- `package.json` 스크립트엔 **맨 이름**을 쓴다(`"check": "tsc --noEmit && eslint . && pnpm test"`) — pnpm이 `node_modules/.bin`을 PATH에 넣어준다. 명시가 필요하면 `pnpm exec`. `dlx`는 설치 안 한 도구를 한 번 굴릴 때(`pnpm dlx create-next-app`) 쓰는 물건이다.
+
 **원칙**
 
 - **초록불을 "맞다"로 읽지 않는다.** 각 도구는 자기가 아는 것만 본다. 변경의 성격이 그 도구의 사각지대에 들어가면 **다른 수단**을 붙인다 — 프로브 1회, 실제 호출, 아니면 눈으로 읽기.

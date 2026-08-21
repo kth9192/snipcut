@@ -20,6 +20,7 @@ import { useVideoControl } from "@/features/video/hooks/use-video-control";
 import { Video } from "@/features/video/types/video";
 import useSession from "@/hooks/useSession";
 import AccountExit from "@/features/auth/components/accountExit";
+import LikedList from "@/features/video/components/liked-list";
 
 // 홈의 「저장 목록」과 같은 값 — 섹션 라벨은 앱 전체가 하나를 쓴다(`app/page.tsx`).
 const SECTION_LABEL =
@@ -120,9 +121,16 @@ function MyPage() {
               <div className="mt-6">
                 <ClipList onSelect={handleEdit} />
               </div>
+            </section>
 
-              <h2>좋아한 클립</h2>
-              <p>내가 좋아요를 누른 클립이에요</p>
+            <section className="border-t border-border pt-8">
+              <h2 className={SECTION_LABEL}>좋아한 클립</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                내가 좋아요를 누른 클립이에요
+              </p>
+              <div className="mt-6">
+                <LikedList />
+              </div>
             </section>
 
             {/* 저장한 클립 — 남이 만든 것도 담기므로 「내 클립」과 다른 섹션이다.

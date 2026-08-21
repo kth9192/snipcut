@@ -233,11 +233,14 @@ model Like {
 | DELETE | `/api/auth/clean` | 유저 DB 삭제 (Video cascade) — 탈퇴 |
 | GET | `/api/video` | 내 클립 목록 |
 | POST | `/api/video` | 클립 저장 (`extractYoutubeId`로 `youtubeId` 채움) |
-| GET | `/api/video/[id]` | 공개 클립 단건 (`isPublic:true`만, 아니면 404). `user{id,name}` + `isLiked` 동봉 — 상세 캐시(`useClipDetail`)의 정본 |
+| GET | `/api/video/[id]` | 공개 클립 단건 (`isPublic:true`만, 아니면 404). `user{id,name}` + `isLiked` + `isBookmarked` 동봉 — 상세 캐시(`useClipDetail`)의 정본. `isBookmarked`는 **상세에만** 실린다(목록은 만들지 않는다 — `types/video.ts` 「공용 타입이 못 지킬 약속」) |
 | PATCH | `/api/video/[id]` | `isPublic` 토글 (인증 + 소유권) |
 | PATCH | `/api/video/[id]/like` | 좋아요 토글 (인증). **멱등** — `createMany(skipDuplicates)`/`deleteMany`로 행이 실제 움직인 경우에만 `likeCount` 증감. 응답의 카운터는 **행을 움직인 뒤에** 읽는다(가드 조회는 존재 확인만 — 시작 시점 값을 실으면 그 사이 남이 누른 좋아요를 모른 채 나간다). ⚠️ 클라이언트는 응답을 **서버 확정값으로 믿고 낙관적 값을 덮으므로**, 낡은 카운터를 실으면 화면의 수가 **오히려 뒤로 간다**(2026-08-13 보수). **자기 클립도 누를 수 있다**(2026-08-13 금지 해제, 경위 `done.md`). 남은 제약은 `isPublic: true` 하나 — 비공개 클립은 404 |
 | DELETE | `/api/video/[id]` | 클립 삭제 (인증 + 소유권) |
+| PATCH | `/api/video/[id]/bookmark` | 북마크 토글 (인증). 좋아요와 같은 **멱등** 형태(`createMany(skipDuplicates)`/`deleteMany`)지만 **카운터가 없어 트랜잭션이 필요 없다** — 응답은 `result: true` 하나. 가드는 `isPublic: true` |
 | GET | `/api/video/public` | 공개 목록 (커서 페이지네이션·최신순, `?curatorId=`·`?title=` 필터, `user{id,name}`·`isLiked` 동봉) |
+| GET | `/api/video/bookmarked` | 내가 저장한 클립 (인증, 담은 역순). `video.isPublic:true`로 걸러 **볼 수 없는 항목이 목록에 안 남는다** |
+| GET | `/api/video/liked` | 내가 좋아한 클립 (인증, 누른 역순). 위와 같은 `isPublic` 필터. ⚠️ **`likes` 조인이 없다** — 모든 행이 정의상 내 좋아요라 `isLiked`가 상수 `true`다. 북마크 쪽과 달리 조인할 이유가 없으니 대칭이 깨진 게 아니다 |
 | GET | `/api/cron/cleanup` | TTL 정리 (Bearer `CRON_SECRET`, 30일 비활성·공개 없는 익명 계정. `isAuthorizedCron`으로 fail-closed) |
 
 > **프로필엔 API가 없다**(2026-07-31 `/api/curator/[id]` 삭제). `/curator/[id]`는 서버 컴포넌트가 Prisma를 직접 조회하는 유일한 읽기 경로다 — `_count`(클립 수)가 필요한데 API 응답엔 없어 형태가 갈렸기 때문. 프로필 데이터가 또 필요해지면 API를 되살리지 말고 서버 조회를 재사용할 것.
@@ -269,9 +272,10 @@ model Like {
 | `useToggleClipPublic` | `useMutation` | 공개 토글 → 낙관적 갱신 + `list` 무효화 |
 | `usePublicClipList(query?)` | `useInfiniteQuery` | `/explore` 갤러리 + 큐레이터 프로필 목록. `query`는 `ExploreQuery`(`curatorId`·`title`)로, **쿼리 키이자 axios params 그대로** 쓰인다 (서버 `nextCursor:null` → RQ `undefined` 매핑). `retry:false` — 실패 시 즉시 에러 화면, 복구는 새로고침 |
 | `useClipDetail(id, 서버값)` | `useQuery` | `/clip/[id]` 상세. 서버 컴포넌트가 넘긴 값은 `initialData`(=시드)일 뿐 **정본은 캐시**다 — 아래 참조 |
-| `useToggleLike` | `useMutation` | 좋아요 토글 → 목록·상세 캐시를 **함께** 낙관적 갱신, 성공 시 서버 확정값으로 덮음 |
+| `useToggleLike` | `useMutation` | 좋아요 토글 → 목록·상세 캐시를 **함께** 낙관적 갱신, 성공 시 서버 확정값으로 덮음. `liked`는 **무효화**다 — 항목이 통째로 빠지고 되살아나는 건 `±1` 보정으로 표현되는 종류가 아니다 |
 | `useToggleBookmark` | `useMutation` | 북마크 토글 → `detail` 낙관적 갱신 + `bookmarked` 무효화 |
 | `useBookmarkedList` | `useQuery` | 저장한 클립 목록. `retry:false` |
+| `useLikedList` | `useQuery` | 좋아한 클립 목록. `retry:false` |
 
 > ⚠️ **쿼리 키에 사용자가 없다** — `videoKeys.list()`는 `["video","list"]`이고 공개 목록·상세도 마찬가지인데, 담긴 값은 사용자별이다(내 클립 전체 · `isLiked`). `staleTime: 60초`라 계정이 바뀐 직후 refetch도 안 나가므로 **이전 사용자의 데이터가 그대로 렌더된다**. 그래서 `logout`·`withdraw`가 `queryClient.clear()`로 경계를 긋는다(2026-08-13). 승격(`loginWithGoogle`)은 대상이 아니다 — 클립이 이관돼 캐시가 여전히 맞고 `callbackURL`로 페이지가 새로 뜬다. **키에 사용자를 넣는 안은 기각됐다**(2026-08-14, 북마크 착수 때 재판단 — 근거·재개 조건은 `rules.md` R13). `clear()`는 목록 개수에 대해 O(1)이라 사용자별 목록이 둘로 늘어도 경계 코드가 그대로다.
 
