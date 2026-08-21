@@ -2,7 +2,7 @@
 
 import React from "react";
 import { ExploreQuery } from "../types/video";
-import { usePublicClipList } from "../api/video";
+import { usePublicClipList } from "../api/public-list";
 import { GridSkeleton } from "./grid-skeleton";
 import EmptyState from "@/components/emptyState";
 import { Clapperboard, SearchX, TriangleAlert } from "lucide-react";

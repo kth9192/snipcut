@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ClipboardCopy, ExternalLink, Play, Trash2 } from "lucide-react";
-import { useRemoveClip, useToggleClipPublic } from "../api/video";
+import { useRemoveClip, useToggleClipPublic } from "../api/clip-list";
 import { useCopyToast } from "../hooks/use-copy-toast";
 import { Video } from "../types/video";
 import { convertIndicatorFormat } from "../utils/time";

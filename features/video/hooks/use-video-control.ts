@@ -1,4 +1,4 @@
-import { useUploadClip } from "@/features/video/api/video";
+import { useUploadClip } from "@/features/video/api/clip-list";
 import { useVideoStore } from "@/features/video/stores/use-video-store";
 import { Video, VideoRequestSchema } from "@/features/video/types/video";
 import { useSystemStore } from "@/stores/systemStore";

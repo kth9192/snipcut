@@ -1,0 +1,61 @@
+import { videoKeys } from "@/features/video/api/video.keys";
+import { ExploreQuery, PublicClip } from "@/features/video/types/video";
+import { ApiResponse } from "@/lib/api";
+import instance from "@/lib/axios";
+import {
+  InfiniteData,
+  QueryClient,
+  useInfiniteQuery,
+} from "@tanstack/react-query";
+
+// ── 전송 계층 (axios, 모듈 비공개) ──
+// 타입 인자는 반환 타입이 아니라 **axios 호출에** 붙인다 — 근거는 `rules.md` R12.
+
+const publicClipFetcher = async (
+  cursor: number | null,
+  query?: ExploreQuery,
+): Promise<ApiResponse<PublicClip[]>> =>
+  await instance
+    .get<ApiResponse<PublicClip[]>>("/video/public", {
+      params: {
+        ...(cursor != null ? { cursor } : undefined),
+        ...query,
+      },
+    })
+    .then((res) => res.data);
+
+export const usePublicClipList = (query: ExploreQuery = {}) => {
+  return useInfiniteQuery({
+    queryKey: videoKeys.publicList(query),
+    queryFn: ({ pageParam }) => publicClipFetcher(pageParam, query),
+    initialPageParam: null as number | null,
+    getNextPageParam: (last) => last.meta?.nextCursor ?? undefined,
+    retry: false,
+  });
+};
+
+export type PublicListCache = InfiniteData<ApiResponse<PublicClip[]>>;
+
+/**
+ * explore 목록 캐시는 필터(`ExploreQuery`)마다 키가 갈려서 같은 클립이 여러 캐시에
+ * 동시에 들어 있다. 홈에서 누른 좋아요가 큐레이터 페이지에서 안 눌린 상태로 보이지
+ * 않도록, 정확한 키 하나가 아니라 `publicList` 접두어에 걸리는 전부를 함께 고친다.
+ */
+export const patchClipInLists = (
+  queryClient: QueryClient,
+  id: number,
+  patch: (clip: PublicClip) => PublicClip,
+) =>
+  queryClient.setQueriesData<PublicListCache>(
+    { queryKey: videoKeys.publicList() },
+    (old) =>
+      old && {
+        ...old,
+        pages: old.pages.map((page) => ({
+          ...page,
+          result: page.result.map((clip) =>
+            clip.id === id ? patch(clip) : clip,
+          ),
+        })),
+      },
+  );

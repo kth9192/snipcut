@@ -4,7 +4,7 @@ import EmptyState from "@/components/emptyState";
 import { Button } from "@/components/ui/button";
 import { Bookmark, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { useBookmarkedList } from "../api/video";
+import { useBookmarkedList } from "../api/bookmarked";
 import ClipCard from "./clip-card";
 import { GridSkeleton } from "./grid-skeleton";
 

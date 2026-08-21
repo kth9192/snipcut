@@ -1,6 +1,6 @@
 "use client";
 
-import { useVideoClipList } from "@/features/video/api/video";
+import { useVideoClipList } from "@/features/video/api/clip-list";
 import Clip from "./clip";
 import { Video } from "../types/video";
 
