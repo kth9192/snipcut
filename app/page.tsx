@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { CircleQuestionMark, Scissors, Volume2, VolumeX } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
+import SectionLabel from "@/components/section-label";
 
 const Player = dynamic(() => import("@/features/video/components/player"), {
   ssr: false,
@@ -223,9 +224,7 @@ export default function Home() {
           {/* 우: 저장 목록 (로그인 시) */}
           {session.isLoggedIn && (
             <aside className="relative flex w-full max-w-sm flex-col gap-4">
-              <h2 className="self-center font-heading text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                저장 목록
-              </h2>
+              <SectionLabel>저장 목록</SectionLabel>
 
               <ClipList onSelect={loadClip} />
             </aside>
