@@ -16,7 +16,7 @@ interface ExploreListProps {
 
 function ExploreList({ query }: ExploreListProps) {
   const {
-    data,
+    clips,
     isLoading,
     error,
     fetchNextPage,
@@ -24,7 +24,6 @@ function ExploreList({ query }: ExploreListProps) {
     isFetchingNextPage,
   } = usePublicClipList(query);
 
-  const clips = data?.pages.flatMap((item) => item.result) ?? [];
   const isFiltered = Boolean(query.curatorId || query.title);
 
   return (

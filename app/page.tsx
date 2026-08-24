@@ -5,7 +5,7 @@ import { BRAND_DESCRIPTOR } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import ClipList from "@/features/video/components/clipList";
+import ClipList from "@/features/video/components/clip-list";
 import PlayheadMarker from "@/features/video/components/playhead-marker";
 import TimeReadout from "@/features/video/components/time-readout";
 import ShortcutHelpDialog from "@/features/video/components/shortcut-help-dialog";

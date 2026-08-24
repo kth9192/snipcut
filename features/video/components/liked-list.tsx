@@ -5,11 +5,19 @@ import { ThumbsUp, TriangleAlert } from "lucide-react";
 import { useLikedList } from "../api/liked";
 import ClipCard from "./clip-card";
 import { GridSkeleton } from "./grid-skeleton";
+import { Button } from "@/components/ui/button";
 
 interface LikedListProps {}
 
 function LikedList({}: LikedListProps) {
-  const { data: likedList, error, isLoading } = useLikedList();
+  const {
+    clips,
+    error,
+    isLoading,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useLikedList();
 
   if (isLoading) return <GridSkeleton />;
 
@@ -26,7 +34,7 @@ function LikedList({}: LikedListProps) {
   // 전부 눌러서 볼 수 있는 것들이다 — 카드에 「볼 수 없음」 상태를 만들 필요가 없다.
   // 목록에 있다는 것 자체가 「좋아요를 눌렀다」는 표시라 카드에도 표식을 넣지 않는다
   // (`bookmarked-list.tsx`와 같은 논리).
-  if (!likedList || likedList.length === 0)
+  if (clips.length === 0)
     return (
       <EmptyState
         icon={<ThumbsUp className="size-10" />}
@@ -35,11 +43,25 @@ function LikedList({}: LikedListProps) {
     );
 
   return (
-    <ol className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {likedList.map((likedClip) => (
-        <ClipCard key={likedClip.id} publicClip={likedClip} />
-      ))}
-    </ol>
+    <>
+      <ol className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {clips.map((likedClip) => (
+          <ClipCard key={likedClip.id} publicClip={likedClip} />
+        ))}
+      </ol>
+      {hasNextPage && (
+        <div className="flex justify-center py-8">
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={() => fetchNextPage()}
+            disabled={isFetchingNextPage}
+          >
+            {isFetchingNextPage ? "불러오는 중…" : "더 보기"}
+          </Button>
+        </div>
+      )}
+    </>
   );
 }
 

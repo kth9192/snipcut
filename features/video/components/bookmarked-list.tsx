@@ -9,7 +9,14 @@ import ClipCard from "./clip-card";
 import { GridSkeleton } from "./grid-skeleton";
 
 function BookmarkedList() {
-  const { data: clips, isLoading, error } = useBookmarkedList();
+  const {
+    clips,
+    isLoading,
+    error,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useBookmarkedList();
 
   if (isLoading) return <GridSkeleton />;
 
@@ -24,7 +31,7 @@ function BookmarkedList() {
 
   // 비공개로 돌아간 클립은 서버가 목록에서 빼므로(`isPublic` 필터), 여기 남은 건
   // 전부 눌러서 볼 수 있는 것들이다 — 카드에 「볼 수 없음」 상태를 만들 필요가 없다.
-  if (!clips || clips.length === 0)
+  if (clips.length === 0)
     return (
       <EmptyState
         icon={<Bookmark className="size-10" />}
@@ -39,11 +46,25 @@ function BookmarkedList() {
     );
 
   return (
-    <ol className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {clips.map((clip) => (
-        <ClipCard key={clip.id} publicClip={clip} />
-      ))}
-    </ol>
+    <>
+      <ol className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {clips.map((clip) => (
+          <ClipCard key={clip.id} publicClip={clip} />
+        ))}
+      </ol>
+      {hasNextPage && (
+        <div className="flex justify-center py-8">
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={() => fetchNextPage()}
+            disabled={isFetchingNextPage}
+          >
+            {isFetchingNextPage ? "불러오는 중…" : "더 보기"}
+          </Button>
+        </div>
+      )}
+    </>
   );
 }
 

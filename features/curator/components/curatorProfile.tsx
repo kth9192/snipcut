@@ -18,7 +18,7 @@ interface CuratorProfileProps {
 
 function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
   const {
-    data,
+    clips,
     isLoading,
     fetchNextPage,
     hasNextPage,
@@ -27,7 +27,6 @@ function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
   } = usePublicClipList({ curatorId: curator.id });
   const { session } = useSession();
   const isMine = session.isLoggedIn && session.userId === curator.id;
-  const clips = data?.pages.flatMap((p) => p.result);
 
   return (
     <>

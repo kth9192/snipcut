@@ -25,13 +25,29 @@ const publicClipFetcher = async (
     .then((res) => res.data);
 
 export const usePublicClipList = (query: ExploreQuery = {}) => {
-  return useInfiniteQuery({
+  const {
+    data,
+    error,
+    isLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
     queryKey: videoKeys.publicList(query),
     queryFn: ({ pageParam }) => publicClipFetcher(pageParam, query),
     initialPageParam: null as number | null,
     getNextPageParam: (last) => last.meta?.nextCursor ?? undefined,
     retry: false,
   });
+
+  return {
+    clips: data?.pages.flatMap((p) => p.result) ?? [],
+    error,
+    isLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  };
 };
 
 export type PublicListCache = InfiniteData<ApiResponse<PublicClip[]>>;

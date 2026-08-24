@@ -1,6 +1,6 @@
 "use client";
 
-import ClipList from "@/features/video/components/clipList";
+import ClipList from "@/features/video/components/clip-list";
 import { useVideoControl } from "@/features/video/hooks/use-video-control";
 import { Video } from "@/features/video/types/video";
 import { useRouter } from "next/navigation";
