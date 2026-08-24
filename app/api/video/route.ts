@@ -1,13 +1,14 @@
 import { z } from "zod";
-import { VideoRequestSchema } from "@/features/video/types/video";
+import { Video, VideoRequestSchema } from "@/features/video/types/video";
 import { auth } from "@/lib/auth";
 import client from "@/lib/db";
 import { extractYoutubeId } from "@/lib/youtube";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { ApiError } from "@/lib/api";
+import { ApiError, ApiResponse } from "@/lib/api";
+import { cursorArgs, paginate, readCursor } from "@/lib/pagination";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (!session?.user) {
@@ -17,8 +18,16 @@ export async function GET() {
   try {
     const videoList = await client.video.findMany({
       where: { userId: session.user.id },
+      orderBy: { id: "desc" },
+      ...cursorArgs(readCursor(req.nextUrl.searchParams)),
     });
-    return NextResponse.json({ result: videoList });
+
+    const { page, nextCursor } = paginate(videoList);
+
+    return NextResponse.json<ApiResponse<Video[]>>({
+      result: page,
+      meta: { nextCursor },
+    });
   } catch (error) {
     console.error(error);
     return ApiError("Internal server error", 500);

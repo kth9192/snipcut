@@ -2,10 +2,11 @@ import { PublicClip, PublicClipSchema } from "@/features/video/types/video";
 import { ApiError, ApiResponse } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import client from "@/lib/db";
+import { cursorArgs, paginate, readCursor } from "@/lib/pagination";
 import { headers } from "next/headers";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const sessionInfo = await auth.api.getSession({ headers: await headers() });
 
   if (!sessionInfo || !sessionInfo.user)
@@ -25,9 +26,12 @@ export async function GET() {
           },
         },
       },
+      ...cursorArgs(readCursor(req.nextUrl.searchParams)),
     });
 
-    const result = bookmarks.map((bookmark) =>
+    const { page, nextCursor } = paginate(bookmarks);
+
+    const result = page.map((bookmark) =>
       PublicClipSchema.parse({
         ...bookmark.video,
         isLiked: Boolean(bookmark.video.likes.length),
@@ -35,7 +39,7 @@ export async function GET() {
     );
 
     return NextResponse.json<ApiResponse<PublicClip[]>>(
-      { result },
+      { result, meta: { nextCursor } },
       { status: 200 },
     );
   } catch (error) {
