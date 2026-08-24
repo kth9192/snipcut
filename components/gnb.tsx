@@ -51,6 +51,9 @@ function Gnb() {
           <Button variant="ghost" asChild>
             <Link href="/explore">둘러보기</Link>
           </Button>
+          <Button variant={"ghost"} asChild>
+            <Link href={"/me/bookmarked"}>보관함</Link>
+          </Button>
         </div>
 
         {session.isLoggedIn ? (
