@@ -3,7 +3,7 @@ import { thumbnailUrl } from "@/lib/youtube";
 import Image from "next/image";
 import Link from "next/link";
 import { convertIndicatorFormat } from "../utils/time";
-import ClipThumbnailFallback from "./clipThumbnailFallback";
+import ClipThumbnailFallback from "./clip-thumbnail-fallback";
 import { ThumbsUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 

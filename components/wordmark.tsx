@@ -1,4 +1,4 @@
-import { BrandMark } from "@/components/brandMark";
+import { BrandMark } from "@/components/brand-mark";
 import { BRAND_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 

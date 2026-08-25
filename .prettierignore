@@ -1,0 +1,6 @@
+# 문서는 사람이 읽는 한국어 표다 — prettier가 파이프를 패딩하면 한 줄이 수백 자가 되고
+# diff가 안 읽힌다. `plan.md`는 「한 항목 = 한 줄」 구조라 특히 그렇다.
+docs/
+
+pnpm-lock.yaml
+.next/

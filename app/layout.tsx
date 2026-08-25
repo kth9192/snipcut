@@ -1,6 +1,6 @@
-import { QueryProvider } from "@/app/queryProvider";
+import { QueryProvider } from "@/app/query-provider";
 import Footer from "@/components/footer";
-import GlobalToast from "@/components/globalToast";
+import GlobalToast from "@/components/global-toast";
 import Gnb from "@/components/gnb";
 import { APP_URL } from "@/lib/appUrl";
 import { BRAND_DESCRIPTION, BRAND_NAME } from "@/lib/brand";

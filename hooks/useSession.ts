@@ -1,5 +1,6 @@
 import { authClient } from "@/lib/authClient";
 import { deleteTmpUserData } from "@/features/auth/api/user";
+import { useQueryClient } from "@tanstack/react-query";
 
 export interface CompatSession {
   isLoggedIn: boolean;
@@ -11,6 +12,7 @@ export interface CompatSession {
 }
 
 export default function useSession() {
+  const queryClient = useQueryClient();
   const { data, isPending: isLoading, refetch } = authClient.useSession();
 
   const session: CompatSession = {
@@ -32,6 +34,7 @@ export default function useSession() {
   // 로그아웃: 세션만 종료
   const logout = async () => {
     await authClient.signOut();
+    queryClient.clear();
   };
 
   // 회원탈퇴: 내 계정·세션·클립을 영구 삭제 후 세션 종료. A-2
@@ -40,6 +43,7 @@ export default function useSession() {
   const withdraw = async () => {
     await deleteTmpUserData();
     await authClient.signOut().catch(() => {});
+    queryClient.clear();
   };
 
   return {

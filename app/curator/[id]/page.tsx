@@ -13,7 +13,7 @@ const getCurator = cache(async (id: string) =>
       name: true,
       image: true,
       description: true,
-      _count: { select: { video: { where: { isPublic: true } } } },
+      _count: { select: { videos: { where: { isPublic: true } } } },
     },
   }),
 );
@@ -27,7 +27,7 @@ export async function generateMetadata({
 
   if (!curator) return notFound();
 
-  const count = curator._count.video;
+  const count = curator._count.videos;
   const description = `공개 클립 ${count}개`;
   const url = `/curator/${curator.id}`;
 
@@ -59,8 +59,8 @@ export default async function CuratorProfilePage({
   if (!curator) notFound();
 
   return (
-    <main className="flex flex-col">
-      <CuratorProfileView curator={curator} clipCount={curator._count.video} />
+    <main className="w-full flex-1 max-w-7xl mx-auto px-4 py-16 flex flex-col">
+      <CuratorProfileView curator={curator} clipCount={curator._count.videos} />
     </main>
   );
 }

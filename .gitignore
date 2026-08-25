@@ -36,7 +36,7 @@ yarn-error.log*
 next-env.d.ts
 
 # claude code — personal/machine-local scope (shared config stays tracked:
-# .claude/CLAUDE.md, .claude/agents/, .claude/skills/)
+# .claude/CLAUDE.md, .claude/settings.json, .claude/agents/, .claude/skills/)
 .claude/settings.local.json
 .claude/projects/
 

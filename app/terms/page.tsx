@@ -13,7 +13,7 @@ function TermsPage() {
         이용약관
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        시행일: 2026년 8월 6일
+        시행일: 2026년 8월 14일
       </p>
 
       <div className="mt-10 space-y-8 text-sm leading-relaxed">
@@ -49,7 +49,7 @@ function TermsPage() {
               저장해 둔 클립이 연결된 계정으로 이어집니다.
             </li>
             <li>
-              언제든 “데이터 삭제하고 탈퇴”로 계정과 저장한 모든 클립을 즉시
+              언제든 내 프로필의 계정 항목에서 계정과 저장한 모든 클립을 즉시
               영구 삭제할 수 있습니다. 삭제된 데이터는 복구할 수 없습니다.
             </li>
             <li>

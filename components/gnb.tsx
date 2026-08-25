@@ -1,35 +1,18 @@
 "use client";
 
-import { useTransition } from "react";
+import CuratorAvatar from "@/components/curator-avatar";
+import GoogleButton from "@/components/googleButton";
+import { Button } from "@/components/ui/button";
+import { Wordmark } from "@/components/wordmark";
+import useSession from "@/hooks/useSession";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Wordmark } from "@/components/wordmark";
-import CuratorAvatar from "@/components/curatorAvatar";
-import GoogleButton from "@/components/googleButton";
-import useSession from "@/hooks/useSession";
-import { Button } from "@/components/ui/button";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { useTransition } from "react";
 
 function Gnb() {
   const [isPending, startTransition] = useTransition();
-  const {
-    session,
-    isLoading,
-    loginAnonymous,
-    loginWithGoogle,
-    logout,
-    withdraw,
-  } = useSession();
+  const { session, isLoading, loginAnonymous, loginWithGoogle, logout } =
+    useSession();
   const { push } = useRouter();
 
   const moveToHome = () => {
@@ -54,12 +37,6 @@ function Gnb() {
     });
   };
 
-  const handleWithdraw = () => {
-    startTransition(async () => {
-      await withdraw();
-    });
-  };
-
   return (
     <header className="bg-background border-b border-border">
       <nav className="flex justify-between items-center w-full h-20 px-4 lg:px-8">
@@ -74,51 +51,37 @@ function Gnb() {
           <Button variant="ghost" asChild>
             <Link href="/explore">둘러보기</Link>
           </Button>
+          <Button variant={"ghost"} asChild>
+            <Link href={"/me/bookmarked"}>보관함</Link>
+          </Button>
         </div>
 
         {session.isLoggedIn ? (
           <div className="flex items-center gap-2">
             <Button variant="ghost" asChild>
-              <Link href="/settings">
+              <Link href="/me">
                 <CuratorAvatar name={session.username} seed={session.userId} />
                 {session.username}
               </Link>
             </Button>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="ghost" disabled={isPending}>
-                  데이터 삭제하고 탈퇴
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>정말 탈퇴하시겠어요?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    내 계정과 저장한 모든 클립이 영구적으로 삭제됩니다. 이
-                    작업은 되돌릴 수 없어요.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel disabled={isPending}>
-                    취소
-                  </AlertDialogCancel>
-                  <AlertDialogAction
-                    variant="destructive"
-                    onClick={handleWithdraw}
-                    disabled={isPending}
-                  >
-                    삭제하고 탈퇴
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-            <Button
-              variant="secondary"
-              onClick={handleLogout}
-              disabled={isPending}
-            >
-              로그아웃
-            </Button>
+            {/* 익명에겐 로그아웃이 없다(가역적이지 않아서 — `research.md`). 대신 이탈
+                수단이 있는 자리로 **보내기만** 한다. 이동은 파괴가 아니라 GNB에 둬도
+                오조작 거리 원칙과 충돌하지 않는다.
+                ⚠️ 라벨을 「나가기」로 쓰지 말 것 — 눌러도 이동만 하므로 하지 않는 일을
+                약속하게 된다. 도착지 섹션 제목과 같은 「계정」이라야 예측이 맞는다. */}
+            {session.isAnonymous ? (
+              <Button variant="secondary" asChild>
+                <Link href="/me#account">계정</Link>
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                onClick={handleLogout}
+                disabled={isPending}
+              >
+                로그아웃
+              </Button>
+            )}
           </div>
         ) : (
           <div className="flex items-center gap-2">

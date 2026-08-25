@@ -9,6 +9,11 @@ const generateAnonName = () =>
   `Anonymous ${Math.floor(1000 + Math.random() * 9000)}`;
 
 export const auth = betterAuth({
+  // better-auth 기본값은 7일인데 TTL 정리 기준과 처리방침은 30일이다 —
+  // 그대로 두면 **정체성이 정책보다 23일 먼저 죽는다**(쿠키가 사라지면 익명은
+  // 그 계정으로 못 돌아온다). 30일 쪽으로 맞춘다. `INACTIVE_DAYS`와 같은 값이지만
+  // 서로 다른 것을 재는 수치라(세션 수명 vs 계정 미활동) 상수를 공유하지 않는다.
+  session: { expiresIn: 60 * 60 * 24 * 30 },
   user: {
     // 기본 유저 객체에  추가필드 생성
     additionalFields: {
@@ -80,6 +85,23 @@ export const auth = betterAuth({
                 where: { id },
                 data: { likeCount: byId.get(id) ?? 0 },
               });
+          }
+
+          const marked = (
+            await tx.bookmark.findMany({
+              where: { userId: anonId },
+              select: { videoId: true },
+            })
+          ).map((r) => r.videoId);
+
+          if (marked.length) {
+            await tx.bookmark.deleteMany({
+              where: { userId: anonId },
+            });
+            await tx.bookmark.createMany({
+              data: marked.map((videoId) => ({ videoId, userId: newId })),
+              skipDuplicates: true,
+            });
           }
 
           await tx.user.delete({ where: { id: anonId } });

@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   // 조건문 안으로 호이스팅 → "훅 순서 변경" 런타임 에러. `useSystemStore`로 고쳐 해소.
   // ⚠️ 스토어·커스텀 훅은 반드시 `use` 접두사로. 어기면 린트도 컴파일러도 못 잡는다. rules.md R3.
   reactCompiler: true,
-
+  typedRoutes: true,
   compiler: {
     removeConsole: process.env.NODE_ENV === "production",
   },

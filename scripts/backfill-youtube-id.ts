@@ -1,15 +1,22 @@
 /**
- * A-0b 일회성 백필: 기존 Video 행의 videoUrl → canonical youtubeId 채움.
+ * 일회성 백필: 이미 저장된 클립 행의 youtubeId를 채운다.
+ *
+ * youtubeId 컬럼은 나중에 추가돼서, 그 전에 저장된 행은 videoUrl만 있고 youtubeId가 null이다.
+ * 같은 영상이라도 youtu.be/X · watch?v=X&t=10s · shorts/X 가 전부 다른 문자열이라
+ * videoUrl로는 "같은 영상"으로 묶이지 않는다. 각 행의 videoUrl에서 11자 영상 ID를 뽑아 넣어준다.
  *
  * 실행: pnpm dlx tsx scripts/backfill-youtube-id.ts
- * - youtubeId가 null인 행만 대상(재실행해도 안전).
- * - 정규화 실패(YouTube URL 아님 등)한 행은 건너뛰고 카운트만 출력.
+ * - youtubeId가 null인 행만 건드린다 → 몇 번 돌려도 결과가 같다.
+ * - YouTube 영상 URL이 아닌 행(플레이리스트·채널 등)은 ID를 못 뽑으므로 건너뛰고 목록만 찍는다.
  */
 
-// lib/db가 import 시점에 process.env.DATABASE_URL을 읽으므로 먼저 .env 로드
+// .env를 먼저 읽어야 한다 (이유는 아래 동적 import 주석)
 process.loadEnvFile();
 
 async function main() {
+  // lib/db는 import되는 순간 process.env.DATABASE_URL로 커넥션을 만든다.
+  // 정적 import는 위 loadEnvFile()보다 먼저 평가되므로 그 시점엔 env가 비어 있고,
+  // 그러면 "undefined" 문자열로 연결을 시도해 원인 모를 에러가 난다. → 동적 import로 순서를 강제.
   const { default: client } = await import("../lib/db");
   const { extractYoutubeId } = await import("../lib/youtube");
 
