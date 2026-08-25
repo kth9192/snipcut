@@ -150,7 +150,11 @@ lib/
 
 components/gnb.tsx            # 전역 헤더. 아바타 + 닉네임 그대로 렌더(폴백 없음)→/me
 components/curator-avatar.tsx # 이니셜 원형 (닉네임 첫 글자 + user.id 해시 hue)
-   (footer·brand-mark·spinner·Toast·global-toast·empty-state·section-label·ui/*는 이름대로. ⚠️ `Toast.tsx`·`googleButton.tsx`는 **아직 kebab 미이관**)
+   (footer·brand-mark·spinner·Toast·global-toast·empty-state·section-label·ui/*는 이름대로)
+   ⚠️ kebab 미이관이 **8개**다(실측 2026-08-25 — 이 줄은 2개로 적혀 있었다):
+   components/googleButton·Toast · features/auth/components/accountExit·profileForm ·
+   features/curator/components/curatorProfile · hooks/useSession · lib/appUrl·authClient.
+   `stores/systemStore.ts`는 **의도된 예외**(아래 훅 명명 절). 이관은 `plan.md` 「자잘」.
 
 test/                         # vitest — 앱 코드가 아니라 루트에 분리
 ```
@@ -367,9 +371,10 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 | ESLint | 9→10 보류: `eslint-plugin-react`(전이 의존)가 eslint 10 비호환(`context.getFilename` 제거) |
 | 배포 | `BETTER_AUTH_SECRET` 미설정 시 재시작마다 세션 무효화 / `CRON_SECRET` 필요 |
 | cron 검증 | Hobby 플랜은 로그 보존이 짧아 **지난 실행 이력을 못 본다.** 판정은 프로덕션에 **정상 시크릿으로 직접 호출**이 가장 확실하다(cron이 매일 하는 일이라 추가 위험 없음). ⚠️ 확인용으로 `Bearer undefined`를 보내지 말 것 — 뚫려 있으면 그 호출 자체가 계정·클립을 cascade 삭제한다 |
-| `CustomSpinner` | **그려지지 않는다.** `text-neutral-tertiary`·`fill-brand` 둘 다 globals.css에 대응 토큰이 없고(전체 css grep 0건), 두 번째 `<path d="M93.96739.0409…">`는 소수점이 둘인 문법 오류다. `fill="currentFill"`도 없는 키워드. 쓰는 곳은 `/curator/[id]` 한 곳 — `/me`·`clipList`는 인라인 스피너를 쓴다. **스피너를 하나로 합칠 때 같이 고친다** |
+| 스피너가 셋 | `CustomSpinner`(2026-08-25 수정 — stroke 기반, 색은 `currentColor` 하나라 부모 `text-*`가 지배)를 `components/gnb.tsx`·`/curator/[id]`가 쓰고, `/me` layout·`clip-list`는 **각자 인라인 `border-t` 스피너**를 쓴다. 모양이 다르다 — **합칠 때 인라인 둘을 `CustomSpinner`로 몰면 된다** |
+| GNB 레이아웃 시프트 | 깜빡임(거짓 UI)은 닫혔지만 **시프트는 안 닫혔다.** 로그인 UI 폭이 닉네임 길이에 달렸는데 세션 확정 전엔 모르므로 **클라이언트에선 원리적으로 못 잡는다.** 닫으려면 서버에서 세션을 내려야 한다 → `done.md` 「GNB 세션 깜빡임」의 후보 ② |
 | `/explore` | 페이지는 서버 컴포넌트(`searchParams` 수신)지만 **목록 조회는 여전히 클라이언트** — 첫 페이지 서버 렌더(SEO)는 미적용 |
-| SEO | `robots.txt`·`sitemap.ts` 없음 (루트 `og:image`는 2026-08-03 해결 — `app/opengraph-image.tsx`) |
+| SEO | `robots.ts`·`sitemap.ts` 없음 → `plan.md` 「색인 가능성」으로 승격(2026-08-25). 루트 `og:image`는 2026-08-03 해결(`app/opengraph-image.tsx`) |
 | 폴백 썸네일 | 해결(2026-08-03) — 정적 SVG 폐기, `clipThumbnailFallback` 컴포넌트(브랜드 마크만, 테마 토큰). `done.md` |
 
 > **기조 변경**: 옛 백로그의 "업로더 표시 = 프라이버시 기조와 충돌하므로 제외"는 **폐기**. 익명 계정의 표시명은 사용자가 정한 닉네임이고 실명·이메일이 아니므로(공개 응답에서 email은 차단, memory `curator-profile-email-handling`), Phase G에서 **발견 통로**로 정식 채택했다.
