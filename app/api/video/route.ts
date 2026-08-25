@@ -1,13 +1,14 @@
 import { z } from "zod";
-import { videoRequestSchema } from "@/features/video/types/video";
+import { Video, VideoRequestSchema } from "@/features/video/types/video";
 import { auth } from "@/lib/auth";
 import client from "@/lib/db";
-import { extractVideoId } from "@/lib/youtube";
+import { extractYoutubeId } from "@/lib/youtube";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { ApiError } from "@/lib/api";
+import { ApiError, ApiResponse } from "@/lib/api";
+import { cursorArgs, paginate, readCursor } from "@/lib/pagination";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (!session?.user) {
@@ -17,8 +18,16 @@ export async function GET() {
   try {
     const videoList = await client.video.findMany({
       where: { userId: session.user.id },
+      orderBy: { id: "desc" },
+      ...cursorArgs(readCursor(req.nextUrl.searchParams)),
     });
-    return NextResponse.json({ result: videoList });
+
+    const { page, nextCursor } = paginate(videoList);
+
+    return NextResponse.json<ApiResponse<Video[]>>({
+      result: page,
+      meta: { nextCursor },
+    });
   } catch (error) {
     console.error(error);
     return ApiError("Internal server error", 500);
@@ -34,7 +43,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const parsed = videoRequestSchema.safeParse(body?.data);
+    const parsed = VideoRequestSchema.safeParse(body?.data);
 
     if (!parsed.success) {
       return ApiError(
@@ -52,7 +61,7 @@ export async function POST(req: NextRequest) {
         startAt,
         endAt,
         videoUrl,
-        videoId: extractVideoId(videoUrl),
+        youtubeId: extractYoutubeId(videoUrl),
         user: {
           connect: { id: session.user.id },
         },

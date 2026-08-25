@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { videoPatchSchema } from "@/features/video/types/video";
+import { VideoPatchSchema } from "@/features/video/types/video";
 import client from "@/lib/db";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
@@ -13,19 +13,42 @@ export async function GET(
   const { id } = await ctx.params;
   const numId = Number(id);
 
+  const sessionInfo = await auth.api.getSession({ headers: await headers() });
+  const viewerId = sessionInfo?.user.id;
+
   if (Number.isNaN(numId)) return ApiError("not found", 404);
 
   try {
-    const result = await client.video.findFirst({
+    const clip = await client.video.findFirst({
       where: {
         id: numId,
         isPublic: true,
       },
+      include: {
+        user: { select: { id: true, name: true } },
+        likes: viewerId
+          ? { where: { userId: viewerId }, select: { id: true } }
+          : false,
+        bookmarks: viewerId
+          ? { where: { userId: viewerId }, select: { id: true } }
+          : false,
+      },
     });
 
-    if (!result) return ApiError("not found", 404);
+    if (!clip) return ApiError("not found", 404);
 
-    return NextResponse.json({ result }, { status: 200 });
+    const { likes, bookmarks, ...rest } = clip;
+
+    return NextResponse.json(
+      {
+        result: {
+          ...rest,
+          isLiked: Boolean(likes?.length),
+          isBookmarked: Boolean(bookmarks?.length),
+        },
+      },
+      { status: 200 },
+    );
   } catch (error) {
     console.error(error);
     return ApiError("Internal server error", 500);
@@ -46,7 +69,7 @@ export async function PATCH(
 
   if (Number.isNaN(numId) || numId <= 0) return ApiError("not found", 404);
 
-  const parsed = videoPatchSchema.safeParse(await req.json());
+  const parsed = VideoPatchSchema.safeParse(await req.json());
 
   if (!parsed.success)
     return ApiError(

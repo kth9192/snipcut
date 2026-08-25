@@ -7,7 +7,7 @@
  */
 const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 
-export function extractVideoId(input: string): string | null {
+export function extractYoutubeId(input: string): string | null {
   if (!input) return null;
   const raw = input.trim();
   if (!raw) return null;

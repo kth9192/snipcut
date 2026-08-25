@@ -31,7 +31,7 @@ export default function CuratorAvatar({
     <span
       aria-hidden
       className={cn(
-        "inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium text-white select-none",
+        "inline-flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-medium text-white select-none",
         className,
       )}
       style={{ backgroundColor: `hsl(${hashHue(seed)} 60% 45%)` }}

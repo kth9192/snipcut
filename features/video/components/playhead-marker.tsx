@@ -1,5 +1,4 @@
 "use client";
-import { ChevronDown } from "lucide-react";
 import React, { useEffect, useRef } from "react";
 
 interface PlayheadMarkerProps {

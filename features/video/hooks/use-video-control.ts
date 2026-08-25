@@ -1,6 +1,6 @@
-import { useUploadClip } from "@/features/video/api/video";
+import { useUploadClip } from "@/features/video/api/clip-list";
 import { useVideoStore } from "@/features/video/stores/use-video-store";
-import { Video, videoRequestSchema } from "@/features/video/types/video";
+import { Video, VideoRequestSchema } from "@/features/video/types/video";
 import { useSystemStore } from "@/stores/systemStore";
 
 export function useVideoControl() {
@@ -10,9 +10,9 @@ export function useVideoControl() {
     currentMin,
     currentMax,
     videoUrl,
-    videoId,
+    clipId: videoId,
     setVideoUrl,
-    setVideoId,
+    setClipId: setVideoId,
     setVideoTitle,
     setCurrentMin,
     setCurrentMax,
@@ -53,7 +53,7 @@ export function useVideoControl() {
 
   const saveClip = (name: string) => {
     // 네트워크 전 선검증 — 흔한 케이스(빈 이름 등)는 왕복 없이 즉시 피드백
-    const parsed = videoRequestSchema.safeParse({
+    const parsed = VideoRequestSchema.safeParse({
       name,
       startAt: currentMin,
       endAt: currentMax,

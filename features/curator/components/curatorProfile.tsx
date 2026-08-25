@@ -1,13 +1,15 @@
 "use client";
 
-import CuratorAvatar from "@/components/curatorAvatar";
-import EmptyState from "@/components/emptyState";
+import CuratorAvatar from "@/components/curator-avatar";
+import EmptyState from "@/components/empty-state";
 import CustomSpinner from "@/components/spinner";
 import { Button } from "@/components/ui/button";
-import { usePublicClipList } from "@/features/video/api/video";
-import ClipCard from "@/features/video/components/clipCard";
-import { Clapperboard, TriangleAlert } from "lucide-react";
+import { usePublicClipList } from "@/features/video/api/public-list";
+import ClipCard from "@/features/video/components/clip-card";
+import { Clapperboard, Pencil, TriangleAlert } from "lucide-react";
 import { CuratorProfile } from "../types/curator";
+import Link from "next/link";
+import useSession from "@/hooks/useSession";
 
 interface CuratorProfileProps {
   curator: CuratorProfile;
@@ -16,14 +18,15 @@ interface CuratorProfileProps {
 
 function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
   const {
-    data,
+    clips,
     isLoading,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
     error,
   } = usePublicClipList({ curatorId: curator.id });
-  const clips = data?.pages.flatMap((p) => p.result);
+  const { session } = useSession();
+  const isMine = session.isLoggedIn && session.userId === curator.id;
 
   return (
     <>
@@ -46,6 +49,16 @@ function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
             <div className="text-muted-foreground">{clipCount}</div>
           </div>
         </div>
+
+        {isMine && (
+          <Link
+            href="/me"
+            className="mt-1 inline-flex w-fit items-center gap-1 text-sm font-medium text-primary hover:underline"
+          >
+            <Pencil className="size-4" />
+            프로필 편집
+          </Link>
+        )}
       </header>
 
       {clipCount === 0 ? (
@@ -66,7 +79,7 @@ function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
         <>
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {clips?.map((clip) => (
-              <ClipCard key={clip.id} publicClip={clip} showAuthor={false} />
+              <ClipCard key={clip.id} publicClip={clip} />
             ))}
           </ul>
 

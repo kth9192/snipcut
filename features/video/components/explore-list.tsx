@@ -2,13 +2,13 @@
 
 import React from "react";
 import { ExploreQuery } from "../types/video";
-import { usePublicClipList } from "../api/video";
-import { GridSkeleton } from "./gridSkeleton";
-import EmptyState from "@/components/emptyState";
+import { usePublicClipList } from "../api/public-list";
+import { GridSkeleton } from "./grid-skeleton";
+import EmptyState from "@/components/empty-state";
 import { Clapperboard, SearchX, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import ClipCard from "./clipCard";
+import ClipCard from "./clip-card";
 
 interface ExploreListProps {
   query: ExploreQuery;
@@ -16,7 +16,7 @@ interface ExploreListProps {
 
 function ExploreList({ query }: ExploreListProps) {
   const {
-    data,
+    clips,
     isLoading,
     error,
     fetchNextPage,
@@ -24,7 +24,6 @@ function ExploreList({ query }: ExploreListProps) {
     isFetchingNextPage,
   } = usePublicClipList(query);
 
-  const clips = data?.pages.flatMap((item) => item.result) ?? [];
   const isFiltered = Boolean(query.curatorId || query.title);
 
   return (
@@ -61,11 +60,11 @@ function ExploreList({ query }: ExploreListProps) {
         />
       ) : (
         <>
-          <ul className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ol className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {clips.map((video) => (
               <ClipCard key={video.id} publicClip={video} />
             ))}
-          </ul>
+          </ol>
           {hasNextPage && (
             <div className="flex justify-center py-8">
               <Button

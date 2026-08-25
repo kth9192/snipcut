@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractVideoId } from "../lib/youtube";
+import { extractYoutubeId } from "../lib/youtube";
 
 const ID = "dQw4w9WgXcQ"; // 11자 샘플 ID
 
@@ -23,30 +23,30 @@ describe("extractVideoId", () => {
     ];
 
     for (const url of variants) {
-      expect(extractVideoId(url), url).toBe(ID);
+      expect(extractYoutubeId(url), url).toBe(ID);
     }
   });
 
   it("프로토콜이 없는 URL도 처리한다", () => {
-    expect(extractVideoId(`youtu.be/${ID}`)).toBe(ID);
-    expect(extractVideoId(`www.youtube.com/watch?v=${ID}`)).toBe(ID);
+    expect(extractYoutubeId(`youtu.be/${ID}`)).toBe(ID);
+    expect(extractYoutubeId(`www.youtube.com/watch?v=${ID}`)).toBe(ID);
   });
 
   it("순수 11자 ID는 그대로 반환한다", () => {
-    expect(extractVideoId(ID)).toBe(ID);
+    expect(extractYoutubeId(ID)).toBe(ID);
   });
 
   it("YouTube가 아니거나 ID를 못 찾으면 null을 반환한다", () => {
-    expect(extractVideoId("")).toBeNull();
-    expect(extractVideoId("   ")).toBeNull();
-    expect(extractVideoId("not a url")).toBeNull();
-    expect(extractVideoId("https://vimeo.com/123456789")).toBeNull();
-    expect(extractVideoId("https://www.youtube.com/")).toBeNull();
-    expect(extractVideoId("https://www.youtube.com/watch?v=")).toBeNull();
+    expect(extractYoutubeId("")).toBeNull();
+    expect(extractYoutubeId("   ")).toBeNull();
+    expect(extractYoutubeId("not a url")).toBeNull();
+    expect(extractYoutubeId("https://vimeo.com/123456789")).toBeNull();
+    expect(extractYoutubeId("https://www.youtube.com/")).toBeNull();
+    expect(extractYoutubeId("https://www.youtube.com/watch?v=")).toBeNull();
     expect(
-      extractVideoId("https://www.youtube.com/watch?v=tooShort"),
+      extractYoutubeId("https://www.youtube.com/watch?v=tooShort"),
     ).toBeNull();
-    expect(extractVideoId(`https://example.com/watch?v=${ID}`)).toBeNull();
+    expect(extractYoutubeId(`https://example.com/watch?v=${ID}`)).toBeNull();
   });
 
   /**
@@ -58,17 +58,17 @@ describe("extractVideoId", () => {
    */
   it("플레이리스트 페이지 주소는 null, 플레이리스트 안의 영상 주소는 통과한다", () => {
     expect(
-      extractVideoId("https://www.youtube.com/playlist?list=PLabc123"),
+      extractYoutubeId("https://www.youtube.com/playlist?list=PLabc123"),
     ).toBeNull();
     expect(
-      extractVideoId("https://m.youtube.com/playlist?list=PLabc123"),
+      extractYoutubeId("https://m.youtube.com/playlist?list=PLabc123"),
     ).toBeNull();
 
     expect(
-      extractVideoId(`https://www.youtube.com/watch?v=${ID}&list=PLabc123`),
+      extractYoutubeId(`https://www.youtube.com/watch?v=${ID}&list=PLabc123`),
     ).toBe(ID);
     expect(
-      extractVideoId(`https://www.youtube.com/watch?list=PLabc123&v=${ID}`),
+      extractYoutubeId(`https://www.youtube.com/watch?list=PLabc123&v=${ID}`),
     ).toBe(ID);
   });
 });

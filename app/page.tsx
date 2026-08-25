@@ -5,19 +5,20 @@ import { BRAND_DESCRIPTOR } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import ClipList from "@/features/video/components/clipList";
+import ClipList from "@/features/video/components/clip-list";
 import PlayheadMarker from "@/features/video/components/playhead-marker";
 import TimeReadout from "@/features/video/components/time-readout";
 import ShortcutHelpDialog from "@/features/video/components/shortcut-help-dialog";
 import Slider from "@/features/video/components/slider";
 import useVideoHotkeys from "@/features/video/hooks/use-video-hotkeys";
-import { useVideoControl } from "@/features/video/hooks/useVideoControl";
+import { useVideoControl } from "@/features/video/hooks/use-video-control";
 import { useVideoStore } from "@/features/video/stores/use-video-store";
 import useSession from "@/hooks/useSession";
 import { cn } from "@/lib/utils";
 import { CircleQuestionMark, Scissors, Volume2, VolumeX } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
+import SectionLabel from "@/components/section-label";
 
 const Player = dynamic(() => import("@/features/video/components/player"), {
   ssr: false,
@@ -35,7 +36,7 @@ export default function Home() {
   const [loopEnabled, setLoopEnabled] = useState(true);
   const [isMute, setIsMute] = useState(true);
 
-  const { setVideo, handleDuration, saveClip } = useVideoControl();
+  const { setVideo, handleDuration, saveClip, loadClip } = useVideoControl();
   useVideoHotkeys({
     ref: playerRef,
     editable: true,
@@ -98,7 +99,7 @@ export default function Home() {
           </Button>
         </div>
 
-        {/* 워크스페이스: 좌 작업 / 우 저장 목록 */}
+        {/* 워크스페이스: 좌 작업 / 우 내 클립 */}
         <div className="flex w-full flex-col items-center gap-8 lg:flex-row lg:items-start lg:justify-center">
           {/* 좌: 작업 패널 */}
           <section className="flex w-full max-w-xl flex-col items-center gap-6 rounded-2xl border border-border/70 bg-card p-8">
@@ -220,14 +221,11 @@ export default function Home() {
             )}
           </section>
 
-          {/* 우: 저장 목록 (로그인 시) */}
           {session.isLoggedIn && (
             <aside className="relative flex w-full max-w-sm flex-col gap-4">
-              <h2 className="self-center font-heading text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                저장 목록
-              </h2>
+              <SectionLabel>내 클립</SectionLabel>
 
-              <ClipList />
+              <ClipList onSelect={loadClip} />
             </aside>
           )}
         </div>
