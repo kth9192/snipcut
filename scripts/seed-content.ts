@@ -58,10 +58,10 @@ const CURATORS: SeedCurator[] = [
     name: "말의순간",
     description: "강연에서 사람들이 가장 많이 되돌려 본 대목만 모읍니다.",
     clips: [
-      { youtubeId: "Ks-_Mh1QhMc", name: "에이미 커디 · 바디랭귀지 1:28", startAt: 88, endAt: 114, intensity: 0.812 },
-      { youtubeId: "H14bBuluwB8", name: "앤절라 더크워스 · 그릿 4:58", startAt: 298, endAt: 328, intensity: 0.806 },
-      { youtubeId: "iCvmsMzlF7o", name: "브레네 브라운 · 취약성의 힘 9:10", startAt: 550, endAt: 575, intensity: 0.985 },
-      { youtubeId: "qp0HIF3SfI4", name: "사이먼 시넥 · 왜에서 시작하라 4:05", startAt: 245, endAt: 279, intensity: 0.876 },
+      { youtubeId: "Ks-_Mh1QhMc", name: "에이미 커디 · 바디랭귀지", startAt: 88, endAt: 114, intensity: 0.812 },
+      { youtubeId: "H14bBuluwB8", name: "앤절라 더크워스 · 그릿", startAt: 298, endAt: 328, intensity: 0.806 },
+      { youtubeId: "iCvmsMzlF7o", name: "브레네 브라운 · 취약성의 힘", startAt: 550, endAt: 575, intensity: 0.985 },
+      { youtubeId: "qp0HIF3SfI4", name: "사이먼 시넥 · 왜에서 시작하라", startAt: 245, endAt: 279, intensity: 0.876 },
     ],
   },
   {
@@ -69,12 +69,12 @@ const CURATORS: SeedCurator[] = [
     name: "snip movie",
     description: "예고편에서 가장 많이 되감긴 30초.",
     clips: [
-      { youtubeId: "YoHD9XEInc0", name: "인셉션 예고편 1:28", startAt: 88, endAt: 118, intensity: 0.931 },
-      { youtubeId: "TcMBFSGVi1c", name: "어벤져스 엔드게임 예고편 1:31", startAt: 91, endAt: 121, intensity: 0.79 },
-      { youtubeId: "6ZfuNTqbHE8", name: "어벤져스 인피니티 워 예고편 1:34", startAt: 94, endAt: 125, intensity: 0.829 },
-      { youtubeId: "P3uI5sLosKU", name: "스파이더맨 브랜드 뉴 데이 예고편 2:00", startAt: 120, endAt: 150, intensity: 0.738 },
+      { youtubeId: "YoHD9XEInc0", name: "인셉션 예고편", startAt: 88, endAt: 118, intensity: 0.931 },
+      { youtubeId: "TcMBFSGVi1c", name: "어벤져스: 엔드게임 예고편", startAt: 91, endAt: 121, intensity: 0.79 },
+      { youtubeId: "6ZfuNTqbHE8", name: "어벤져스: 인피니티 워 예고편", startAt: 94, endAt: 125, intensity: 0.829 },
+      { youtubeId: "P3uI5sLosKU", name: "스파이더맨: 브랜드 뉴 데이 예고편", startAt: 120, endAt: 150, intensity: 0.738 },
       // 히트맵 최고점이 0:00이라 신호가 약하다(0.337). 창 자체는 중반을 가리켜 그대로 뒀다.
-      { youtubeId: "zSWdZVtXT7E", name: "인터스텔라 예고편 1:31", startAt: 91, endAt: 121, intensity: 0.337, manualSegment: true },
+      { youtubeId: "zSWdZVtXT7E", name: "인터스텔라 예고편", startAt: 91, endAt: 121, intensity: 0.337, manualSegment: true },
     ],
   },
   {
@@ -82,19 +82,26 @@ const CURATORS: SeedCurator[] = [
     name: "코딩봇",
     description: "개발 컨퍼런스 발표 중 되돌려 본 구간만.",
     clips: [
-      { youtubeId: "8aGhZQkoFbQ", name: "JSConf · 이벤트 루프 16:56", startAt: 1016, endAt: 1048, intensity: 0.978 },
-      { youtubeId: "cCOL7MC4Pl0", name: "제이크 아치볼드 · 이벤트 루프 26:45", startAt: 1605, endAt: 1626, intensity: 1 },
-      { youtubeId: "Fy0aCDmgnxg", name: "Juice it or lose it 2:11", startAt: 131, endAt: 159, intensity: 0.808 },
+      { youtubeId: "8aGhZQkoFbQ", name: "필립 로버츠 · 이벤트 루프", startAt: 1016, endAt: 1048, intensity: 0.978 },
+      { youtubeId: "cCOL7MC4Pl0", name: "제이크 아치볼드 · 이벤트 루프", startAt: 1605, endAt: 1626, intensity: 1 },
+      { youtubeId: "Fy0aCDmgnxg", name: "Juice it or lose it", startAt: 131, endAt: 159, intensity: 0.808 },
+      { youtubeId: "wXLf18DsV-I", name: "라이언 플로렌스 · 훅으로 90% 걷어내기", startAt: 1230, endAt: 1251, intensity: 1 },
+      { youtubeId: "V-QO-KO90iQ", name: "소피 알퍼트 · React의 오늘과 내일", startAt: 2660, endAt: 2695, intensity: 1 },
     ],
   },
   {
     id: `${SEED_PREFIX}docu`,
     name: "다큐hq",
-    description: "화면이 좋아서 남겨둔 장면들.",
+    description: "긴 다큐에서 건져낸 순간들.",
     clips: [
-      { youtubeId: "ZSt9tm3RoUU", name: "Our Story in 1 Minute 0:48", startAt: 48, endAt: 78, intensity: 0.835 },
+      { youtubeId: "ZSt9tm3RoUU", name: "1분 안의 우리 이야기", startAt: 48, endAt: 78, intensity: 0.835 },
       // 히트맵이 도입부만 가리키고(0.323) 그 뒤는 0.12로 평평하다 — 신호가 없어 임의로 잡았다.
-      { youtubeId: "1La4QzGeaaQ", name: "페루 8K HDR 0:30", startAt: 30, endAt: 60, intensity: 0.123, manualSegment: true },
+      { youtubeId: "1La4QzGeaaQ", name: "페루, 8K HDR", startAt: 30, endAt: 60, intensity: 0.123, manualSegment: true },
+      { youtubeId: "dl0-TveDDGA", name: "쿠르츠게작트 · 우리 마음은 생각보다 이상하다", startAt: 356, endAt: 386, intensity: 0.879 },
+      { youtubeId: "PqtggjVAi8M", name: "쿠르츠게작트 · 기억은 뇌 어디에 저장되나", startAt: 59, endAt: 92, intensity: 0.851 },
+      { youtubeId: "Cyl3X88KEgg", name: "쿠르츠게작트 · 태양계를 벗어날 수 없는 이유", startAt: 136, endAt: 170, intensity: 0.838 },
+      { youtubeId: "tL9Lw250spc", name: "베리타시움 · 포유류의 10억 번 심장박동", startAt: 1109, endAt: 1130, intensity: 1 },
+      { youtubeId: "GK2pZ_oVU1o", name: "베리타시움 · 전기공학에서 가장 무서운 그래프", startAt: 1192, endAt: 1216, intensity: 1 },
     ],
   },
 ];
