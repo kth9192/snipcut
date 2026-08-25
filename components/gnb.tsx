@@ -8,6 +8,7 @@ import useSession from "@/hooks/useSession";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
+import CustomSpinner from "./spinner";
 
 function Gnb() {
   const [isPending, startTransition] = useTransition();
@@ -56,7 +57,13 @@ function Gnb() {
           </Button>
         </div>
 
-        {session.isLoggedIn ? (
+        {isLoading ? (
+          <div className="flex items-center gap-2">
+            <div className="text-primary/50">
+              <CustomSpinner />
+            </div>
+          </div>
+        ) : session.isLoggedIn ? (
           <div className="flex items-center gap-2">
             <Button variant="ghost" asChild>
               <Link href="/me">
@@ -89,14 +96,14 @@ function Gnb() {
                 구글 버튼은 브랜드 규격이라 우리 variant 체계 밖이다(`googleButton.tsx`). */}
             <Button
               onClick={handleLoginAnonymous}
-              disabled={isPending || isLoading}
+              disabled={isPending}
               className="h-10 rounded-full"
             >
               회원가입 없이 자동 로그인
             </Button>
             <GoogleButton
               onClick={handleLoginWithGoogle}
-              disabled={isPending || isLoading}
+              disabled={isPending}
             />
           </div>
         )}
