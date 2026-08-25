@@ -1,7 +1,7 @@
 # 코드베이스 현황
 
 > **이 문서가 「현재 진실」의 정본이다** — 값·근거·제약, 그리고 **종료된 작업이 남긴 지뢰**까지. 완료 경위는 `done.md`, 활성 작업은 `plan.md`, 방향은 `product.md`.
-> 마지막 코드 대조: 2026-08-14(B-0 익명 이탈까지 반영).
+> 마지막 코드 대조: 2026-08-25(북마크·허브-스포크·커서 페이지네이션까지 반영).
 
 ---
 
@@ -23,7 +23,7 @@
 1. 로그인       → 익명 계정 자동 생성 (better-auth anonymous)
 2. URL 입력     → YouTube 영상 로드 (t= / start= / end= 쿼리 파라미터 지원)
 3. 구간 조정    → 슬라이더로 시작/끝 시간 설정
-4. 저장         → 클립으로 DB 저장 (name, startAt, endAt, videoUrl, videoId)
+4. 저장         → 클립으로 DB 저장 (name, startAt, endAt, videoUrl, youtubeId)
 5. 클립 재생    → 저장된 클립 선택 시 해당 구간 반복 재생
 6. 공유         → 공개 토글(또는 링크 복사 시 publish-on-share) → /clip/[id] 공유
 7. 이탈         → 구글 계정: GNB 로그아웃(세션만 종료) 또는 /me 탈퇴
@@ -39,9 +39,9 @@
 | 기능 | 설명 |
 |------|------|
 | 구간 반복 | react-player 3에서 `currentTime` 폴링(250ms)으로 `currentMax` 도달 감지 → 시작점 seek (U-2) |
-| URL 파싱 | `extractVideoId`로 canonical 11자 `videoId` 추출(youtu.be·watch·shorts·nocookie 호스트 지원) |
-| 클립 저장 | 제목 + 구간(startAt/endAt) + 원본 URL + `videoId`를 DB에 저장 |
-| 클립 목록 | 저장 클립 편집(홈에서 재생)·공유 페이지 열기(공개분만)·공개 토글·링크 복사(publish-on-share)·삭제 |
+| URL 파싱 | `extractYoutubeId`로 canonical 11자 `youtubeId` 추출(youtu.be·watch·shorts·nocookie 호스트 지원) |
+| 클립 저장 | 제목 + 구간(startAt/endAt) + 원본 URL + `youtubeId`를 DB에 저장 |
+| 클립 목록 | 저장 클립 편집(홈에서 재생)·공유 페이지 열기(공개분만)·공개 토글·링크 복사(publish-on-share)·삭제. 커서 페이지네이션 + 「더 보기」 |
 | 공유 페이지 | `/clip/[id]` 공개 클립 정규 상세(서버 렌더 + OG 메타) |
 | 공개 갤러리 | `/explore` 최신순 무한쿼리 + "더 보기" 버튼 · 제목 검색(GET 폼 → `?title=`) |
 | 익명 세션 | 로그인 → 임시 계정 / 이탈은 「나가기」 하나(= 계정·클립 삭제, 위 참조) |
@@ -120,7 +120,9 @@ better-auth **stateful 세션**(DB `Session` row + 쿠키) 채택 — stateless 
 app/                          # api/ 라우트는 아래 「API 명세」 표 참조
 ├─ clip/[id]/page.tsx         # 공개 클립 상세 (서버) + generateMetadata OG
 ├─ curator/[id]/page.tsx      # 프로필 (서버) — Prisma 직접 조회 + _count + 0클립 noindex
-├─ me/page.tsx                # 내 프로필 — 계정·프로필·내 클립 3섹션 (하어라인 + 소캡스 라벨)
+├─ me/layout.tsx              # 게이트 + 스포크 네비 — 허브·스포크가 공유한다
+├─ me/page.tsx                # 허브 — 프로필 폼·계정 섹션·스포크 링크 (하어라인 + 소캡스 라벨)
+├─ me/{clips,liked,bookmarked}/page.tsx   # 스포크 셋 (2026-08-21 분리)
 └─ page.tsx                   # 메인 워크스페이스 (UI 상태만, 비즈니스 로직 없음)
    (explore·privacy·not-found·loading·layout·globals.css·queryProvider는 이름대로)
 
@@ -130,8 +132,9 @@ features/{auth,curator,video}/  # api·components·hooks·stores·types·utils �
 ├─ video/components/player.tsx        # react-player 3 래퍼 (currentTime 폴링 루프) — 순수 UI, store 미참조
 ├─ video/hooks/use-video-hotkeys.ts   # editable 플래그로 편집키 게이트 — fail-closed(R5)
 ├─ video/components/clip.tsx          # 내 클립 행 — onSelect **필수 prop**(옵셔널로 되돌리지 말 것, 아래)
-├─ video/components/clipCard.tsx      # 갤러리 카드 — PublicClip. 작성자 줄은 showAuthor로 제어(프로필에선 off)
-├─ video/components/clipViewer.tsx    # 공개 클립 상세 본문 — PublicClip, 작성자 링크 상시 노출
+├─ video/components/clip-card.tsx     # 갤러리 카드 — PublicClip. 작성자 줄은 showAuthor로 제어(프로필에선 off)
+├─ video/components/clip-viewer.tsx   # 공개 클립 상세 본문 — PublicClip, 작성자 링크 상시 노출
+├─ video/components/{clip-list,explore-list,bookmarked-list,liked-list}.tsx  # 목록 넷 — 전부 useInfiniteQuery + 「더 보기」
 ├─ video/types/video.ts               # Video · PublicClip(+ClipAuthor) · zod 요청 스키마
 └─ video/utils/time.ts                # convertSliderFormat·convertIndicatorFormat·formatClipDate
 
@@ -141,7 +144,8 @@ lib/
 ├─ api.ts                     # ApiResponse<T>={result,meta?} + ApiError() 헬퍼
 ├─ axios.ts                   # baseURL /api — 401 인터셉터 + toastApiError
 ├─ cron-help.ts               # isAuthorizedCron() — 시크릿 미설정 시 fail-closed
-└─ youtube.ts                 # extractVideoId(url) · thumbnailUrl·ogThumbnail·watchUrl
+├─ pagination.ts              # PAGE_SIZE·readCursor·paginate·cursorArgs — 커서 규약 단일 소스(2026-08-24)
+└─ youtube.ts                 # extractYoutubeId(url) · thumbnailUrl·ogThumbnail·watchUrl
    (db.ts=PrismaNeon, utils.ts=cn)
 
 components/gnb.tsx            # 전역 헤더. 아바타 + 닉네임 그대로 렌더(폴백 없음)→/me
@@ -179,11 +183,11 @@ model User {
   id, name, email?(@unique), emailVerified, image?, createdAt, updatedAt,
   isAnonymous?  // 익명 유저 식별 (TTL 정리 조건)
   description?  // 공개 프로필 bio (A안: 앱 공개-프로필 필드를 User에)
-  sessions Session[]  accounts Account[]  video Video[]
+  sessions Session[]  accounts Account[]  videos Video[]  likes Like[]  bookmarks Bookmark[]
 }
 model Session {
   id, expiresAt, token(@unique), createdAt, updatedAt,  // updatedAt = TTL 비활성 판정 기준
-  ipAddress?, userAgent?,  // better-auth 기본 스키마. ipAddress는 disableIpTracking으로 항상 null
+  ipAddress?, userAgent?,  // better-auth 기본 스키마. ipAddress는 항상 빈 문자열 '' — null 아님(아래 「IP 미수집」)
   userId  @@index([userId])
 }
 model Account { ... }       // better-auth
@@ -202,7 +206,8 @@ model Video {
   isPublic  Boolean  @default(false)   // opt-in 공개
   likeCount Int      @default(0)       // 정렬용 캐시. 진실의 출처는 Like 행
   user      User @relation(..., onDelete: Cascade)
-  like      Like[]
+  likes     Like[]
+  bookmarks Bookmark[]
   @@index([userId]) @@index([isPublic]) @@index([youtubeId])
 }
 
@@ -213,6 +218,14 @@ model Like {
   createAt DateTime @default(now())
   @@unique([videoId, userId]) @@index([userId])
 }
+
+model Bookmark {
+  id       Int      @id @default(autoincrement())
+  videoId  Int      // Cascade
+  userId   String   // ⚠ Like와 달리 non-null + Cascade — 담은 사람이 사라지면 담기도 사라진다
+  createAt DateTime @default(now())
+  @@unique([videoId, userId]) @@index([userId])
+}
 ```
 
 > **`Like.user`만 `SetNull`이다** — 저장소의 다른 모든 관계는 `Cascade`. 집계 신호가 유저 소멸과 무관해야 하기 때문이다: TTL 크론이 익명 계정을 지울 때 표까지 사라지면 `likeCount`가 위로 어긋나고 `COUNT(likes)` 재계산으로도 복구할 수 없다. Postgres 유니크 인덱스는 NULL을 서로 다르게 보므로 고아 행이 여럿 생겨도 `@@unique([videoId, userId])`의 dedup과 공존한다.
@@ -220,6 +233,8 @@ model Like {
 > ⚠️ **`SetNull`이 옳은 건 크론 삭제뿐이다.** 계정이 **사라지는** 경우엔 표만 남기는 게 맞지만, 사람이 **남아 있는** 경우 — 익명→구글 **승격** — 에 같은 동작이 걸리면 그 사람의 표가 통째로 고아가 된다. 취소도 못 하고, 다시 눌러서 중복 계상된다. 그래서 승격은 `SetNull`에 맡기지 않고 `onLinkAccount`가 **명시적으로 이관**한다(아래 「승격은 이관이다」). 2026-08-13에 이 갈래가 빠져 있던 것을 고쳤다.
 >
 > ⚠️ **`videoId`는 required라 절대 `SetNull`을 걸면 안 된다** — Prisma가 이걸 **에러가 아니라 경고로만** 처리해 마이그레이션이 그대로 생성된다(`prisma validate`가 경고와 `valid 🚀`를 함께 출력). 걸리면 클립 삭제가 NOT NULL 제약에 부딪혀 실패한다. 실제로 한 번 밟았다(`done.md` 좋아요).
+>
+> **관계명 일괄 복수화(2026-08-14)**: `video`→`videos`, `like`→`likes`. ⚠️ 이때 **`include`·`where`의 없는 키는 유효한 키와 함께 있으면 `tsc`가 안 잡는다**는 걸 실측했다 — `rules.md` R19 ①.
 >
 > **`Video.videoId` → `youtubeId` 개명(2026-08-07)**: 유튜브 영상 식별자인데 FK처럼 읽혀 `Like.videoId`(진짜 FK)와 의미가 충돌했다.
 
@@ -233,7 +248,7 @@ model Like {
 |--------|----------|------|
 | GET/POST | `/api/auth/[...all]` | better-auth 핸들러 (세션·로그인·로그아웃) |
 | DELETE | `/api/auth/clean` | 유저 DB 삭제 (Video cascade) — 탈퇴 |
-| GET | `/api/video` | 내 클립 목록 |
+| GET | `/api/video` | 내 클립 목록 (커서 페이지네이션·`id:desc`) |
 | POST | `/api/video` | 클립 저장 (`extractYoutubeId`로 `youtubeId` 채움) |
 | GET | `/api/video/[id]` | 공개 클립 단건 (`isPublic:true`만, 아니면 404). `user{id,name}` + `isLiked` + `isBookmarked` 동봉 — 상세 캐시(`useClipDetail`)의 정본. `isBookmarked`는 **상세에만** 실린다(목록은 만들지 않는다 — `types/video.ts` 「공용 타입이 못 지킬 약속」) |
 | PATCH | `/api/video/[id]` | `isPublic` 토글 (인증 + 소유권) |
@@ -241,9 +256,11 @@ model Like {
 | DELETE | `/api/video/[id]` | 클립 삭제 (인증 + 소유권) |
 | PATCH | `/api/video/[id]/bookmark` | 북마크 토글 (인증). 좋아요와 같은 **멱등** 형태(`createMany(skipDuplicates)`/`deleteMany`)지만 **카운터가 없어 트랜잭션이 필요 없다** — 응답은 `result: true` 하나. 가드는 `isPublic: true` |
 | GET | `/api/video/public` | 공개 목록 (커서 페이지네이션·최신순, `?curatorId=`·`?title=` 필터, `user{id,name}`·`isLiked` 동봉) |
-| GET | `/api/video/bookmarked` | 내가 담은 클립 = 북마크 (인증, 담은 역순). `video.isPublic:true`로 걸러 **볼 수 없는 항목이 목록에 안 남는다** |
-| GET | `/api/video/liked` | 내가 좋아한 클립 (인증, 누른 역순). 위와 같은 `isPublic` 필터. ⚠️ **`likes` 조인이 없다** — 모든 행이 정의상 내 좋아요라 `isLiked`가 상수 `true`다. 북마크 쪽과 달리 조인할 이유가 없으니 대칭이 깨진 게 아니다 |
+| GET | `/api/video/bookmarked` | 내가 담은 클립 = 북마크 (인증, 담은 역순, 커서 페이지네이션). `video.isPublic:true`로 걸러 **볼 수 없는 항목이 목록에 안 남는다** |
+| GET | `/api/video/liked` | 내가 좋아한 클립 (인증, 누른 역순, 커서 페이지네이션). 위와 같은 `isPublic` 필터. ⚠️ **`likes` 조인이 없다** — 모든 행이 정의상 내 좋아요라 `isLiked`가 상수 `true`다. 북마크 쪽과 달리 조인할 이유가 없으니 대칭이 깨진 게 아니다 |
 | GET | `/api/cron/cleanup` | TTL 정리 (Bearer `CRON_SECRET`, 30일 비활성·공개 없는 익명 계정. `isAuthorizedCron`으로 fail-closed) |
+
+> **커서 규약은 `lib/pagination.ts` 한 곳**(2026-08-24) — 목록 라우트 넷이 `readCursor`·`paginate`·`cursorArgs`를 공유한다. ⚠️ `readCursor`는 **null 컷이 `Number()`보다 먼저**여야 한다 — `Number(null)`도 `Number("")`도 `0`이라 파라미터 부재가 커서 0으로 읽힌다.
 
 > **프로필엔 API가 없다**(2026-07-31 `/api/curator/[id]` 삭제). `/curator/[id]`는 서버 컴포넌트가 Prisma를 직접 조회하는 유일한 읽기 경로다 — `_count`(클립 수)가 필요한데 API 응답엔 없어 형태가 갈렸기 때문. 프로필 데이터가 또 필요해지면 API를 되살리지 말고 서버 조회를 재사용할 것.
 
@@ -268,7 +285,7 @@ model Like {
 
 | 훅 | 종류 | 용도 |
 |----|------|------|
-| `useVideoClipList` | `useQuery` | 내 클립 목록 |
+| `useVideoClipList` | `useInfiniteQuery` | 내 클립 목록 + 「더 보기」 |
 | `useUploadClip` | `useMutation` | 저장 → `list` 무효화 |
 | `useRemoveClip` | `useMutation` | 삭제 → `list` 무효화 |
 | `useToggleClipPublic` | `useMutation` | 공개 토글 → 낙관적 갱신 + `list` 무효화 |
@@ -276,8 +293,10 @@ model Like {
 | `useClipDetail(id, 서버값)` | `useQuery` | `/clip/[id]` 상세. 서버 컴포넌트가 넘긴 값은 `initialData`(=시드)일 뿐 **정본은 캐시**다 — 아래 참조 |
 | `useToggleLike` | `useMutation` | 좋아요 토글 → 목록·상세 캐시를 **함께** 낙관적 갱신, 성공 시 서버 확정값으로 덮음. `liked`는 **무효화**다 — 항목이 통째로 빠지고 되살아나는 건 `±1` 보정으로 표현되는 종류가 아니다 |
 | `useToggleBookmark` | `useMutation` | 북마크 토글 → `detail` 낙관적 갱신 + `bookmarked` 무효화 |
-| `useBookmarkedList` | `useQuery` | 북마크 목록. `retry:false` |
-| `useLikedList` | `useQuery` | 좋아한 클립 목록. `retry:false` |
+| `useBookmarkedList` | `useInfiniteQuery` | 북마크 목록 + 「더 보기」. `retry:false` |
+| `useLikedList` | `useInfiniteQuery` | 좋아한 클립 목록 + 「더 보기」. `retry:false` |
+
+> ⚠️ **훅 종류를 바꿀 때 queryKey를 그대로 두면 옛 모양 캐시를 물려받는다**(2026-08-24, 목록 넷을 `useInfiniteQuery`로 옮기며). `useQuery`가 저장한 `{result}`를 `useInfiniteQuery`가 `{pages,pageParams}`로 읽어 **조용히 빈 배열이 되고 매번 첫 페이지만 온다.** 증상이 서버 결함과 구별되지 않으니 **하드 리로드로 먼저 가른다** — `rules.md` R17.
 
 > ⚠️ **쿼리 키에 사용자가 없다** — `videoKeys.list()`는 `["video","list"]`이고 공개 목록·상세도 마찬가지인데, 담긴 값은 사용자별이다(내 클립 전체 · `isLiked`). `staleTime: 60초`라 계정이 바뀐 직후 refetch도 안 나가므로 **이전 사용자의 데이터가 그대로 렌더된다**. 그래서 `logout`·`withdraw`가 `queryClient.clear()`로 경계를 긋는다(2026-08-13). 승격(`loginWithGoogle`)은 대상이 아니다 — 클립이 이관돼 캐시가 여전히 맞고 `callbackURL`로 페이지가 새로 뜬다. **키에 사용자를 넣는 안은 기각됐다**(2026-08-14, 북마크 착수 때 재판단 — 근거·재개 조건은 `rules.md` R13). `clear()`는 목록 개수에 대해 O(1)이라 사용자별 목록이 둘로 늘어도 경계 코드가 그대로다.
 
