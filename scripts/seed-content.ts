@@ -1,5 +1,5 @@
 /**
- * 시드 콘텐츠: 큐레이터 4명 + 공개 클립 14개.
+ * 시드 콘텐츠: 큐레이터 4명 + 공개 클립 21개.
  *
  * 포트폴리오라 실사용 클립이 안 쌓여 `/explore`가 비고, 그러면 발견 통로가 증명되지
  * 않는다(`plan.md` 「시드 콘텐츠」). 페이지네이션·IA·큐레이터 필터도 데이터가 없으면
@@ -19,8 +19,12 @@
  * 실행:   npx tsx scripts/seed-content.ts
  * 되돌리기: npx tsx scripts/seed-content.ts --undo
  *
- * 멱등이다 — 계정은 `id`로 upsert, 클립은 `(userId, youtubeId)`로 찾아 갱신한다.
+ * 멱등이다 — 계정은 `id`로 upsert, 클립은 `(userId, youtubeId)`로 찾아 갱신하고,
+ * **목록에서 빠진 클립은 지운다**(prune). 즉 아래 `CURATORS`가 곧 DB 상태다.
  * 구간만 고쳐서 다시 돌리면 그 값만 반영된다.
+ *
+ * ⚠️ prune에는 가드가 있다 — 좋아요·북마크가 붙은 클립은 **지우지 않고 멈춘다.**
+ *    2026-08-25 이전엔 삭제 경로가 아예 없어 「멱등」이 반쪽만 참이었다.
  */
 
 // 이 파일을 **모듈**로 만든다. import/export가 하나도 없으면 TS가 전역 스크립트로 보고,
@@ -67,14 +71,16 @@ const CURATORS: SeedCurator[] = [
   {
     id: `${SEED_PREFIX}movie`,
     name: "snip movie",
-    description: "예고편에서 가장 많이 되감긴 30초.",
+    description: "영화에서 가장 많이 되감긴 30초.",
     clips: [
       { youtubeId: "YoHD9XEInc0", name: "인셉션 예고편", startAt: 88, endAt: 118, intensity: 0.931 },
       { youtubeId: "TcMBFSGVi1c", name: "어벤져스: 엔드게임 예고편", startAt: 91, endAt: 121, intensity: 0.79 },
       { youtubeId: "6ZfuNTqbHE8", name: "어벤져스: 인피니티 워 예고편", startAt: 94, endAt: 125, intensity: 0.829 },
       { youtubeId: "P3uI5sLosKU", name: "스파이더맨: 브랜드 뉴 데이 예고편", startAt: 120, endAt: 150, intensity: 0.738 },
-      // 히트맵 최고점이 0:00이라 신호가 약하다(0.337). 창 자체는 중반을 가리켜 그대로 뒀다.
-      { youtubeId: "zSWdZVtXT7E", name: "인터스텔라 예고편", startAt: 91, endAt: 121, intensity: 0.337, manualSegment: true },
+      // 인터스텔라 **예고편**은 최고점이 0:00이라 신호가 없었다(0.337). 같은 영화의 Paramount
+      // 공식 **명장면 클립**으로 바꾸니 0.824가 나왔다 — 문제는 영화가 아니라 포맷이었다.
+      // 큐레이터 설명을 「예고편에서」→「영화에서」로 넓힌 게 이 한 줄 때문이다.
+      { youtubeId: "v2H1s9gj5DA", name: "인터스텔라 도킹 장면", startAt: 231, endAt: 261, intensity: 0.824 },
     ],
   },
   {
@@ -95,8 +101,10 @@ const CURATORS: SeedCurator[] = [
     description: "긴 다큐에서 건져낸 순간들.",
     clips: [
       { youtubeId: "ZSt9tm3RoUU", name: "1분 안의 우리 이야기", startAt: 48, endAt: 78, intensity: 0.835 },
-      // 히트맵이 도입부만 가리키고(0.323) 그 뒤는 0.12로 평평하다 — 신호가 없어 임의로 잡았다.
-      { youtubeId: "1La4QzGeaaQ", name: "페루, 8K HDR", startAt: 30, endAt: 60, intensity: 0.123, manualSegment: true },
+      // 「페루, 8K HDR」이 있던 자리. 풍경은 되감지 않아 히트맵이 평평했다(0.123).
+      // 나레이션 있는 지식 다큐로 바꾸니 만점이 나왔고, 큐레이터 성격(「긴 다큐에서
+      // 건져낸 순간들」)에도 이쪽이 맞는다. 시드 최초의 국내 채널이기도 하다.
+      { youtubeId: "NYZIAo7SLJ4", name: "EBS · 김상욱이 풀어주는 양자역학", startAt: 999, endAt: 1029, intensity: 1 },
       { youtubeId: "dl0-TveDDGA", name: "쿠르츠게작트 · 우리 마음은 생각보다 이상하다", startAt: 356, endAt: 386, intensity: 0.879 },
       { youtubeId: "PqtggjVAi8M", name: "쿠르츠게작트 · 기억은 뇌 어디에 저장되나", startAt: 59, endAt: 92, intensity: 0.851 },
       { youtubeId: "Cyl3X88KEgg", name: "쿠르츠게작트 · 태양계를 벗어날 수 없는 이유", startAt: 136, endAt: 170, intensity: 0.838 },
@@ -120,6 +128,51 @@ async function main() {
 
   let created = 0;
   let updated = 0;
+  let deleted = 0;
+
+  /**
+   * 목록에서 빠진 시드 클립을 지운다.
+   *
+   * 이게 없으면 「목록이 곧 상태」가 아니다 — 추가·갱신만 멱등이고 삭제가 안 돼서,
+   * 클립을 갈아끼우면 옛것이 `/explore`에 그대로 남는다(2026-08-25에 실제로 겪었다).
+   *
+   * ⚠️ **파괴적이고 대상이 프로덕션이다**(R18). 그래서 지우지 않고 멈추는 가드를 둔다 —
+   *    좋아요·북마크가 붙은 클립은 사람이 판단할 몫이지 스크립트가 조용히 없앨 게 아니다.
+   */
+  const prune = async (curator: SeedCurator) => {
+    const keep = curator.clips.map((c) => c.youtubeId);
+    const orphans = await client.video.findMany({
+      // `youtubeId`가 nullable이라 `notIn`만 쓰면 null인 행이 안 걸려 조용히 남는다.
+      where: {
+        userId: curator.id,
+        OR: [{ youtubeId: { notIn: keep } }, { youtubeId: null }],
+      },
+      select: {
+        id: true,
+        name: true,
+        youtubeId: true,
+        _count: { select: { likes: true, bookmarks: true } },
+      },
+    });
+    if (orphans.length === 0) return;
+
+    const held = orphans.filter((o) => o._count.likes || o._count.bookmarks);
+    if (held.length > 0) {
+      console.error(`\n⛔ ${curator.name}: 지우려는 클립에 사용자 반응이 있다.`);
+      for (const h of held) {
+        console.error(
+          `   - ${h.name} (${h.youtubeId}) 좋아요 ${h._count.likes} · 북마크 ${h._count.bookmarks}`,
+        );
+      }
+      throw new Error("반응이 붙은 시드 클립은 자동으로 지우지 않는다 — 손으로 판단할 것.");
+    }
+
+    const { count } = await client.video.deleteMany({
+      where: { id: { in: orphans.map((o) => o.id) } },
+    });
+    for (const o of orphans) console.log(`  삭제: ${curator.name} / ${o.name} (${o.youtubeId})`);
+    deleted += count;
+  };
 
   for (const curator of CURATORS) {
     await client.user.upsert({
@@ -161,13 +214,19 @@ async function main() {
         created++;
       }
     }
+
+    // 넣고 나서 지운다 — 순서가 반대면 갈아끼우는 중간에 큐레이터가 빈 화면이 된다.
+    await prune(curator);
   }
 
   const manual = CURATORS.flatMap((c) =>
     c.clips.filter((v) => v.manualSegment).map((v) => `${c.name} / ${v.name} (강도 ${v.intensity})`),
   );
 
-  console.log(`큐레이터 ${CURATORS.length}명 · 클립 신규 ${created} · 갱신 ${updated}`);
+  const total = CURATORS.reduce((a, c) => a + c.clips.length, 0);
+  console.log(
+    `큐레이터 ${CURATORS.length}명 · 클립 신규 ${created} · 갱신 ${updated} · 삭제 ${deleted} → 총 ${total}개`,
+  );
   if (manual.length > 0) {
     console.log(`\n⚠️ 히트맵 신호가 약해 구간을 손으로 정해야 하는 클립 ${manual.length}건:`);
     for (const m of manual) console.log(`   - ${m}`);
