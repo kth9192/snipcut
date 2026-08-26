@@ -41,5 +41,8 @@ next-env.d.ts
 .claude/projects/
 
 # 설치된 스킬 — 내용물은 skills-lock.json에서 재설치하는 산출물
+# 2026-08-26: hallmark·impeccable 제거, frontend-design은 전역(~/.agents) 설치라
+# 프로젝트 lock에 안 들어간다. 프로젝트 스킬이 다시 생기면 여기 추가.
 /.agents/
-/.claude/skills/hallmark
+/.claude/skills/*
+!/.claude/skills/.gitkeep
