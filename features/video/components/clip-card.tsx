@@ -20,7 +20,7 @@ function ClipCard({ publicClip }: ClipCardProps) {
         href={`/clip/${publicClip.id}`}
         className="block overflow-hidden rounded-md transition-all duration-300 group-hover:-translate-y-0.5 group-hover:scale-[1.02]"
       >
-        <div className="relative aspect-video w-full overflow-hidden rounded-md bg-black">
+        <div className="relative aspect-video w-full overflow-hidden rounded-md bg-background">
           {thumbnail ? (
             <Image
               src={thumbnail}
@@ -32,11 +32,11 @@ function ClipCard({ publicClip }: ClipCardProps) {
           ) : (
             <ClipThumbnailFallback />
           )}
-          <span className="absolute top-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white">
+          <span className="absolute top-2 right-2 rounded bg-scrim px-1.5 py-0.5 text-xs font-medium text-on-media">
             {convertIndicatorFormat(publicClip.endAt - publicClip.startAt)}
           </span>
-          <div className="flex justify-between items-end w-full bg-linear-to-t from-black/70 to-transparent backdrop-blur-md mask-[linear-gradient(to_top,black_40%,transparent)] absolute bottom-0 inset-x-0 pt-8 pb-2 px-3">
-            <span className="font-medium truncate text-white ">
+          <div className="flex justify-between items-end w-full bg-linear-to-t from-scrim to-transparent backdrop-blur-md mask-[linear-gradient(to_top,black_40%,transparent)] absolute bottom-0 inset-x-0 pt-8 pb-2 px-3">
+            <span className="font-medium truncate text-on-media ">
               {publicClip.name}
             </span>
 
@@ -45,11 +45,11 @@ function ClipCard({ publicClip }: ClipCardProps) {
                 className={cn(
                   "size-4 group-hover:scale-[1.03] duration-300",
                   publicClip.isLiked
-                    ? "fill-current text-red-500"
-                    : "text-white fill-current",
+                    ? "fill-current text-like"
+                    : "text-on-media fill-current",
                 )}
               />
-              <span className="group-hover:scale-[1.02] duration-300 text-white">
+              <span className="group-hover:scale-[1.02] duration-300 text-on-media">
                 {publicClip.likeCount}
               </span>
             </div>

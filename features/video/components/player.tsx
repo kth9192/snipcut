@@ -106,11 +106,11 @@ const Player = ({
       <button
         type="button"
         onClick={togglePlay}
-        className="absolute inset-0 z-10 flex items-center justify-center bg-transparent transition-colors hover:bg-black/10"
+        className="absolute inset-0 z-10 flex items-center justify-center bg-transparent transition-colors hover:bg-scrim/25"
       >
         {!isPlaying && (
-          <span className="grid size-16 place-items-center rounded-full bg-black/55">
-            <Play className="size-8 fill-white text-white" />
+          <span className="grid size-16 place-items-center rounded-full bg-scrim">
+            <Play className="size-8 fill-on-media text-on-media" />
           </span>
         )}
       </button>

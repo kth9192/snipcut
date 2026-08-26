@@ -1,7 +1,4 @@
-/* Hallmark · genre: editorial · macrostructure: Long Document (adjusted)
- * theme: project tokens (light · warm-red accent · Pretendard single-face)
- * enrichment: none · nav/footer: owned by app/layout.tsx
- */
+/* design.md 준수 · 패밀리: 도구·관리 */
 "use client";
 
 import { useRouter } from "next/navigation";

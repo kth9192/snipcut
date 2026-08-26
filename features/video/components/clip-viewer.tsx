@@ -91,7 +91,7 @@ function ClipViewer({ clip, isLoggedIn }: ClipViewerProps) {
                 className="flex items-center gap-1.5 px-3 text-base"
               >
                 <ThumbsUp
-                  className={cn("", isLiked && "fill-current text-red-500")}
+                  className={cn("", isLiked && "fill-current text-like")}
                 />
                 {likeCount}
               </Button>
@@ -102,7 +102,7 @@ function ClipViewer({ clip, isLoggedIn }: ClipViewerProps) {
                 <ThumbsUp
                   className={cn(
                     "size-3.5",
-                    isLiked && "fill-current text-red-500",
+                    isLiked && "fill-current text-like",
                   )}
                 />
                 {likeCount}
@@ -117,7 +117,7 @@ function ClipViewer({ clip, isLoggedIn }: ClipViewerProps) {
                 className="flex items-center gap-1.5 px-3 text-base"
               >
                 <Bookmark
-                  className={cn("", isBookmarked && "fill-current text-black")}
+                  className={cn("", isBookmarked && "fill-current text-foreground")}
                 />
               </Button>
             )}
