@@ -48,6 +48,7 @@
 | B-0 익명 이탈 경로 | 익명에게서 로그아웃을 걷고 「나가기」(=탈퇴) 하나로 통합 + 세션 30일 | 2026-08-14 | 북마크 선행. **착수 전 합의를 두 번 뒤집었고 둘 다 옳았다.** 문서 위생 검사를 훅으로 승격 (세부 아래) |
 | Phase B | 북마크 (B-1 스키마 · B-2 승격 이관 · B-3 API · B-4 UI) | 2026-08-19 | 좋아요와 **같은 모양인데 카운터가 없어** 절반이 사라진 Phase. 응답 타입 정본이 인터페이스 → zod로 옮겨갔고, 그 계기는 손으로 옮겨 적다 필드를 빠뜨린 것이다. 기각 7건 · 검증 3라운드 (세부 아래) |
 | 디자인 시스템 — 언어를 정했다 | `design.md` 신규 + 토큰 라이트 전환 + 색 리터럴 17곳 토큰 이관 | 2026-08-26 | 「hallmark 효용이 확인 안 된다」의 답은 **적용된 적이 없다**였다. 스킬 3종을 같은 화면으로 비교해 방향을 골랐고, **다크로 갔다가 라이트로 되돌아왔다.** 기각 6건 · 대비 결함 2건 실측 (세부 아래) |
+| 팔레트 전환의 잔여 | `slider.tsx` 토큰 이관(예외 4곳 → 3곳) · OG sRGB 동기화 | 2026-08-26 | 몇 주 묵은 **미검증 가설이 확정됐다** — `react-range`는 색을 파싱하지 않는다. 대신 **mono가 무배선**이라는 새 결함이 나왔고 `rules.md` R21로 승격 (세부 아래) |
 
 ---
 
@@ -1530,3 +1531,101 @@ AI 기본값 ②가 *"near-black background with a bright acid-green or vermilio
 - 브라우저 표면 4종(`::selection`·스크롤바·`caret-color`·`text-underline-offset`) 출력 확인
 - `tsc --noEmit` 통과 · HTTP 200
 - **치환 17곳은 라이트 전환에서 한 줄도 안 고쳤다** — 의미 이름으로 만들어둔 값어치가 실현됐다
+
+## 스킬 설치 — 저장소를 옮겨도 살아남게 (2026-08-26)
+
+`design.md`의 방향층 출처인 `frontend-design`이 **저장소에 기록돼 있지 않았다**(전역 설치).
+비어 있던 감사 층과 함께 메웠다.
+
+### skills CLI 실측 — 문서에도 없고 이름에도 안 드러나는 함정 셋
+
+- ⚠️ **기본 설치는 `.claude/skills/*`에 절대경로 심링크를 만든다.**
+  `→ /c/Users/localuser/Documents/GitHub/snipcut/.agents/skills/…`.
+  **저장소 디렉터리를 옮기면 전부 죽는다.** 처방은 `--copy` — `.claude/skills/`에 실물이 들어간다
+- ⚠️ **`experimental_install`은 반쪽 복구다.** lock을 읽어 `.agents/skills/`만 되살리고
+  **`.claude/skills/`는 안 만든다**(`--copy`를 붙여도 같았다). 새 클론에서 lock으로 복원하면
+  파일은 생기는데 **Claude Code엔 안 보인다.** 실제 복원은 `add … --copy`를 스킬 수만큼 치는 것
+- ⚠️ **`skills update`가 `--copy`를 되돌린다.** 갱신했더니 셋 다 절대 심링크로 회귀했다 —
+  **갱신이 곧 이동성 파괴다.** update 뒤엔 `add … --copy`를 다시 쳐야 한다
+
+### 갱신은 자동이 아니다 — 예외 하나
+
+훅도 데몬도 없다. `npx skills update`를 손으로 친다. lock의 `computedHash`가 스냅샷이고
+`shadcn`(md 16개)·`frontend-design`은 **그 시점에 고정**된다.
+
+✅ **`web-design-guidelines`만 항상 최신이다.** SKILL.md가 12줄짜리 껍데기고 매 리뷰마다
+`vercel-labs/web-interface-guidelines/main/command.md`를 WebFetch한다. **파일이 안 변해도 룰은
+최신**이라 이 스킬엔 update를 돌릴 이유가 없다. 대가는 **정본이 바깥에 있고 버전이 안 잠긴다**는 것
+
+### 기각 — `vercel-react-best-practices` (70룰, 543K 설치)
+
+SKILL.md와 룰 파일을 읽고 뺐다. **성능 스킬이지 디자인이 아니다.**
+
+- 처음 의심한 **React Compiler 충돌은 거의 없었다** — `rerender-memo.md`가 *「컴파일러가 켜져 있으면
+  수동 메모이제이션은 불필요」*라고 직접 적어놨다. 다만 그 주석은 rerender 룰 15개 중 **3개에만** 있고,
+  실제로 남는 충돌은 `rerender-memo-with-default-value` 하나다(손으로 쓴 `memo()`를 전제한다)
+- ❌ 뺀 진짜 이유는 **건질 게 4개뿐**이라서다 — `bundle-dynamic-imports`(react-player가 홈에 있다) ·
+  `rendering-content-visibility`(`/explore` 피드) · `async-parallel`(저장소 전체 `Promise.all` 2곳) ·
+  `bundle-barrel-imports`(배럴 index는 0개라 `lucide-react`·`radix-ui` import 모양에만 걸린다).
+  `client-swr-dedup`는 SWR 전제인데 여긴 react-query고, `js-*` 14개는 이 규모에서 KISS·YAGNI 위반
+- ⚠️ `AGENTS.md`(전체 컴파일본)가 **108KB ≈ 27K 토큰**이다. SKILL.md 마지막 줄이 이걸 가리켜서
+  에이전트가 통째로 읽기로 하면 컨텍스트가 한 번에 날아간다
+- 잔가지: `metadata.json`은 아직 「40+ rules, January 2026」인데 룰 파일은 실제 **70개**다
+
+### 검증
+
+- 심링크 잔존 `find -type l` **0개** — 셋 다 실물 디렉터리
+- lock에 셋 다 등재 — `frontend-design`이 **처음으로 저장소에 기록됐다**
+- 전역 `~/.claude/skills/frontend-design` 제거 — 프로젝트와 두 벌이 되어 갈릴 수 있었다
+- 설치물에 **실행 파일 0개** — `.sh`·`.js`·`.ts`·`.py` 없음. md + png 2개 + json/yml뿐
+  (CLI가 둘 다 Snyk *Med Risk*로 표시하길래 확인했다)
+- `.gitignore`는 **손댈 게 없었다** — `/.agents/`와 `/.claude/skills/*`가 이미 덮는다.
+  추적되는 변경은 `skills-lock.json` 하나뿐
+
+---
+
+## 팔레트 전환의 잔여 — 예외 하나가 예외가 아니었다 (2026-08-26)
+
+라이트 전환 직후, **`research.md`가 「예외 4곳」이라 부르던 하드코딩 자리**를 하나씩 눌러봤다.
+넷 중 하나는 **애초에 예외가 아니었고**, 하나는 값만 갈면 되는 자리였다.
+
+### ✅ 가설이 확정됐다 — `slider.tsx`는 예외가 아니다
+
+`research.md`에 *「`getTrackBackground`는 결과를 `linear-gradient(...)` 문자열로 만들 뿐이라
+`var(--primary)`를 그대로 넣으면 예외 자체가 사라질 가능성이 있다 — **미검증**」*이라고
+적어둔 게 몇 주 있었다. **넣어보니 됐다.** `react-range`는 색을 파싱하지 않고 문자열에
+보간만 한다.
+
+- 트랙 3색이 `--border`/`--primary`/`--muted-foreground`로 갔다. **선택 구간이 신호를 지고
+  바깥 트랙은 장식**이라 `--border`로 충분하다(위 괘선 분리 규칙과 같은 판단)
+- thumb 그림자 `#AAA`도 `color-mix(in oklch, var(--foreground) 22%, transparent)`로 갔다
+- ⚠️ **그전까지 트랙은 `--primary`와 미세하게 다른 빨강을 쓰고 있었다** — `#e60023`(Phase D 당시
+  Pinterest 원색)인데 토큰의 실제 sRGB는 `#e6001b`였다. **눈으로는 절대 안 갈린다**
+- 시간 라벨에 `tabular-nums`를 얹었다(`design.md` 규칙)
+
+> **미검증 가설을 문서에 남겨둔 게 값을 했다.** 「손볼 때 먼저 시도할 것」이라고 적어둔 그
+> 한 줄이 없었으면 예외인 채로 한 번 더 지나갔을 것이다.
+
+### OG 이미지는 값만 갈았다
+
+`app/opengraph-image.tsx`는 Satori가 CSS 변수를 못 읽어 sRGB를 손으로 적는 자리다. 6개 값
+전부 갱신. **팔레트를 바꿀 때 함께 고쳐야 하는 건 이제 여기 하나뿐**이다(나머지 둘은
+「고치면 안 되는」 예외 — 생성된 정체성 색과 구글 브랜드 규격).
+
+### ⛔ 그리고 새 결함이 나왔다 — mono가 무배선이다
+
+`design.md`에 「mono = 시간·계측 전용」을 규정해놓고, **실을 서체가 없다는 걸 나중에 알았다.**
+
+- `--font-mono: var(--font-mono)` — **자기참조 순환.** `:root`에 실체가 없고 mono 서체를
+  로드하는 곳이 저장소에 0곳이다
+- ⚠️ **`font-mono`만 죽은 게 아니다** — Tailwind preflight의 `--default-mono-font-family`가 같은
+  변수를 지나서 **`code`·`pre`·`kbd`도 지금 monospace가 아니다.** 변수가 *정의는* 돼 있어
+  `var(…, ui-monospace…)` 폴백조차 안 걸린다(폴백은 「미정의」에만 작동하고 「무효」엔 안 한다)
+- **`--font-heading`과 같은 가족인데 더 나쁘다** — heading은 유효한 no-op이고 mono는 무효다.
+  둘 다 **에러 없고 화면 안 깨진다**: 무효 커스텀 프로퍼티는 상속으로 흘러 Pretendard가 그대로 보인다
+- **교훈을 `rules.md` R21로 승격했다** — 「토큰·별칭은 「있나」가 아니라 「값이 나오나」로
+  판정한다」. 검사 항목도 `design.md`·`plan.md` 1에 넣었다
+
+**검증 방법** — postcss를 직접 호출해 산출 CSS를 grep했다(`.__probe { @apply font-mono }`를
+붙여 컴파일). 산출물에 `--font-mono: var(--font-mono)` 하나뿐이라는 게 그대로 보인다.
+**dev 서버도 빌드도 이걸 못 알려준다** — 확인 수단을 고르는 게 전부였다.

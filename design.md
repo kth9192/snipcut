@@ -114,6 +114,14 @@
 
 ⚠️ **mono는 숫자에만 건다.** `24초`의 `초`는 Pretendard로 남는다.
 
+⛔ **mono는 아직 실을 서체가 없다 — 규정은 섰고 배선이 0이다**(실측 2026-08-26).
+`--font-mono: var(--font-mono)`는 **자기참조 순환이라 무효**고, mono 서체를 로드하는 곳이
+저장소에 없다. **`font-mono`만 죽은 게 아니라** Tailwind preflight의 `--default-mono-font-family`가
+같은 변수를 지나 **`code`·`pre`·`kbd`도 지금 monospace가 아니다.** 무효 변수는 상속으로 흘러
+Pretendard가 그대로 보이므로 **에러도 없고 화면도 안 깨진다** — `rules.md` **R21**.
+처방은 별칭을 지우는 게 아니라 **서체를 고르는 것**이다(`app/layout.tsx`에 `localFont` 추가 ·
+`plan.md` 1). ⚠️ **그때까지 이 절은 「정해진 규정」이지 「현재 동작」이 아니다.**
+
 ⚠️ **`--font-heading`이 `--font-sans`를 가리키는 무효 별칭이다.** 디스플레이 레지스터는
 패밀리가 아니라 웨이트+자간이므로 **`@utility display`를 쓴다.** 이관 대상 3곳:
 `wordmark.tsx:29` · `section-label.tsx:16` · `page.tsx:109`.
@@ -237,5 +245,6 @@ shadcn 컴포넌트가 이미 둘을 갈라 쓰고 있어서 **추가 배선이 
 - **색 리터럴 금지** — 토큰 밖의 색. 예외는 `curator-avatar.tsx` 하나
 - **이 파일 ↔ `globals.css` 동기** — Exports 블록의 oklch와 `:root` 대조
 - **스탬프 누락** · **`transition-all`** · **`font-heading`**(무효 별칭)
+- **무효 별칭 자체** — `@theme inline`의 `--x: var(--x)`(자기참조)나 값 없는 별칭. **`font-heading`을 「쓰지 마라」로 막는 건 증상이고 이게 원인이다**(`rules.md` R21)
 
 ⚠️ **아직 안 만들었다.** 그때까지는 손으로 본다 — 그게 `plan.md` 1순위인 이유다.

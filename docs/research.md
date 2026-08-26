@@ -1,7 +1,7 @@
 # 코드베이스 현황
 
 > **이 문서가 「현재 진실」의 정본이다** — 값·근거·제약, 그리고 **종료된 작업이 남긴 지뢰**까지. 완료 경위는 `done.md`, 활성 작업은 `plan.md`, 방향은 `product.md`.
-> 마지막 코드 대조: 2026-08-25(북마크·허브-스포크·커서 페이지네이션까지 반영).
+> 마지막 코드 대조: 2026-08-26(디자인 언어 전환·클립 삭제 확인·슬라이더 토큰화까지 반영).
 
 ---
 
@@ -41,7 +41,7 @@
 | 구간 반복 | react-player 3에서 `currentTime` 폴링(250ms)으로 `currentMax` 도달 감지 → 시작점 seek (U-2) |
 | URL 파싱 | `extractYoutubeId`로 canonical 11자 `youtubeId` 추출(youtu.be·watch·shorts·nocookie 호스트 지원) |
 | 클립 저장 | 제목 + 구간(startAt/endAt) + 원본 URL + `youtubeId`를 DB에 저장 |
-| 클립 목록 | 저장 클립 편집(홈에서 재생)·공유 페이지 열기(공개분만)·공개 토글·링크 복사(publish-on-share)·삭제. 커서 페이지네이션 + 「더 보기」 |
+| 클립 목록 | 저장 클립 편집(홈에서 재생)·공유 페이지 열기(공개분만)·공개 토글·링크 복사(publish-on-share)·**삭제(확인 다이얼로그)**. 커서 페이지네이션 + 「더 보기」 |
 | 공유 페이지 | `/clip/[id]` 공개 클립 정규 상세(서버 렌더 + OG 메타) |
 | 공개 갤러리 | `/explore` 최신순 무한쿼리 + "더 보기" 버튼 · 제목 검색(GET 폼 → `?title=`) |
 | 익명 세션 | 로그인 → 임시 계정 / 이탈은 「나가기」 하나(= 계정·클립 삭제, 위 참조) |
@@ -335,32 +335,58 @@ Tailwind class: bg-primary / text-primary            ← 2단계: 시맨틱 클�
 shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 변형
 ```
 
-- **팔레트**: 중립 표면 쿨톤(oklch hue 255), 카드 화이트, 레드 액센트(`--primary`) 유지, `--radius` 1rem.
-- **푸터 토큰**: `--footer`/`--footer-foreground`(쿨다크) 신설 → `bg-footer`.
-- **다크모드**: 라이트 전용(P1 확정). ⚠️ *"`.dark` 변형 없음"은 틀린 서술이었다* — `globals.css`에 `@custom-variant dark`와 `.dark` 블록이 shadcn 기본값으로 살아 있고 `ui/button.tsx`도 `dark:` 클래스를 쓴다. 다만 **활성화 경로가 없다**(테마 프로바이더도, `html`에 `dark` 클래스를 붙이는 코드도 없음 — 2026-08-06 grep 확인). 즉 코드는 있고 도달만 불가하다. 다크를 켜려면 지우는 게 아니라 스위치를 붙이면 된다.
-- **폰트**: Pretendard 자가호스팅(`next/font/local`, variable woff2 `app/fonts/`), 한·영 단일 패밀리(weight로 위계). `font-heading` = `var(--font-sans)`(서체 차별 아님).
+> **값의 정본은 루트 `design.md`다**(2026-08-26) — 팔레트·타이포·스페이싱·모션·금지는 **여기 두지 않는다.**
+> 요약이라도 두면 두 벌이 되고 **두 벌은 갈라진다**: 이 자리에 「중립 쿨톤 휴 255 · 카드 화이트 · 레드 액센트 · `--radius` 1rem」이 넉 줄 있었고 08-26 전환으로 **넷 다 죽은 값**이 됐다. research가 갖는 건 아래 **파생 불가능한 것**뿐이다 — 다크 지뢰 · 배선 결함 · 예외 · 파괴적 UI 규약.
 
 색 변경은 반드시 1단계(`:root` CSS 변수)에서만. 하드코딩 hex·비시스템 Tailwind 클래스 금지.
 
-> ⚠️ **파괴적 액션은 색으로 구분되지 않는다** — `--primary`(`oklch(0.577 0.241 26)`)와 `--destructive`(`oklch(0.577 0.245 27.325)`)는 **명도 동일·색상 1.3° 차**라 눈으로 구분 불가다. 이 시스템에서 위험 신호는 색이 아니라 **배치와 문구**로 준다 — 그래서 탈퇴가 `/me` 맨 끝에, 결과를 명시하는 문구와 함께 있다(`plan.md` B-0). 파괴적 UI를 새로 만들 때 `variant="destructive"`만 붙이고 「표시했다」고 여기지 말 것.
+⚠️ **`--footer`/`--footer-foreground`는 잠정 토큰이다** — 값이 `--card`와 **같고** `footer.tsx` 5곳이 쓰고 있어 아직 못 지운다. `bg-card`/`text-card-foreground`로 옮긴 뒤 삭제한다(`plan.md` 1).
 
-**예외 4곳** — 토큰을 받을 수 없거나 **받으면 안 되는** 지점이다. 앞의 3곳은 캐스케이드 밖이라 못 받고, 마지막 1곳은 외부 브랜드 규격이 지배해 안 받는다. 팔레트를 바꾸면 앞의 3곳만 함께 고친다.
+### 다크 — 없다. 다만 지우면 안 되는 줄이 하나 있다
 
-| 위치 | 이유 | 상태 |
+라이트 단일이고 **`.dark` 블록 33줄은 삭제됐다**(2026-08-26). 도달 경로가 0곳이었다 — 테마 프로바이더도, `html`에 `dark`를 붙이는 코드도 없었다. 다크 도입 자체가 기각됐고(`done.md`), 색이 전부 의미 토큰을 지나므로 **나중에 붙이는 건 블록 하나 추가지 리팩터가 아니다.**
+
+⚠️ **`@custom-variant dark (&:is(.dark *))` 줄은 지우면 안 된다.** 지우면 Tailwind 기본 dark 변형(`prefers-color-scheme`)이 살아나고 `components/ui/*`에 남은 **`dark:` 24개가 OS 다크 사용자에게만 켜진다.** shadcn 기본 다크 팔레트를 전제로 쓰인 것이라 우리 팔레트가 아니다. 24개를 걷는 게 예정된 작업이고(`plan.md` 1), **그때까지 이 줄이 마개다.**
+
+### 서체 배선 — 별칭 둘이 무효다
+
+Pretendard 자가호스팅(`next/font/local`, variable woff2 `app/fonts/`) **하나뿐**이다. 한·영 단일 패밀리라 위계는 weight로 준다. 그런데 `@theme inline`의 별칭 둘이 아무 일도 안 한다:
+
+| 별칭 | 상태 | 처방 |
 |---|---|---|
-| `components/curator-avatar.tsx` | 시드 해시로 만든 *생성된 정체성 색* — 애초에 테마 토큰이 아님 | 의도됨(HSL 계산값) |
-| `app/opengraph-image.tsx` | Satori가 CSS 변수·Tailwind를 해석 못 함 | 의도됨(sRGB 환산 수동 동기화) |
-| `features/video/components/slider.tsx` | `react-range`의 `getTrackBackground()`가 **문자열 색**으로 gradient를 만든다 | ⚠️ **토큰과 어긋남** |
-| `components/googleButton.tsx` | 구글 브랜딩 가이드가 표면·테두리·본문색·로고를 **정확한 브랜드 값**으로 못박는다 | 의도됨. **팔레트를 바꿔도 여기는 건드리지 않는다** |
+| `--font-heading: var(--font-sans)` | 서체 차별이 아니라 **무효 별칭** — `font-heading` 3곳이 no-op | `@utility display`(800 · 자간 −0.03em). 이관 3곳 잔여 |
+| `--font-mono: var(--font-mono)` | **자기참조 순환이라 값 자체가 무효** | mono 서체를 실제로 로드해야 한다 |
 
-> `googleButton.tsx`는 방향이 반대인 예외다 — 다른 셋은 "토큰을 못 받아서" 하드코딩이지만, 이건 **토큰을 받으면 가이드 위반**이다. 그래서 shadcn `Button`의 variant로 만들지 않고 별도 컴포넌트로 뺐다.
+⚠️ **`--font-mono` 순환은 `font-mono`만 죽이는 게 아니다**(2026-08-26 실측 · postcss 직접 호출). Tailwind preflight의 `--default-mono-font-family`가 같은 변수를 지나므로 **`code`·`pre`·`kbd`도 지금 monospace가 아니다.** 변수가 *정의는* 돼 있어서 `var(…, ui-monospace…)` 폴백도 안 걸린다 — 순환이라 무효화되고 부모 서체(Pretendard)를 물려받는다. `design.md`가 **「mono = 시간·계측 전용」을 규정하는데 실을 서체가 없다** — 문서가 약속하고 코드에 도달 경로가 없는 **네 번째** 사례다(`product.md` 「⚠️ 문서가 약속한 것에 도달할 경로가 없다」).
+
+### 파괴적 액션 — 신호는 색이 아니라 배치·문구·확인이다
+
+⚠️ **복구 경로가 구조적으로 없다** — `schema.prisma`가 전부 `onDelete: Cascade`이고 `deletedAt` 같은 soft-delete 컬럼이 없다. 휴지통을 두는 결정도 한 적이 없다. **이게 아래 규약의 근거이고, 「확인 모달이 아니라 낙관적 갱신 + 되돌리기」라는 `design.md` 기본 규칙의 전제를 깨는 자리다.**
+
+- **클립 삭제 = 확인 다이얼로그**(2026-08-26). 그전까지 휴지통 아이콘 한 번에 바로 지워졌다. 문구는 `isPublic`으로 가른다 — `/clip/[id]`가 `isPublic:true`로 필터해 비공개 클립은 이미 404라 **「공유 링크가 끊긴다」는 공개일 때만 참**이다
+- ⚠️ **닫기는 `AlertDialogAction`이 진다.** `useRemoveClip`이 낙관적 갱신이 아니라 `onSuccess` invalidate라, 맨 `Button`으로 두면 **삭제가 실패했을 때 창이 열린 채 남는다**
+- **탈퇴**는 `/me` 맨 끝 + 결과를 명시하는 문구(B-0)
+
+> 옛 서술 「`--primary`와 `--destructive`가 명도 동일·색상 1.3°차라 눈으로 구분 불가」는 **폐기됐다**(2026-08-26) — primary가 페트롤(휴 209)로 갈리며 전제가 사라졌다. 규약이 남은 건 **색이 갈려서가 아니라 복구 경로가 없어서**다. 파괴적 UI를 새로 만들 때 `variant="destructive"`만 붙이고 「표시했다」고 여기지 말 것.
+
+**예외 3곳** — 토큰을 받을 수 없거나 **받으면 안 되는** 지점이다. 앞의 둘은 캐스케이드 밖이라 못 받고, 마지막 1곳은 외부 브랜드 규격이 지배해 안 받는다.
+
+| 위치 | 이유 | 팔레트를 바꾸면 |
+|---|---|---|
+| `components/curator-avatar.tsx` | 시드 해시로 만든 *생성된 정체성 색* — 애초에 테마 토큰이 아님 | **안 고침**(HSL 계산값). 그 위의 `text-white`도 그대로 — 토큰으로 바꾸면 테마를 따라가는 *척*하게 된다 |
+| `app/opengraph-image.tsx` | Satori가 CSS 변수·Tailwind를 해석 못 함 | **함께 고친다** — sRGB 환산을 손으로 동기화한다(2026-08-26 전환에서 6개 값 갱신) |
+| `components/googleButton.tsx` | 구글 브랜딩 가이드가 표면·테두리·본문색·로고를 **정확한 브랜드 값**으로 못박는다 | **안 고침.** 고치면 가이드 위반이다 |
+
+> **팔레트 변경과 함께 고쳐야 하는 건 `opengraph-image.tsx` 하나뿐이다.**
+> `googleButton.tsx`는 방향이 반대인 예외다 — 다른 둘은 "토큰을 못 받아서" 하드코딩이지만, 이건 **토큰을 받으면 가이드 위반**이다. 그래서 shadcn `Button`의 variant로 만들지 않고 별도 컴포넌트로 뺐다.
 > **가이드 실측(2026-08-06, [공식 문서](https://developers.google.com/identity/branding-guidelines))** — 테마는 3종이고 **stroke가 테마에 묶여 있다**: light(`#FFFFFF`/stroke `#747775` 1px inside/`#1F1F1F`) · dark(`#131314`/`#8E918F`/`#E3E3E3`) · **neutral(`#F2F2F2`/stroke 없음/`#1F1F1F`)**. 테두리를 없애려면 neutral로 통째로 바꿔야 하고, light에서 stroke만 빼는 건 위반이다. 우리는 light를 쓴다(페이지 배경이 밝은 중립색이라 `#F2F2F2`는 묻힌다).
 > **강제되는 것 / 아닌 것**: 색·stroke·로고·패딩(웹 기준 로고 앞 12px, 로고~텍스트 10px)은 스펙값이다. **높이와 로고 크기는 강제되지 않는다** — "종횡비 유지 하에 스케일 조정"만 요구하므로 `h-10`·18px은 우리가 GNB 형제 버튼에 맞춰 고른 값이다. 라운드도 사각형·pill 둘 다 제공된다.
 > **의도적 이탈 1건**: 가이드 지정 서체 `Google Sans Medium`(14/20) 대신 앱 서체(Pretendard)를 쓴다. 버튼 하나 때문에 웹폰트를 추가하는 비용이 이득보다 크고, 브랜딩 가이드 준수는 brand verification **심사 요건**이라 심사를 받지 않는 현재는 강제되지 않는다. 심사를 받기로 하면 이 항목부터 재검토.
 > **문구 제약**: 버튼 텍스트는 가이드 허용값("Google 계정으로 로그인/계속하기/가입하기")만 쓴다. "연결하기" 같은 임의 문구는 위반이므로 맥락은 주변 텍스트로 전달한다.
 
-> ⚠️ slider의 `#e60023`은 `--primary`의 실제 sRGB인 **`#e6001b`와 다르다**(Phase D 당시 Pinterest 원색을 그대로 적었고, 이후 토큰이 oklch로 재정의되며 갈라졌다). `#dadad3` 역시 `--border`(`#d0d4da`)와 다르다. 트랙만 미세하게 다른 빨강·회색을 쓰는 상태다.
-> `getTrackBackground`는 결과를 `linear-gradient(...)` 문자열로 만들 뿐이라 **`var(--primary)`를 그대로 넣으면 예외 자체가 사라질 가능성**이 있다 — 미검증. 손볼 때 먼저 시도할 것.
+> ✅ **`slider.tsx`가 예외에서 빠졌다**(2026-08-26). `react-range`의 `getTrackBackground()`는 **색을 파싱하지 않고 `linear-gradient(...)` 문자열에 보간만 한다** — 「`var(--primary)`를 그대로 넣으면 예외 자체가 사라질 가능성」이라고 미검증 가설로 적어뒀던 것이 **확정됐다.** 트랙 3색과 thumb 그림자(`color-mix`)까지 토큰으로 갔고, 그전까지 트랙은 `--primary`와 미세하게 다른 빨강(`#e60023` vs `#e6001b`)·회색을 쓰고 있었다.
+>
+> ⚠️ **`plan.md` 「불변 제약」의 「하드코딩 hex 금지 — 예외 4곳」도 3곳으로 읽어야 한다.**
 
 ---
 
