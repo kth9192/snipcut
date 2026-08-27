@@ -7,7 +7,7 @@
 // 계약: 위반은 stderr + exit 2. Claude Code는 exit 2일 때만 stderr를 모델
 // 컨텍스트로 되돌려준다 — exit 0으로 출력하면 아무도 읽지 않는다(rules.md R12).
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -110,6 +110,48 @@ function checkFileRefs() {
   }
 }
 
+// ── 검사 3 — rules.md 색인표의 「코드 표면」이 실재한다 ────────────────
+// 검사 2가 plan.md 한정인 근거(done·rules는 **과거를 서술하는 게 정상**)는 여기 안
+// 걸린다. 이 열은 과거 서술이 아니라 **현재 포인터**다 — 파일이 옮겨지면 그 칸은 그냥
+// 틀린 값이 된다. 그런데 문서는 그대로라 PostToolUse는 안 돌고, 잡히는 자리는 Stop뿐이다.
+// 대상은 색인표의 3번째 열뿐이다. 규칙 본문까지 넓히면 검사 2가 피한 그 함정에 걸린다.
+
+/** 글롭은 첫 `*` 앞 리터럴 접두사로 판정한다 — `fs.globSync`는 experimental이라
+ *  훅이 매 턴 ExperimentalWarning을 뱉고, 그러면 출력을 무시하는 법을 배운다(R12).
+ *  이 열이 막으려는 실패는 「경로가 옮겨졌다」지 「매칭이 0개다」가 아니다. */
+function surfaceExists(ref) {
+  const parts = ref.split("/");
+  const star = parts.findIndex((p) => p.includes("*"));
+  if (star === -1) return existsSync(path.join(ROOT, ref));
+
+  const base = parts.slice(0, star).join("/");
+  if (!existsSync(path.join(ROOT, base))) return false;
+
+  // `features/*/hooks/*` — 한 단계 `*` 아래에 리터럴이 더 있으면 거기까지 본다
+  const rest = parts.slice(star + 1).filter((p) => !p.includes("*"));
+  if (parts[star] !== "*" || rest.length === 0) return true;
+  return readdirSync(path.join(ROOT, base), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .some((entry) => existsSync(path.join(ROOT, base, entry.name, ...rest)));
+}
+
+function checkRuleSurfaces() {
+  for (const line of contentLines(read("docs/rules.md"))) {
+    const row = line.match(/^\|\s*(R\d+)\s*\|[^|]*\|([^|]*)\|/);
+    if (!row) continue;
+
+    for (const [, span] of row[2].matchAll(/`([^`\n]+)`/g)) {
+      const ref = span.trim().replace(/^\//, ""); // `/design.md`는 저장소 루트다
+      if (surfaceExists(ref)) continue;
+      fail(
+        "죽은 표면",
+        `docs/rules.md ${row[1]} 「코드 표면」 → \`${span}\` 가 저장소에 없다.\n` +
+          `      옮겼으면 칸의 경로를, 표면이 사라졌으면 칸을 —로 고칠 것(R6).`,
+      );
+    }
+  }
+}
+
 // ── 훅 진입 ────────────────────────────────────────────────────────
 
 async function hookInput() {
@@ -141,6 +183,7 @@ if (MODE === "--stop" && input?.stop_hook_active) process.exit(0);
 
 checkClosedSections();
 checkFileRefs();
+checkRuleSurfaces();
 
 if (violations.length > 0) {
   console.error(
