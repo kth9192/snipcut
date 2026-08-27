@@ -3,7 +3,6 @@ import CuratorAvatar from "@/components/curator-avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { watchUrl } from "@/lib/youtube";
-import { useSystemStore } from "@/stores/systemStore";
 import { Bookmark, ClipboardCopy, ExternalLink, ThumbsUp } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
@@ -12,8 +11,8 @@ import {
   useToggleBookmark,
   useToggleLike,
 } from "../api/clip-detail";
-import useVideoHotkeys from "../hooks/use-video-hotkeys";
 import { useCopyToast } from "../hooks/use-copy-toast";
+import useVideoHotkeys from "../hooks/use-video-hotkeys";
 import { ClipDetail } from "../types/video";
 import { convertIndicatorFormat, formatClipDate } from "../utils/time";
 import Player from "./player";
@@ -34,8 +33,6 @@ function ClipViewer({ clip, isLoggedIn }: ClipViewerProps) {
   const created = formatClipDate(clip.createAt);
   const sourceUrl = watchUrl(clip.youtubeId, clip.startAt, clip.videoUrl);
 
-  const showToast = useSystemStore((state) => state.showToast);
-
   const { mutate: toggleLike } = useToggleLike();
 
   const { mutate: toggleBookmark } = useToggleBookmark();
@@ -46,8 +43,6 @@ function ClipViewer({ clip, isLoggedIn }: ClipViewerProps) {
   const { isLiked, likeCount, isBookmarked } = data.result;
 
   const handleToggleLike = () => {
-    if (!isLoggedIn) return showToast("로그인 후 사용할 수 있습니다.");
-
     // 낙관적 갱신·롤백은 전부 useToggleLike가 캐시에 대고 한다
     toggleLike({ id: clip.id, isLiked: !isLiked });
   };
@@ -117,7 +112,10 @@ function ClipViewer({ clip, isLoggedIn }: ClipViewerProps) {
                 className="flex items-center gap-1.5 px-3 text-base"
               >
                 <Bookmark
-                  className={cn("", isBookmarked && "fill-current text-foreground")}
+                  className={cn(
+                    "",
+                    isBookmarked && "fill-current text-foreground",
+                  )}
                 />
               </Button>
             )}
