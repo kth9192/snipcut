@@ -1,3 +1,4 @@
+/* design.md 준수 · 패밀리: 도구·관리 */
 "use client";
 
 import { Wordmark } from "@/components/wordmark";
@@ -106,9 +107,9 @@ export default function Home() {
             <div className="flex items-center gap-2">
               <h2
                 className={cn(
-                  "w-full truncate text-center font-heading",
+                  "w-full truncate text-center",
                   title
-                    ? "text-xl font-bold tracking-tight text-foreground"
+                    ? "display text-xl text-foreground"
                     : "text-base font-medium text-muted-foreground",
                 )}
               >

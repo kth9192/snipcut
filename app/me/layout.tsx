@@ -1,3 +1,4 @@
+/* design.md 준수 · 패밀리: 도구·관리 */
 "use client";
 
 import EmptyState from "@/components/empty-state";

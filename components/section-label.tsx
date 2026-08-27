@@ -13,7 +13,7 @@ function SectionLabel({ className, children }: SectionLabelProps) {
   return (
     <h2
       className={cn(
-        "font-heading text-xs font-semibold uppercase tracking-widest text-muted-foreground",
+        "text-xs font-semibold uppercase tracking-widest text-muted-foreground",
         className,
       )}
     >

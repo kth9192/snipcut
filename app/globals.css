@@ -3,9 +3,9 @@
 @import "shadcn/tailwind.css";
 
 /* ⚠️ 지우지 말 것 — 이 줄이 없으면 Tailwind 기본 dark 변형(prefers-color-scheme)이
-   살아나고, `components/ui/*`에 남은 `dark:` 24개가 OS 다크 사용자에게만 켜진다.
-   그것들은 shadcn 기본 다크 팔레트를 전제로 쓰인 것이라 우리 팔레트가 아니다.
-   `.dark` 클래스를 아무도 안 붙이므로, 이 줄이 있는 한 24개는 영구히 꺼져 있다. */
+   살아난다. 지금 `dark:`는 0개지만(2026-08-26에 23개를 걷었다) 이 줄이 사라지면
+   *앞으로 누가 쓰는* `dark:`가 OS 다크 사용자에게만 조용히 켜진다. design.md는
+   라이트 단일이고 `.dark` 클래스를 아무도 안 붙이므로, 이 줄이 있는 한 영구히 꺼진다. */
 @custom-variant dark (&:is(.dark *));
 @plugin "@tailwindcss/forms";
 
@@ -23,7 +23,6 @@ body {
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -49,8 +48,6 @@ body {
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  --color-footer: var(--footer);
-  --color-footer-foreground: var(--footer-foreground);
 
   --color-scrim: var(--scrim);
   --color-on-media: var(--on-media);
@@ -88,11 +85,6 @@ body {
   --scrim: oklch(0.226 0.009 215 / 0.72);
   --on-media: oklch(0.97 0.004 220);
   --like: var(--primary);
-
-  /* ⚠️ 잠정 — 값은 --card와 같다. footer.tsx가 5곳에서 쓰고 있어 아직 못 지운다.
-     bg-card/text-card-foreground로 옮긴 뒤 삭제할 것. */
-  --footer: oklch(0.912 0.011 220);
-  --footer-foreground: oklch(0.226 0.009 215);
 }
 
 /* 4pt 스케일 · 1.25 타입 스케일 · 모션 — design.md § Exports */
@@ -119,7 +111,7 @@ body {
 
 /* 디스플레이 레지스터는 패밀리가 아니라 웨이트+자간이다(Pretendard 단일).
    `font-heading`은 --font-sans의 별칭이라 영원히 무효 클래스다 — 대신 이걸 쓴다.
-   이관 대상 3곳: wordmark.tsx:29 · section-label.tsx:16 · page.tsx:109 */
+   호출부는 이관·삭제·미정으로 갈린다(전부 시각적 무변화) — 목록은 docs/plan.md 항목 1. */
 @utility display {
   font-weight: 800;
   letter-spacing: -0.03em;

@@ -18,7 +18,7 @@ function ClipCard({ publicClip }: ClipCardProps) {
     <li className="flex flex-col group gap-2">
       <Link
         href={`/clip/${publicClip.id}`}
-        className="block overflow-hidden rounded-md transition-all duration-300 group-hover:-translate-y-0.5 group-hover:scale-[1.02]"
+        className="block overflow-hidden rounded-md transition duration-300 group-hover:-translate-y-0.5 group-hover:scale-[1.02]"
       >
         <div className="relative aspect-video w-full overflow-hidden rounded-md bg-background">
           {thumbnail ? (

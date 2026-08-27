@@ -26,9 +26,7 @@ export function Wordmark({ size = "sm", className }: WordmarkProps) {
   return (
     <span className={cn("flex items-center", gap, className)}>
       <BrandMark className={mark} />
-      <span className={cn("font-heading font-bold tracking-tight", text)}>
-        {BRAND_NAME}
-      </span>
+      <span className={cn("display", text)}>{BRAND_NAME}</span>
     </span>
   );
 }

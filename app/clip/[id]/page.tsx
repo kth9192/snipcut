@@ -1,3 +1,4 @@
+/* design.md 준수 · 패밀리: 발견 */
 import ClipViewer from "@/features/video/components/clip-viewer";
 import { convertIndicatorFormat } from "@/features/video/utils/time";
 import { auth } from "@/lib/auth";
