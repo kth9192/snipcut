@@ -56,34 +56,35 @@ body {
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* 앵커 페트롤(휴 209) · 지면 쿨 페이퍼. 라이트 하나뿐이라 :root가 곧 그것이다.
-   중성색을 앵커 쪽(휴 220)으로 기울인 근거는 design.md § Theme. */
+/* 앵커 레드(휴 26) · 지면 웜 페이퍼(휴 26). 라이트 하나뿐이라 :root가 곧 그것이다.
+   중성색은 앵커와 같은 휴다 — 밝기·채도는 안 건드리고 휴만 220 → 26으로 옮겼다.
+   근거와 대비 실측은 design.md § Theme. */
 :root {
-  --background: oklch(0.94 0.009 220);
-  --foreground: oklch(0.226 0.009 215);
-  --card: oklch(0.912 0.011 220);
-  --card-foreground: oklch(0.226 0.009 215);
-  --popover: oklch(0.977 0.005 220);
-  --popover-foreground: oklch(0.226 0.009 215);
-  --primary: oklch(0.434 0.061 209);
-  --primary-foreground: oklch(0.977 0.005 220);
-  --secondary: oklch(0.912 0.011 220);
-  --secondary-foreground: oklch(0.226 0.009 215);
-  --muted: oklch(0.912 0.011 220);
-  --muted-foreground: oklch(0.524 0.014 212);
-  --accent: oklch(0.912 0.011 220);
-  --accent-foreground: oklch(0.226 0.009 215);
-  --destructive: oklch(0.505 0.17 26);
+  --background: oklch(0.97 0 0);
+  --foreground: oklch(0.226 0 0);
+  --card: oklch(0.942 0 0);
+  --card-foreground: oklch(0.226 0 0);
+  --popover: oklch(0.99 0 0);
+  --popover-foreground: oklch(0.226 0 0);
+  --primary: oklch(0.57 0.231 26);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.942 0 0);
+  --secondary-foreground: oklch(0.226 0 0);
+  --muted: oklch(0.942 0 0);
+  --muted-foreground: oklch(0.524 0 0);
+  --accent: oklch(0.942 0 0);
+  --accent-foreground: oklch(0.226 0 0);
+  --destructive: oklch(0.38 0.14 25);
   --radius: 0.75rem;
 
   /* ⚠️ 둘이 다른 값이다 — border는 장식 구분선(대비 낮아도 됨),
      input은 조작 요소의 경계라 3:1을 넘어야 한다. design.md § Theme. */
-  --border: oklch(0.84 0.015 220);
-  --input: oklch(0.524 0.014 212);
-  --ring: oklch(0.434 0.061 209);
+  --border: oklch(0.87 0 0);
+  --input: oklch(0.524 0 0);
+  --ring: oklch(0.57 0.231 26);
 
-  --scrim: oklch(0.226 0.009 215 / 0.72);
-  --on-media: oklch(0.97 0.004 220);
+  --scrim: oklch(0.226 0.009 26 / 0.72);
+  --on-media: oklch(0.97 0 0);
   --like: var(--primary);
 }
 
