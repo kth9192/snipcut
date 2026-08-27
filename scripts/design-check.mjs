@@ -1,0 +1,275 @@
+#!/usr/bin/env node
+// 디자인 시스템 검사 — `design.md`를 읽고 코드와 대조한다.
+//
+// 왜 스킬이 아니라 여기 있는가: hallmark를 걷어내자 `hallmark audit`이 같이 나갔다.
+// 스킬에 매달린 검사기는 스킬을 지우는 순간 동반 자살한다. AGENT.md 「기계로 강제할
+// 수 있는 규칙은 문서가 아니라 린트·테스트로 옮긴다」 — `docs-check.mjs`와 같은 계약이다.
+//
+// 계약: 위반은 stderr + exit 2. Claude Code는 exit 2일 때만 stderr를 모델 컨텍스트로
+// 되돌려준다 — exit 0으로 출력하면 아무도 읽지 않는다(`rules.md` R12).
+
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const MODE = process.argv[2] ?? "--all";
+
+const violations = [];
+const fail = (rule, message) => violations.push(`[${rule}] ${message}`);
+const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
+
+// node_modules·.next를 거르는 게 아니라 애초에 안 들어간다 — 저장소 전체를 recursive로
+// 훑으면 node_modules를 먼저 다 걷고 버리는 낭비가 된다.
+const SRC_DIRS = ["app", "components", "features", "hooks", "lib", "stores"];
+
+function sources(ext) {
+  const out = [];
+  const walk = (rel) => {
+    for (const name of readdirSync(path.join(ROOT, rel))) {
+      const child = `${rel}/${name}`;
+      if (statSync(path.join(ROOT, child)).isDirectory()) walk(child);
+      else if (ext.test(name)) out.push(child);
+    }
+  };
+  for (const dir of SRC_DIRS) walk(dir);
+  return out;
+}
+
+/** `--post-edit`에서만 값이 있다. 그 파일 하나만 검사한다는 뜻. */
+let TARGET = null;
+const scope = (files) => (TARGET ? files.filter((f) => f === TARGET) : files);
+
+// ── 검사 A — 금지 클래스 ────────────────────────────────────────────
+// `transition-all`: 무엇이 전이되는지 안 적으면 레이아웃 속성까지 딸려 간다.
+// `font-heading`: `--font-sans`의 별칭이라 영원히 무효 클래스다(`design.md` § Typography).
+//
+// ⚠️ 대상이 .tsx뿐인 건 의도다. .css에는 `@apply transition-all`이 0건이고(실측
+// 2026-08-26), globals.css 주석이 `font-heading`을 *설명*하느라 언급하므로 넣으면 오탐이다.
+
+const BANNED = [
+  [/\btransition-all\b/, "transition-all — 전이할 속성을 명시할 것"],
+  [
+    /(?<!-)\bfont-heading\b/,
+    "font-heading — 무효 별칭. @utility display로 이관하거나 삭제",
+  ],
+];
+
+function checkBannedClasses() {
+  for (const file of scope(sources(/\.tsx$/))) {
+    const lines = read(file).split("\n");
+    for (const [re, msg] of BANNED) {
+      lines.forEach((line, i) => {
+        if (re.test(line)) fail("A", `${file}:${i + 1} — ${msg}`);
+      });
+    }
+  }
+}
+
+// ── 검사 B — 무효 별칭 ──────────────────────────────────────────────
+// `@theme inline`의 `--x: var(--y)`에서 --y의 정의처가 없으면 그 별칭은 죽은 것이다.
+//
+// ⛔ 「자기참조를 실패로」가 아니다 — `--font-sans: var(--font-sans)`도 자기참조인데
+// 멀쩡히 돈다. `app/layout.tsx`의 localFont가 `variable`로 정의처를 만들기 때문이다.
+// 판정은 **자기참조**가 아니라 **정의처 없음**이다.
+
+const THEME_BLOCK = /@theme\s+inline\s*\{([\s\S]*?)\n\}/;
+
+function declarations(text) {
+  const out = new Map();
+  for (const m of text.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
+    if (!out.has(m[1])) out.set(m[1], m[2].trim());
+  }
+  return out;
+}
+
+function checkDeadAlias() {
+  if (TARGET && TARGET !== "app/globals.css") return;
+
+  const css = read("app/globals.css");
+  const theme = THEME_BLOCK.exec(css);
+  if (!theme) {
+    fail("B", "app/globals.css — @theme inline 블록을 못 찾았다");
+    return;
+  }
+
+  // 정의처는 둘뿐이다 ① @theme inline 바깥의 CSS 선언 ② next/font의 variable 옵션
+  const defined = new Set();
+  for (const [name, value] of declarations(css.replace(THEME_BLOCK, ""))) {
+    if (value !== `var(${name})`) defined.add(name);
+  }
+  for (const m of read("app/layout.tsx").matchAll(/variable:\s*"(--[\w-]+)"/g)) {
+    defined.add(m[1]);
+  }
+
+  const firstLine = css.slice(0, theme.index).split("\n").length;
+  theme[1].split("\n").forEach((line, i) => {
+    const m = /^\s*(--[\w-]+)\s*:\s*var\((--[\w-]+)\)\s*;/.exec(line);
+    if (!m || defined.has(m[2])) return;
+    const self = m[1] === m[2] ? " (자기참조)" : "";
+    fail(
+      "B",
+      `app/globals.css:${firstLine + i} — ${m[1]}: var(${m[2]})${self} — ${m[2]}의 정의처가 없다. 별칭이 죽었다`,
+    );
+  });
+}
+
+// ── 검사 C1 — design.md Exports ↔ globals.css :root ─────────────────
+// ⛔ 문자열로 비교하면 오탐 3건이 뜬다: prettier가 후행 0을 깎아 `0.940`→`0.94`,
+// `0.170`→`0.17`, `0.840`→`0.84`가 된다. **같은 값이 다른 문자열**이라 숫자로 정규화한다.
+
+const norm = (v) => v.replace(/[\d.]+/g, (n) => String(Number(n)));
+
+function checkTokenSync() {
+  if (TARGET && TARGET !== "app/globals.css" && TARGET !== "design.md") return;
+
+  const block = /## Exports[\s\S]*?```css\n([\s\S]*?)```/.exec(read("design.md"));
+  if (!block) {
+    fail("C1", "design.md — ## Exports의 css 블록을 못 찾았다");
+    return;
+  }
+
+  const spec = declarations(block[1]);
+  const live = declarations(read("app/globals.css").replace(THEME_BLOCK, ""));
+
+  for (const [token, want] of spec) {
+    if (!live.has(token)) {
+      fail("C1", `${token} — design.md에 있는데 globals.css :root에 없다`);
+    } else if (norm(live.get(token)) !== norm(want)) {
+      fail(
+        "C1",
+        `${token} — design.md \`${want}\` ↔ globals.css \`${live.get(token)}\``,
+      );
+    }
+  }
+}
+
+// ── 검사 C2 — design.md 표의 oklch ↔ 같은 행 hex ────────────────────
+// 표 안에서 자가당착이 나는 자리다. hex는 사람이 손으로 옮겨 적은 파생값이라 썩는다.
+// `app/opengraph-image.tsx`가 이 값을 그대로 쓰므로(Satori가 CSS 변수를 못 읽는다 —
+// `research.md` 「예외 3곳」) 틀리면 OG 이미지 색이 실제로 갈린다.
+
+function oklchToHex(L, C, H) {
+  const h = (H * Math.PI) / 180;
+  const a = C * Math.cos(h);
+  const b = C * Math.sin(h);
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const lin = [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+  const channel = (v) => {
+    const srgb = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+    return Math.round(Math.min(1, Math.max(0, srgb)) * 255)
+      .toString(16)
+      .padStart(2, "0");
+  };
+  return `#${lin.map(channel).join("")}`;
+}
+
+function checkHexSync() {
+  if (TARGET && TARGET !== "design.md") return;
+
+  const rows = read("design.md").matchAll(
+    /^\|\s*`([\w-]+)`\s*\|\s*`oklch\(([^)]+)\)`\s*\|\s*`(#[0-9a-fA-F]{6})`/gm,
+  );
+  for (const [, role, args, hex] of rows) {
+    const [L, C, H] = args.split("/")[0].trim().split(/\s+/).map(Number);
+    const want = oklchToHex(L, C, H);
+    if (want !== hex.toLowerCase()) {
+      fail(
+        "C2",
+        `design.md § Theme \`${role}\` — hex \`${hex}\`인데 oklch 환산값은 \`${want}\``,
+      );
+    }
+  }
+}
+
+// ── 검사 D — 색 리터럴 ──────────────────────────────────────────────
+// 토큰 밖의 색. 예외는 `research.md` 「예외 3곳」이 정본이다 — 토큰을 받을 수 없거나
+// (캐스케이드 밖) 받으면 안 되는(외부 브랜드 규격) 지점.
+//
+// ⚠️ **지금 0건이다**(실측 2026-08-26 · `slider.tsx` 토큰 이관으로 마지막 한 건이
+// 사라졌다). R15 — 걸릴 데이터가 없으면 검사는 틀려도 초록불이다. 이 검사만은
+// **반증 실행**(색 리터럴을 심어 빨간불을 본 뒤 되돌린다)으로 한 번 확인할 것.
+
+const LITERAL_EXCEPTIONS = new Set([
+  "components/curator-avatar.tsx", // 시드 해시로 만든 생성된 정체성 색 — 테마 토큰이 아니다
+  "app/opengraph-image.tsx", // Satori가 CSS 변수를 해석 못 함 — 팔레트와 손으로 동기
+  "components/googleButton.tsx", // 구글 브랜딩 가이드가 정확한 값을 못박는다
+]);
+
+const PALETTE =
+  "white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
+const PREFIX =
+  "text|bg|border|fill|stroke|ring|from|via|to|decoration|outline|accent|caret|divide";
+
+const LITERALS = [
+  [
+    new RegExp(`\\b(?:${PREFIX})-(?:${PALETTE})\\b`),
+    "Tailwind 팔레트 색 — 토큰(bg-card·text-muted-foreground …)을 쓸 것",
+  ],
+  [/#[0-9a-fA-F]{6}\b/, "하드코딩 hex — :root 토큰으로 옮길 것"],
+  [/\b(?:rgba?|hsla?)\(/, "하드코딩 색 함수 — :root 토큰으로 옮길 것"],
+];
+
+function checkColorLiterals() {
+  for (const file of scope(sources(/\.tsx$/))) {
+    if (LITERAL_EXCEPTIONS.has(file)) continue;
+    const lines = read(file).split("\n");
+    for (const [re, msg] of LITERALS) {
+      lines.forEach((line, i) => {
+        if (re.test(line)) fail("D", `${file}:${i + 1} — ${msg}`);
+      });
+    }
+  }
+}
+
+// ── 훅 배선 ─────────────────────────────────────────────────────────
+
+async function hookInput() {
+  if (process.stdin.isTTY) return {};
+  const chunks = [];
+  for await (const chunk of process.stdin) chunks.push(chunk);
+  const raw = Buffer.concat(chunks).toString("utf8").trim();
+  if (!raw) return {};
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return {};
+  }
+}
+
+const input = await hookInput();
+
+// PostToolUse — 편집한 게 .tsx·.css·design.md가 아니면 아무 일도 하지 않는다.
+// ⚠️ 그리고 **그 파일 하나만** 본다(TARGET). 전체를 훑으면 내가 안 건드린 위반이
+// 매 편집마다 딸려 나와 정작 방금 만든 위반이 묻힌다.
+if (MODE === "--post-edit") {
+  const edited = input?.tool_input?.file_path ?? "";
+  const rel = path
+    .relative(ROOT, path.resolve(ROOT, edited))
+    .replaceAll("\\", "/");
+  if (!/\.(tsx|css)$/.test(rel) && rel !== "design.md") process.exit(0);
+  TARGET = rel;
+}
+
+// Stop — 훅이 부른 continue에서 또 걸리면 무한루프다. 턴당 한 번만 건다.
+if (MODE === "--stop" && input?.stop_hook_active) process.exit(0);
+
+checkBannedClasses(); // A
+checkDeadAlias(); // B
+checkTokenSync(); // C1
+checkHexSync(); // C2
+checkColorLiterals(); // D
+
+if (violations.length > 0) {
+  console.error(
+    `디자인 검사 실패 — ${violations.length}건 (design.md § 준수 검사)\n`,
+  );
+  for (const v of violations) console.error(`  ${v}\n`);
+  process.exit(2);
+}
