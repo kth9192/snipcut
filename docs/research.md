@@ -388,6 +388,31 @@ Pretendard 자가호스팅(`next/font/local`, variable woff2 `app/fonts/`) **하
 >
 > ⚠️ **`plan.md` 「불변 제약」의 「하드코딩 hex 금지 — 예외 4곳」도 3곳으로 읽어야 한다.**
 
+### 검사 — `scripts/design-check.mjs`가 지키는 것 (2026-08-26)
+
+훅(`Stop`·`PostToolUse`)이 돌린다. `--post-edit`는 **편집한 파일 하나만**, `--stop`은 전체를 본다. 위반은 stderr + exit 2(R12).
+
+| | 검사 | 예외 |
+|---|---|---|
+| A | `transition-all` · `font-heading` 금지(`.tsx`만) | — |
+| B | `@theme inline` 별칭 중 **자기참조 + 정의처 없음** | 정의처는 둘: `:root` 선언 · `layout.tsx`의 `variable` |
+| C1 | `design.md` Exports ↔ `:root` oklch | 값은 **숫자로** 비교 |
+| C2 | `design.md` 표의 oklch ↔ 같은 행 hex | hex가 `—`인 행은 제외 |
+| D | 색 리터럴(Tailwind 팔레트 · hex · rgb/hsl) | 위 「예외 3곳」 |
+
+**⚠️ 검사가 *안* 보는 것** — 「스탬프 누락」(`design.md` § 준수 검사엔 적혀 있다) · `dark:` 금지 · `.css`의 `transition-all`. 셋 다 **지금 0건이라 넣으면 R15**에 걸린다(반증 실행이 딸린다).
+
+**⚠️ 밟은 함정 넷** — 전부 실측이고 재발한다.
+
+- **A를 `.css`까지 넓히면 오탐** — `globals.css` 주석이 `font-heading`을 *설명*하느라 언급한다
+- **C1을 문자열로 비교하면 오탐** — 프리티어가 후행 0을 깎는다(`0.940`→`0.94`)
+- **`globSync`(Node 22)는 stderr에 ExperimentalWarning** — 훅이 stderr를 모델에게 되돌리므로 경고가 위반 목록에 섞인다. `readdirSync`를 쓴다
+- **`@utility`와 Tailwind 유틸은 특정성이 같아 「소스 순서」가 판정** — `.display`가 `.text-xl`보다 뒤에 나와서 `line-height: 1.1`이 이긴다. 순서가 반대였으면 조용히 죽었다
+
+**`@custom-variant dark (&:is(.dark *))`의 역할이 바뀌었다** — `dark:` 23개를 걷어 0개가 됐으므로 「잔여를 끄는 뚜껑」이 아니라 **「앞으로 누가 쓰는 `dark:`를 막는 뚜껑」**이다. 지우면 `prefers-color-scheme`가 살아난다.
+
+**스탬프** — `/* design.md 준수 · 패밀리: <도구·관리|문서|발견> */`. **11곳**(도구·관리 5 · 문서 2 · 발견 3 + `app/me/page.tsx`). `app/layout.tsx`는 **루트 셸이라 패밀리가 하나로 안 정해져 제외**했다.
+
 ---
 
 ## 잔여 이슈 / 백로그
