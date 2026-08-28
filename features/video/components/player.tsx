@@ -1,5 +1,6 @@
 import { Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+
 import ReactPlayer from "react-player";
 
 interface PlayerProps {
@@ -10,6 +11,9 @@ interface PlayerProps {
   loop?: boolean;
   mute?: boolean;
   playerRef?: React.RefObject<HTMLVideoElement | null>;
+  volume?: number;
+  onPlayingChange?: (playing: boolean) => void;
+  children?: React.ReactNode;
 }
 
 const Player = ({
@@ -20,6 +24,9 @@ const Player = ({
   playerRef,
   mute = true,
   loop = true,
+  volume = 1,
+  onPlayingChange,
+  children,
 }: PlayerProps) => {
   const durationReported = useRef(false);
   const startedRef = useRef(false);
@@ -98,9 +105,16 @@ const Player = ({
         ref={ref}
         src={videoUrl}
         muted={mute}
+        volume={volume}
         controls={false}
-        onPlay={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
+        onPlay={() => {
+          setIsPlaying(true);
+          onPlayingChange?.(true);
+        }}
+        onPause={() => {
+          setIsPlaying(false);
+          onPlayingChange?.(false);
+        }}
       />
 
       <button
@@ -114,6 +128,9 @@ const Player = ({
           </span>
         )}
       </button>
+      <div className="absolute inset-x-0 z-20 bottom-0 pointer-events-none">
+        {children}
+      </div>
     </div>
   );
 };

@@ -15,7 +15,7 @@ import { useCopyToast } from "../hooks/use-copy-toast";
 import useVideoHotkeys from "../hooks/use-video-hotkeys";
 import { ClipDetail } from "../types/video";
 import { convertIndicatorFormat, formatClipDate } from "../utils/time";
-import Player from "./player";
+import ClipStage from "./clip-stage";
 
 interface ClipViewerProps {
   clip: ClipDetail;
@@ -142,11 +142,11 @@ function ClipViewer({ clip, isLoggedIn }: ClipViewerProps) {
       </div>
 
       <div className="overflow-hidden rounded-xl border border-border">
-        <Player
+        <ClipStage
           videoUrl={clip.videoUrl}
-          currentMin={clip.startAt}
-          currentMax={clip.endAt}
-          onDurationChange={() => {}}
+          startAt={clip.startAt}
+          endAt={clip.endAt}
+          playerRef={playerRef}
         />
       </div>
 
