@@ -9,7 +9,7 @@
 | R1 | 의존성 업그레이드 | `package.json` `pnpm-lock.yaml` | 프레임워크 → 런타임 → 언어 순. 위에서 아래로 |
 | R2 | 작업 순서 | — | 실패가 예측되면 미리 순서를 바꾼다 |
 | R3 | 스토어·훅 명명 | 린트 | `use` 접두사 필수. **→ 린트로 승격됨**(`eslint.config.mjs`) |
-| R4 | 진척 판정 | — | 선결정 ✅ ≠ 구현 완료. 체크박스 말고 **산출물**과 대조 — 도구·스킬도 같다 |
+| R4 | 진척 판정 | `features/video/components/player.tsx` | 선결정 ✅ ≠ 구현 완료. 체크박스 말고 **산출물**과 대조 — 도구·스킬도 같다. `playing` prop 금지 |
 | R5 | 훅의 전제·플래그 | `hooks/*` `features/*/hooks/*` | 능력은 명시 주입, 정책 플래그는 fail-closed |
 | R6 | 문서의 잔여 메모 | `docs/*.md` | 착수 전 도구로 재검증. 해소됐으면 즉시 삭제 |
 | R7 | nullable 컬럼 | `prisma/schema.prisma` `app/api/**/route.ts` | select에 넣으면 값은 `null` → zod는 `.nullish()` |
@@ -122,7 +122,9 @@ babel.transformSync(src, { plugins: [["babel-plugin-react-compiler", {}]] })  //
 - 선결정의 ✅는 "방향이 확정됨"이지 "그 방식으로 구현됨"이 아니다.
 - 구현 상태는 K-체크리스트(`[ ]`)로 별도 추적하고, 진척 점검은 **plan 체크박스가 아니라 코드와 대조**해 판정한다.
 - **「도구·스킬을 쓰기로 했다」와 「적용됐다」도 같은 간극이다.** 산출물에 흔적을 남기는 도구라면 **그 흔적을 확인하는 것이 완료 판정**이다 — 보고를 믿지 말 것.
-- ⚠️ **이 절의 발생 상황 1은 `Player.tsx`에 대한 것이고 지금도 유효하다** — play/pause는 **imperative `ref`**이지 controlled `playing` prop이 아니다. 피드 작업에서 재생 제어 prop이 필요해지면 **controlled 바인딩이 아니라 「반응형 신호 + 내부 imperative 실행」**으로 간다(`plan.md` 「`/explore` 피드 전환」).
+- ⚠️ **이 절의 발생 상황 1은 `Player.tsx`에 대한 것이고 지금도 유효하다** — play/pause는 **imperative `ref`**이지 controlled `playing` prop이 아니다. 피드 작업에서 재생 제어 prop이 필요해지면 **controlled 바인딩이 아니라 「반응형 신호 + 내부 imperative 실행」**으로 간다(`plan.md` 「발견 표면 — 피드 전환 + 영상 컨트롤러」).
+- 🔴 **그 위험은 우리 코드가 아니라 라이브러리 안에 있다**(실측 2026-08-27) — `react-player@3.4`의 `dist/Player.js`에 **의존성 배열 없는 `useEffect`**가 있고, 매 렌더마다 `playing`이 `true`면 `play()`를 `false`면 `pause()`를 부른다. **넘기는 순간 렌더 하나가 사용자의 수동 정지를 덮는다** — 발생 상황 1의 desync에 기계적 원인이 있었던 것이고, 「코드가 선결정에서 흘렀다」로만 적어둔 탓에 **원인이 아니라 증상만 기록돼 있었다.** 지금 `Player`가 그 prop을 안 넘겨 `undefined`로 두 분기를 모두 건너뛰는 게 **우연이 아니라 유일하게 안전한 상태**다.
+- ✅ **같은 effect가 `volume`·`playbackRate`는 단순 대입으로 처리한다** — 그쪽은 prop으로 넘겨도 안전하다. **위험한 건 `playing` 하나**이므로 「react-player에 prop을 넘기지 마라」로 넓히면 안 된다.
 
 ---
 
