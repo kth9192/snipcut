@@ -9,17 +9,6 @@
 @custom-variant dark (&:is(.dark *));
 @plugin "@tailwindcss/forms";
 
-/* 100vw는 스크롤바 폭을 포함해서 세로 스크롤바가 뜨는 데스크톱마다 가로 스크롤이
-   실제로 생긴다. clip은 hidden과 달리 스크롤 컨테이너를 안 만들어 sticky를 안 깬다. */
-html {
-  min-width: 100%;
-}
-
-html,
-body {
-  overflow-x: clip;
-}
-
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);
