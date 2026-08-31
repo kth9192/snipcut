@@ -9,8 +9,7 @@
  * 한쪽만 바뀌면 sitemap이 noindex 페이지를 제출해 Search Console이 모순을 경고한다.
  * (`some`과 `count > 0`은 같은 말이라 표현이 달라도 뜻은 안 갈린다.)
  *
- * ⚠️ 클립의 `lastModified`가 반쪽이다 — `Video`엔 `createAt`뿐이라 제목·구간을 고쳐도
- * 안 움직인다. `duration` 마이그레이션 때 `updatedAt`을 같이 붙이고 여기를 한 줄 고친다.
+
  */
 
 import { APP_URL } from "@/lib/appUrl";
@@ -25,7 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [clips, curators] = await Promise.all([
     client.video.findMany({
       where: { isPublic: true },
-      select: { id: true, createAt: true },
+      select: { id: true, updatedAt: true },
     }),
 
     client.user.findMany({
@@ -41,7 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${APP_URL}/terms` },
     ...clips.map((clip) => ({
       url: `${APP_URL}/clip/${clip.id}`,
-      lastModified: clip.createAt,
+      lastModified: clip.updatedAt,
     })),
     ...curators.map((curator) => ({
       url: `${APP_URL}/curator/${curator.id}`,
