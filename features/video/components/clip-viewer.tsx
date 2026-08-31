@@ -141,14 +141,12 @@ function ClipViewer({ clip, isLoggedIn }: ClipViewerProps) {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-border">
-        <ClipStage
-          videoUrl={clip.videoUrl}
-          startAt={clip.startAt}
-          endAt={clip.endAt}
-          playerRef={playerRef}
-        />
-      </div>
+      <ClipStage
+        videoUrl={clip.videoUrl}
+        startAt={clip.startAt}
+        endAt={clip.endAt}
+        playerRef={playerRef}
+      />
 
       <div className="mt-12 flex flex-col items-center gap-2">
         <Button asChild size="lg">

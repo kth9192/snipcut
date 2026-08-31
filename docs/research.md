@@ -129,11 +129,11 @@ app/                          # api/ 라우트는 아래 「API 명세」 표 �
 features/{auth,curator,video}/  # api·components·hooks·stores·types·utils 하위 분리
 ├─ auth/components/profileForm.tsx    # 닉네임(2~20자 필수)+소개(160자, 선택) 통합 폼 — updateUser 1회
 ├─ curator/types/curator.ts           # CuratorProfile — 서버 페이지 → 뷰 prop 계약(런타임 파서 없음)
-├─ video/components/player.tsx        # react-player 3 래퍼 (currentTime 폴링 루프) — 순수 UI, store 미참조. 크롬은 children으로 받아 얹기만 한다
-├─ video/components/clip-stage.tsx    # 상세(→피드)의 조립 — 상태(isPlaying·volume·isMuted)만 소유하고 크롬은 ClipChrome에 넘긴다
-├─ video/components/clip-chrome.tsx   # 영상 위 오버레이 크롬 — 타임바 + 재생·음소거·볼륨. 그라디언트와 pointer-events를 여기서 한 번만 연다
+├─ video/components/player.tsx        # react-player 3 래퍼 (currentTime 폴링 루프) — 순수 UI, store 미참조. **밖으로 아무것도 안 내보낸다**(children·onPlayingChange 없음). 영상 전체를 덮는 버튼이 유일한 재생 토글이고 aria-label도 거기 하나뿐이다
+├─ video/components/clip-stage.tsx    # 상세(→피드)의 조립 — 프레임 격자(레터박스·스테이지·레터박스) 소유 + volume·isMuted. 스테이지가 가운데 행, 크롬이 하단 행
+├─ video/components/clip-chrome.tsx   # 하단 레터박스 행 — 타임바 + 음소거·볼륨. **재생 버튼은 없다**(영상 자체가 컨트롤러). 스테이지와 행이 달라 겹칠 수가 없어 z 순서·pointer-events가 필요 없다
 ├─ video/components/clip-timebar.tsx  # 진행 표시 겸 탐색 — rAF로 scaleX 직접 쓰기(state 미경유). 드래그 중 영상을 세워 player의 루프 폴링과 안 싸운다. ⚠️ scale-* 유틸을 붙이면 안 된다(v4는 scale 프로퍼티라 인라인 transform과 합성돼 폭이 0이 된다)
-├─ video/components/volume-slider.tsx # react-range. 바탕이 영상 위 scrim이라 색 기준은 --on-media. 알파는 color-mix(`/25`는 Tailwind 문법이라 CSS에서 깨진다)
+├─ video/components/volume-slider.tsx # react-range. 바탕이 어두운 프레임(--stage)이라 색 기준은 --on-media. 알파는 color-mix(`/25`는 Tailwind 문법이라 CSS에서 깨진다)
 ├─ video/hooks/use-video-hotkeys.ts   # editable 플래그로 편집키 게이트 — fail-closed(R5)
 ├─ video/components/clip.tsx          # 내 클립 행 — onSelect **필수 prop**(옵셔널로 되돌리지 말 것, 아래)
 ├─ video/components/clip-card.tsx     # 갤러리 카드 — PublicClip. 작성자 줄은 showAuthor로 제어(프로필에선 off)

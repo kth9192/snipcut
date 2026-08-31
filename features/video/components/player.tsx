@@ -12,8 +12,6 @@ interface PlayerProps {
   mute?: boolean;
   playerRef?: React.RefObject<HTMLVideoElement | null>;
   volume?: number;
-  onPlayingChange?: (playing: boolean) => void;
-  children?: React.ReactNode;
 }
 
 const Player = ({
@@ -25,8 +23,6 @@ const Player = ({
   mute = true,
   loop = true,
   volume = 1,
-  onPlayingChange,
-  children,
 }: PlayerProps) => {
   const durationReported = useRef(false);
   const startedRef = useRef(false);
@@ -97,7 +93,7 @@ const Player = ({
   };
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-lg">
+    <div className="relative aspect-video w-full">
       <ReactPlayer
         className="absolute inset-0 h-full w-full pointer-events-none"
         width="100%"
@@ -109,17 +105,17 @@ const Player = ({
         controls={false}
         onPlay={() => {
           setIsPlaying(true);
-          onPlayingChange?.(true);
         }}
         onPause={() => {
           setIsPlaying(false);
-          onPlayingChange?.(false);
         }}
       />
 
+      {/* 영상 자체가 컨트롤러다 — 크롬에 재생 버튼이 없으므로 이름은 여기 하나뿐이다 */}
       <button
         type="button"
         onClick={togglePlay}
+        aria-label={isPlaying ? "정지" : "재생"}
         className="absolute inset-0 z-10 flex items-center justify-center bg-transparent transition-colors hover:bg-scrim/25"
       >
         {!isPlaying && (
@@ -128,9 +124,6 @@ const Player = ({
           </span>
         )}
       </button>
-      <div className="absolute inset-x-0 z-20 bottom-0 pointer-events-none">
-        {children}
-      </div>
     </div>
   );
 };

@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { getTrackBackground, Range } from "react-range";
 
 interface VolumeSliderProps {

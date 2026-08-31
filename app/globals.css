@@ -39,6 +39,7 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 
   --color-scrim: var(--scrim);
+  --color-stage: var(--stage);
   --color-on-media: var(--on-media);
   --color-like: var(--like);
 
@@ -51,6 +52,7 @@
 :root {
   --background: oklch(0.97 0 0);
   --foreground: oklch(0.226 0 0);
+  --stage: oklch(0.226 0 0);
   --card: oklch(0.942 0 0);
   --card-foreground: oklch(0.226 0 0);
   --popover: oklch(0.99 0 0);
