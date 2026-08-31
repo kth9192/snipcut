@@ -130,9 +130,10 @@ features/{auth,curator,video}/  # api·components·hooks·stores·types·utils �
 ├─ auth/components/profileForm.tsx    # 닉네임(2~20자 필수)+소개(160자, 선택) 통합 폼 — updateUser 1회
 ├─ curator/types/curator.ts           # CuratorProfile — 서버 페이지 → 뷰 prop 계약(런타임 파서 없음)
 ├─ video/components/player.tsx        # react-player 3 래퍼 (currentTime 폴링 루프) — 순수 UI, store 미참조. 크롬은 children으로 받아 얹기만 한다
-├─ video/components/clip-stage.tsx    # 상세(→피드)의 조립 — Player + 바닥 바. isPlaying·volume·isMuted 소유
-├─ video/components/clip-timebar.tsx  # 진행 표시 겸 탐색 — rAF로 scaleX 직접 쓰기(state 미경유). 드래그 중 영상을 세워 player의 루프 폴링과 안 싸운다
-├─ video/components/volume-slider.tsx # react-range. 트랙 빈 쪽이 --input인 건 조작 요소 경계 3:1 때문
+├─ video/components/clip-stage.tsx    # 상세(→피드)의 조립 — 상태(isPlaying·volume·isMuted)만 소유하고 크롬은 ClipChrome에 넘긴다
+├─ video/components/clip-chrome.tsx   # 영상 위 오버레이 크롬 — 타임바 + 재생·음소거·볼륨. 그라디언트와 pointer-events를 여기서 한 번만 연다
+├─ video/components/clip-timebar.tsx  # 진행 표시 겸 탐색 — rAF로 scaleX 직접 쓰기(state 미경유). 드래그 중 영상을 세워 player의 루프 폴링과 안 싸운다. ⚠️ scale-* 유틸을 붙이면 안 된다(v4는 scale 프로퍼티라 인라인 transform과 합성돼 폭이 0이 된다)
+├─ video/components/volume-slider.tsx # react-range. 바탕이 영상 위 scrim이라 색 기준은 --on-media. 알파는 color-mix(`/25`는 Tailwind 문법이라 CSS에서 깨진다)
 ├─ video/hooks/use-video-hotkeys.ts   # editable 플래그로 편집키 게이트 — fail-closed(R5)
 ├─ video/components/clip.tsx          # 내 클립 행 — onSelect **필수 prop**(옵셔널로 되돌리지 말 것, 아래)
 ├─ video/components/clip-card.tsx     # 갤러리 카드 — PublicClip. 작성자 줄은 showAuthor로 제어(프로필에선 off)
