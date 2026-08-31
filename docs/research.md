@@ -344,24 +344,29 @@ shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 �
 
 색 변경은 반드시 1단계(`:root` CSS 변수)에서만. 하드코딩 hex·비시스템 Tailwind 클래스 금지.
 
-⚠️ **`--footer`/`--footer-foreground`는 잠정 토큰이다** — 값이 `--card`와 **같고** `footer.tsx` 5곳이 쓰고 있어 아직 못 지운다. `bg-card`/`text-card-foreground`로 옮긴 뒤 삭제한다(`plan.md` 1).
+✅ **`--footer`/`--footer-foreground`는 없어졌다**(실측 2026-08-31) — `globals.css`에 0건이고 `footer.tsx`는 `bg-card`/`text-card-foreground`를 쓴다. 예정돼 있던 이관이 끝난 것이라 이 줄도 닫는다.
 
 ### 다크 — 없다. 다만 지우면 안 되는 줄이 하나 있다
 
 라이트 단일이고 **`.dark` 블록 33줄은 삭제됐다**(2026-08-26). 도달 경로가 0곳이었다 — 테마 프로바이더도, `html`에 `dark`를 붙이는 코드도 없었다. 다크 도입 자체가 기각됐고(`done.md`), 색이 전부 의미 토큰을 지나므로 **나중에 붙이는 건 블록 하나 추가지 리팩터가 아니다.**
 
-⚠️ **`@custom-variant dark (&:is(.dark *))` 줄은 지우면 안 된다.** 지우면 Tailwind 기본 dark 변형(`prefers-color-scheme`)이 살아나고 `components/ui/*`에 남은 **`dark:` 24개가 OS 다크 사용자에게만 켜진다.** shadcn 기본 다크 팔레트를 전제로 쓰인 것이라 우리 팔레트가 아니다. 24개를 걷는 게 예정된 작업이고(`plan.md` 1), **그때까지 이 줄이 마개다.**
+⚠️ **`@custom-variant dark (&:is(.dark *))` 줄은 지우면 안 된다.** 지우면 Tailwind 기본 dark 변형(`prefers-color-scheme`)이 살아난다.
 
-### 서체 배선 — 별칭 둘이 무효다
+**근거가 바뀌었다**(실측 2026-08-31) — 여기 오래 「`components/ui/*`에 `dark:` 24개가 남았고 걷는 게 예정된 작업」이라 적혀 있었는데 **지금 `dark:`는 0개다**(2026-08-26에 23개를 걷었다). 그래서 이 줄은 **남은 24개를 막는 마개가 아니라, 앞으로 누가 쓸 `dark:`가 OS 다크 사용자에게만 조용히 켜지는 걸 막는 예방 장치**다. 지울 이유가 없으므로 결론은 그대로이나 **이유가 다르다.** 정본은 `app/globals.css:5` 주석이고 그쪽이 내내 맞게 적혀 있었다 — **파생 가능한 수치를 문서에 복사해 둔 대가다**(AGENT.md 「문서 규칙」).
 
-Pretendard 자가호스팅(`next/font/local`, variable woff2 `app/fonts/`) **하나뿐**이다. 한·영 단일 패밀리라 위계는 weight로 준다. 그런데 `@theme inline`의 별칭 둘이 아무 일도 안 한다:
+### 서체 배선 — 지금 별칭은 하나뿐이고, 그건 무효가 아니라 잉여다
 
-| 별칭 | 상태 | 처방 |
-|---|---|---|
-| `--font-heading: var(--font-sans)` | 서체 차별이 아니라 **무효 별칭** — `font-heading` 3곳이 no-op | `@utility display`(800 · 자간 −0.03em). 이관 3곳 잔여 |
-| `--font-mono: var(--font-mono)` | **자기참조 순환이라 값 자체가 무효** | mono 서체를 실제로 로드해야 한다 |
+Pretendard 자가호스팅(`next/font/local`, variable woff2 `app/fonts/`) **하나뿐**이다. 한·영 단일 패밀리라 위계는 weight로 준다. `@theme inline`의 서체 별칭 현황(실측 2026-08-31):
 
-⚠️ **`--font-mono` 순환은 `font-mono`만 죽이는 게 아니다**(2026-08-26 실측 · postcss 직접 호출). Tailwind preflight의 `--default-mono-font-family`가 같은 변수를 지나므로 **`code`·`pre`·`kbd`도 지금 monospace가 아니다.** 변수가 *정의는* 돼 있어서 `var(…, ui-monospace…)` 폴백도 안 걸린다 — 순환이라 무효화되고 부모 서체(Pretendard)를 물려받는다. `design.md`가 **「mono = 시간·계측 전용」을 규정하는데 실을 서체가 없다** — 문서가 약속하고 코드에 도달 경로가 없는 **네 번째** 사례다(`product.md` 「⚠️ 문서가 약속한 것에 도달할 경로가 없다」).
+| 별칭 | 상태 |
+|---|---|
+| `--font-sans: var(--font-sans)` | **정상.** 자기참조지만 `app/layout.tsx`의 `localFont({ variable })`가 정의처다 |
+| `--font-heading: var(--font-sans)` | **잉여.** 값이 나오지만 `font-sans`와 구별이 안 된다. 사용처 **0곳** |
+| ~~`--font-mono: var(--font-mono)`~~ | **삭제됨**(2026-08-26). 정의처 없는 자기참조였다 |
+
+⚠️ **판정 기준은 「자기참조」가 아니라 「정의처 없음」이다.** 위 첫 두 행이 그 차이다 — 같은 모양인데 하나는 정상이고 하나는 잉여이며, 무효였던 건 정의처가 없던 셋째뿐이었다. **「자기참조를 실패로」 짰으면 검사가 첫 줄부터 오탐이었다.** `scripts/design-check.mjs`의 `checkDeadAlias`가 이 기준으로 돈다 — 경위는 `rules.md` **R21**.
+
+✅ **`--font-mono` 삭제로 `code`·`pre`·`kbd`가 살아났다.** 그 순환이 Tailwind preflight의 `--default-mono-font-family`를 지나 셋을 함께 죽이고 있었고, 변수가 *정의는* 돼 있어서 `var(…, ui-monospace…)` 폴백조차 안 걸렸다. 지우자 기본 스택이 복구됐다. **`design.md`의 「mono = 시간·계측 전용」은 이제 실행 가능하다** — 다만 나오는 건 OS 기본 monospace이고 전용 서체는 아직 안 골랐다.
 
 ### 파괴적 액션 — 신호는 색이 아니라 배치·문구·확인이다
 
