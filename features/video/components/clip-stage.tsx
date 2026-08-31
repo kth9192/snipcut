@@ -1,9 +1,6 @@
 import React, { useState } from "react";
+import ClipChrome from "./clip-chrome";
 import Player from "./player";
-import ClipTimebar from "./clip-timebar";
-import { Button } from "@/components/ui/button";
-import { PauseIcon, PlayIcon, Volume2, VolumeOff } from "lucide-react";
-import VolumeSlider from "./volume-slider";
 
 interface ClipStageProps {
   videoUrl: string;
@@ -52,35 +49,18 @@ function ClipStage({ videoUrl, startAt, endAt, playerRef }: ClipStageProps) {
         mute={isMuted}
         onPlayingChange={setIsPlaying}
       >
-        <ClipTimebar playerRef={playerRef} startAt={startAt} endAt={endAt} />
-      </Player>
-
-      <div className="flex items-center gap-1 px-2 py-2">
-        <Button
-          variant={"ghost"}
-          size="icon"
-          onClick={handleTogglePlaying}
-          aria-label={isPlaying ? "정지" : "재생"}
-        >
-          {isPlaying ? <PauseIcon /> : <PlayIcon />}
-        </Button>
-
-        <Button
-          variant={"ghost"}
-          size={"icon"}
-          onClick={handleToggleMute}
-          aria-label={isMuted ? "음소거 해제" : "음소거"}
-          aria-pressed={isMuted}
-        >
-          {isMuted ? <VolumeOff /> : <Volume2 />}
-        </Button>
-
-        <VolumeSlider
-          value={volume}
-          onChange={handleVolumeChange}
+        <ClipChrome
+          playerRef={playerRef}
+          startAt={startAt}
+          endAt={endAt}
+          isPlaying={isPlaying}
           isMuted={isMuted}
+          volume={volume}
+          onTogglePlaying={handleTogglePlaying}
+          onToggleMute={handleToggleMute}
+          onVolumeChange={handleVolumeChange}
         />
-      </div>
+      </Player>
     </div>
   );
 }

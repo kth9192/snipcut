@@ -9,12 +9,17 @@ interface VolumeSliderProps {
   isMuted: boolean;
 }
 
-// getTrackBackground()는 문자열 보간만 하고 색을 파싱하지 않으므로 CSS 변수를
-// 그대로 넣을 수 있다(slider.tsx의 2026-08-26 실측). 값이 하나라 색은 둘이다.
-// 빈 쪽이 --border가 아니라 --input인 이유: 조작 요소의 경계는 3:1을 넘어야 한다
-// (globals.css 주석). --border는 지면 대비가 1.3:1이라 볼륨 0에서 트랙이 묻힌다.
-const COLORS = ["var(--foreground)", "var(--input)"];
-const MUTED_COLORS = ["var(--muted-foreground)", "var(--input)"];
+// 바탕이 영상 위 scrim이라 기준이 --on-media다. 지면 토큰(--foreground/--input)을
+// 쓰면 어두운 바탕에 어두운 트랙이 되어 반대로 간다.
+// ⚠️ 알파는 color-mix로 준다 — `var(--x)/25`는 Tailwind 문법이고 CSS가 아니다.
+// getTrackBackground()는 파싱 없이 보간만 하므로 그대로 linear-gradient에 박히고,
+// 색 하나가 무효면 그라디언트 전체가 무효라 트랙이 통째로 사라진다.
+const EMPTY = "color-mix(in oklab, var(--on-media) 30%, transparent)";
+const COLORS = ["var(--on-media)", EMPTY];
+const MUTED_COLORS = [
+  "color-mix(in oklab, var(--on-media) 55%, transparent)",
+  EMPTY,
+];
 
 function VolumeSlider({ value, onChange, isMuted }: VolumeSliderProps) {
   return (
@@ -22,7 +27,7 @@ function VolumeSlider({ value, onChange, isMuted }: VolumeSliderProps) {
       min={0}
       max={1}
       step={0.01}
-      label="볼륢"
+      label="볼륨"
       values={[value]}
       onChange={([v]) => onChange(v)}
       renderTrack={({ props, children }) => (
@@ -51,7 +56,7 @@ function VolumeSlider({ value, onChange, isMuted }: VolumeSliderProps) {
         <div
           key={key}
           {...thumbProps}
-          className="size-3 rounded-full bg-foreground"
+          className="size-3 rounded-full bg-on-media"
           style={thumbProps.style}
         />
       )}

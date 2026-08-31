@@ -18,6 +18,7 @@ const DRAG_SLOP = 3;
 function ClipTimebar({ playerRef, startAt, endAt }: ClipTimebarProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const fillRef = useRef<HTMLDivElement | null>(null);
+  const thumbRef = useRef<HTMLDivElement | null>(null);
 
   // 드래그 여부는 state가 아니라 ref다 — state로 두면 드래그 시작·종료마다
   // 리렌더가 나고, 이 컴포넌트가 rAF로 사는 이유가 그걸 피하려는 것이다.
@@ -32,6 +33,8 @@ function ClipTimebar({ playerRef, startAt, endAt }: ClipTimebarProps) {
   const paint = useCallback(
     (r: number) => {
       if (fillRef.current) fillRef.current.style.transform = `scaleX(${r})`;
+      if (thumbRef.current)
+        thumbRef.current.style.transform = `translateX(${r * 100}%)`;
       const track = trackRef.current;
       if (!track) return;
 
@@ -153,16 +156,24 @@ function ClipTimebar({ playerRef, startAt, endAt }: ClipTimebarProps) {
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
       onKeyDown={handleKeyDown}
-      className="pointer-events-auto flex h-6 cursor-pointer touch-none items-end focus-visible:outline-2 focus-visible:outline-on-media"
+      className="group relative flex h-8 w-full cursor-pointer touch-none items-center focus-visible:outline-2 focus-visible:outline-on-media"
     >
       <div
-        className="bg-on-media/25 w-full h-1  overflow-hidden pointer-events-none"
+        className="bg-on-media/30 h-1 w-full overflow-hidden transition-transform group-hover:scale-y-[2] group-focus-visible:scale-y-[2]"
         aria-hidden="true"
       >
         <div
           ref={fillRef}
-          className="bg-on-media w-full h-full origin-left scale-x-0 "
+          className="bg-on-media w-full h-full origin-left "
+          style={{ transform: "scaleX(0)" }}
         ></div>
+      </div>
+      <div
+        ref={thumbRef}
+        className="pointer-events-none absolute inset-x-0 top-1/2 h-0"
+        style={{ transform: "translateX(0)" }}
+      >
+        <div className="bg-on-media absolute left-0 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform group-hover:scale-125" />
       </div>
     </div>
   );
