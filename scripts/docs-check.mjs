@@ -7,7 +7,15 @@
 // 계약: 위반은 stderr + exit 2. Claude Code는 exit 2일 때만 stderr를 모델
 // 컨텍스트로 되돌려준다 — exit 0으로 출력하면 아무도 읽지 않는다(rules.md R12).
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,6 +24,9 @@ const MODE = process.argv[2] ?? "--all";
 
 const violations = [];
 const fail = (rule, message) => violations.push(`[${rule}] ${message}`);
+
+// 알림은 위반이 아니다 — 계약이 흐려지지 않게 배열도 출력 머리말도 따로 둔다(검사 7).
+const notices = [];
 
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
 
@@ -135,20 +146,137 @@ function surfaceExists(ref) {
     .some((entry) => existsSync(path.join(ROOT, base, entry.name, ...rest)));
 }
 
-function checkRuleSurfaces() {
+/** 색인표 한 행 = { id, area, surfaces[], gist }. 검사 3과 검사 7이 공유한다.
+ *  「린트」·「—」처럼 백틱이 없는 칸은 경로가 아니므로 surfaces가 빈 배열이 된다. */
+function ruleIndex() {
+  const rows = [];
   for (const line of contentLines(read("docs/rules.md"))) {
-    const row = line.match(/^\|\s*(R\d+)\s*\|[^|]*\|([^|]*)\|/);
-    if (!row) continue;
+    if (!/^\|\s*R\d+\s*\|/.test(line)) continue;
+    const cell = line.split("|").map((c) => c.trim());
+    rows.push({
+      id: cell[1],
+      area: cell[2],
+      // `/design.md`는 저장소 루트다
+      surfaces: [...cell[3].matchAll(/`([^`\n]+)`/g)].map(([, s]) =>
+        s.trim().replace(/^\//, ""),
+      ),
+      gist: cell[4] ?? "",
+    });
+  }
+  return rows;
+}
 
-    for (const [, span] of row[2].matchAll(/`([^`\n]+)`/g)) {
-      const ref = span.trim().replace(/^\//, ""); // `/design.md`는 저장소 루트다
+function checkRuleSurfaces() {
+  for (const { id, surfaces } of ruleIndex()) {
+    for (const ref of surfaces) {
       if (surfaceExists(ref)) continue;
       fail(
         "죽은 표면",
-        `docs/rules.md ${row[1]} 「코드 표면」 → \`${span}\` 가 저장소에 없다.\n` +
+        `docs/rules.md ${id} 「코드 표면」 → \`${ref}\` 가 저장소에 없다.\n` +
           `      옮겼으면 칸의 경로를, 표면이 사라졌으면 칸을 —로 고칠 것(R6).`,
       );
     }
+  }
+}
+
+// ── 검사 7 — 편집한 경로가 어떤 규칙의 코드 표면인지 알린다 ────────────
+// rules.md 머리말이 「코드 표면 열은 pull 트리거다」라고 선언하지만, 2026-08-31까지
+// 실제로 당기는 것이 없었다 — 검사 3은 표면이 **실재하나**만 보고 편집 시점엔 아무
+// 일도 안 했다. 여기서 「지금이 그 항목을 볼 시점인가」를 강제한다(R16의 형태).
+//
+// ⚠️ 판정하지 않는다. 「이 코드가 R13을 어겼나」가 아니라 「R13의 표면을 건드렸나」다.
+// 표면 목록은 rules.md가 스스로 선언하므로 이 검사는 대조만 한다.
+//
+// ⚠️ 사각지대: PostToolUse는 **에이전트의 Edit/Write만** 본다. 페어 모드에서 구현
+// 코드는 사용자가 치므로 그쪽이 다수다 — 그래서 `--stop`에서 working tree를 한 번 더
+// 훑는다. Bash로 고친 파일도 PostToolUse엔 안 잡히고 여기서 잡힌다.
+
+/** 표면 글롭 ↔ 경로 매칭. `surfaceExists`와 **다른 물음**이다 — 그건 「접두사가
+ *  실재하나」, 이건 「이 경로가 이 글롭에 드나」. `fs.globSync`는 experimental이라
+ *  ExperimentalWarning을 뱉고, 그러면 출력을 무시하는 법을 배운다(R12). */
+function surfaceMatches(ref, rel) {
+  const source = ref
+    .replace(/[.+^${}()[\]\\?]/g, "\\$&")
+    .replaceAll("**/", "\u0000")
+    .replaceAll("**", "\u0001")
+    .replaceAll("*", "[^/]*")
+    .replaceAll("\u0000", "(?:.*/)?")
+    .replaceAll("\u0001", ".*");
+  return new RegExp(`^${source}$`).test(rel);
+}
+
+/** 이미 알린 규칙은 세션이 끝날 때까지 다시 안 낸다. 매 편집마다 뜨면
+ *  사흘 만에 출력을 무시하는 법을 배운다(R12). */
+function seenStore(sessionId) {
+  const dir = path.join(os.tmpdir(), "snipcut-rule-pull");
+  const file = path.join(dir, `${sessionId}.json`);
+  let seen = [];
+  try {
+    seen = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    seen = [];
+  }
+  return {
+    has: (id) => seen.includes(id),
+    add: (ids) => {
+      try {
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(file, JSON.stringify([...new Set([...seen, ...ids])]));
+      } catch {
+        // 마커를 못 써도 알림 자체는 이미 나갔다. 다음에 한 번 더 뜰 뿐이다.
+      }
+    },
+  };
+}
+
+function pullNotice(paths) {
+  const sessionId = input?.session_id ?? "";
+  // 수동 실행(`--all`)엔 세션이 없다. 마커 없이 돌면 매번 뜨므로 아예 안 한다.
+  if (!/^[\w-]{1,128}$/.test(sessionId) || paths.length === 0) return;
+
+  const store = seenStore(sessionId);
+  const hit = new Map();
+
+  for (const rule of ruleIndex()) {
+    if (store.has(rule.id)) continue;
+    const where = paths.filter((rel) =>
+      rule.surfaces.some((ref) => surfaceMatches(ref, rel)),
+    );
+    if (where.length > 0) hit.set(rule.id, { ...rule, where });
+  }
+  if (hit.size === 0) return;
+
+  const clip = (s) => (s.length > 88 ? `${s.slice(0, 87)}…` : s);
+  const lines = [...hit.values()].map(
+    (r) => `      ${r.id} ${r.area} — ${clip(r.gist)}`,
+  );
+  const touched = [...new Set([...hit.values()].flatMap((r) => r.where))];
+
+  notices.push(
+    `[규칙 pull] ${touched.join(" · ")} 는 아래 항목의 코드 표면이다.\n` +
+      `${lines.join("\n")}\n` +
+      `      본문은 docs/rules.md. 세션당 한 번만 알린다.\n`,
+  );
+  store.add([...hit.keys()]);
+}
+
+/** `--stop`에서 볼 대상 — 커밋되지 않은 경로. 사용자가 친 코드가 여기 잡힌다. */
+function dirtyPaths() {
+  try {
+    const out = execFileSync("git", ["status", "--porcelain"], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+    return out
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => {
+        const p = line.slice(3);
+        const arrow = p.lastIndexOf(" -> "); // 개명은 도착지를 본다
+        return (arrow === -1 ? p : p.slice(arrow + 4)).replace(/^"|"$/g, "");
+      });
+  } catch {
+    return []; // git이 없거나 저장소가 아니면 이 검사는 그냥 쉰다
   }
 }
 
@@ -169,26 +297,39 @@ async function hookInput() {
 
 const input = await hookInput();
 
-// PostToolUse — 편집한 게 docs/*.md가 아니면 아무 일도 하지 않는다(거의 항상 여기서 끝난다)
+/** 위반과 알림을 갈라서 낸다 — 둘 다 exit 2로 나가지만(그것만이 모델 컨텍스트로
+ *  되돌아오는 통로다) **알림에 「실패」라고 적지 않는다.** 계약이 흐려지면 다음 사람이
+ *  둘을 같은 것으로 읽는다. */
+function finish() {
+  if (violations.length > 0) {
+    console.error(
+      `문서 위생 검사 실패 — ${violations.length}건 (AGENT.md 「문서 규칙」)\n`,
+    );
+    for (const v of violations) console.error(`  ${v}\n`);
+  }
+  for (const n of notices) console.error(`${n}\n`);
+  process.exit(violations.length + notices.length > 0 ? 2 : 0);
+}
+
+// PostToolUse — 편집한 게 docs/*.md가 아니면 문서 검사는 건너뛴다(거의 항상 여기서
+// 끝난다). 다만 검사 7은 **코드 파일일 때가 본무대**라 그 조기 반환 앞에 둔다.
 if (MODE === "--post-edit") {
   const edited = input?.tool_input?.file_path ?? "";
   const rel = path
     .relative(ROOT, path.resolve(ROOT, edited))
     .replaceAll("\\", "/");
-  if (!rel.startsWith("docs/") || !rel.endsWith(".md")) process.exit(0);
+  if (rel && !rel.startsWith("..")) pullNotice([rel]);
+  if (!rel.startsWith("docs/") || !rel.endsWith(".md")) finish();
 }
 
 // Stop — 훅이 부른 continue에서 또 걸리면 무한루프다. 턴당 한 번만 건다.
-if (MODE === "--stop" && input?.stop_hook_active) process.exit(0);
+if (MODE === "--stop") {
+  if (input?.stop_hook_active) process.exit(0);
+  pullNotice(dirtyPaths());
+}
 
 checkClosedSections();
 checkFileRefs();
 checkRuleSurfaces();
 
-if (violations.length > 0) {
-  console.error(
-    `문서 위생 검사 실패 — ${violations.length}건 (AGENT.md 「문서 규칙」)\n`,
-  );
-  for (const v of violations) console.error(`  ${v}\n`);
-  process.exit(2);
-}
+finish();

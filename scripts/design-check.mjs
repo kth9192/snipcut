@@ -51,7 +51,7 @@ const BANNED = [
   [/\btransition-all\b/, "transition-all — 전이할 속성을 명시할 것"],
   [
     /(?<!-)\bfont-heading\b/,
-    "font-heading — 무효 별칭. @utility display로 이관하거나 삭제",
+    "font-heading — font-sans와 값이 같은 잉여 별칭. @utility display로 이관하거나 삭제",
   ],
 ];
 
@@ -98,7 +98,9 @@ function checkDeadAlias() {
   for (const [name, value] of declarations(css.replace(THEME_BLOCK, ""))) {
     if (value !== `var(${name})`) defined.add(name);
   }
-  for (const m of read("app/layout.tsx").matchAll(/variable:\s*"(--[\w-]+)"/g)) {
+  for (const m of read("app/layout.tsx").matchAll(
+    /variable:\s*"(--[\w-]+)"/g,
+  )) {
     defined.add(m[1]);
   }
 
@@ -123,7 +125,9 @@ const norm = (v) => v.replace(/[\d.]+/g, (n) => String(Number(n)));
 function checkTokenSync() {
   if (TARGET && TARGET !== "app/globals.css" && TARGET !== "design.md") return;
 
-  const block = /## Exports[\s\S]*?```css\n([\s\S]*?)```/.exec(read("design.md"));
+  const block = /## Exports[\s\S]*?```css\n([\s\S]*?)```/.exec(
+    read("design.md"),
+  );
   if (!block) {
     fail("C1", "design.md — ## Exports의 css 블록을 못 찾았다");
     return;
@@ -162,7 +166,8 @@ function oklchToHex(L, C, H) {
     -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
   ];
   const channel = (v) => {
-    const srgb = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+    const srgb =
+      v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
     return Math.round(Math.min(1, Math.max(0, srgb)) * 255)
       .toString(16)
       .padStart(2, "0");
