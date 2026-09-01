@@ -16,6 +16,7 @@ import useVideoHotkeys from "../hooks/use-video-hotkeys";
 import { ClipDetail } from "../types/video";
 import { convertIndicatorFormat, formatClipDate } from "../utils/time";
 import ClipStage from "./clip-stage";
+import ClipMeasureBar from "./clip-measure-bar";
 
 interface ClipViewerProps {
   clip: ClipDetail;
@@ -146,8 +147,18 @@ function ClipViewer({ clip, isLoggedIn }: ClipViewerProps) {
         startAt={clip.startAt}
         endAt={clip.endAt}
         playerRef={playerRef}
+        name={clip.name}
+        curator={clip.user}
       />
-
+      {clip.duration && (
+        <div className="my-4">
+          <ClipMeasureBar
+            duration={clip.duration}
+            startAt={clip.startAt}
+            endAt={clip.endAt}
+          />
+        </div>
+      )}
       <div className="mt-12 flex flex-col items-center gap-2">
         <Button asChild size="lg">
           <Link href="/explore">더 많은 클립 둘러보기 →</Link>

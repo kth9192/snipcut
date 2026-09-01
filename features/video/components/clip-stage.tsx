@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import ClipChrome from "./clip-chrome";
 import Player from "./player";
+import { ClipAuthor } from "../types/video";
+import CuratorAvatar from "@/components/curator-avatar";
 
 interface ClipStageProps {
   videoUrl: string;
@@ -8,9 +10,18 @@ interface ClipStageProps {
   endAt: number;
   // 밖에서 들어오는 유일한 값. 단축키가 컨테이너에 하나여야 해서 소유가 위에 있다.
   playerRef: React.RefObject<HTMLVideoElement | null>;
+  name: string;
+  curator: ClipAuthor;
 }
 
-function ClipStage({ videoUrl, startAt, endAt, playerRef }: ClipStageProps) {
+function ClipStage({
+  videoUrl,
+  startAt,
+  endAt,
+  playerRef,
+  name,
+  curator,
+}: ClipStageProps) {
   const [volume, setVolume] = useState(0.7);
   // 첫 재생은 반드시 muted다 — 제스처 없는 play()를 브라우저가 unmuted면 거부하고,
   // player.tsx의 .catch(() => {})가 그 거부를 삼켜 조용히 안 뜬다.
@@ -33,7 +44,13 @@ function ClipStage({ videoUrl, startAt, endAt, playerRef }: ClipStageProps) {
   return (
     <div className="grid grid-rows-[minmax(96px,1fr)_auto_minmax(96px,1fr)] mx-auto h-[60dvh] min-h-fit w-full max-w-120 overflow-hidden rounded-xl bg-stage">
       {/* 상단 레터박스 — 제목·큐레이터가 들어올 자리(피드 뼈대에서) */}
-      <div />
+      <div className="flex flex-col justify-center gap-2 text-on-media px-6">
+        <span className="truncate">{name}</span>
+        <div className="space-x-2">
+          <CuratorAvatar name={curator.name} seed={curator.id} />
+          <span>{curator.name}</span>
+        </div>
+      </div>
 
       <Player
         videoUrl={videoUrl}
