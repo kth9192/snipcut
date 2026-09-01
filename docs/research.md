@@ -207,12 +207,14 @@ model Video {
   youtubeId String?            // canonical 11자, nullable (옛 행 때문)
   name      String
   createAt  DateTime @default(now())   // ⚠ 스키마·타입 모두 createAt (오타 아님, 일치)
+  updatedAt DateTime @updatedAt @default(now())  // sitemap의 lastModified
   startAt   Int
   endAt     Int
   videoUrl  String
   userId    String
   isPublic  Boolean  @default(false)   // opt-in 공개
   likeCount Int      @default(0)       // 정렬용 캐시. 진실의 출처는 Like 행
+  duration  Int?                       // 원본 영상 전체 길이(초). 아래 「원본 길이 제약」
   user      User @relation(..., onDelete: Cascade)
   likes     Like[]
   bookmarks Bookmark[]
@@ -247,6 +249,18 @@ model Bookmark {
 > **`Video.videoId` → `youtubeId` 개명(2026-08-07)**: 유튜브 영상 식별자인데 FK처럼 읽혀 `Like.videoId`(진짜 FK)와 의미가 충돌했다.
 
 > **범위 제약**: 플레이리스트/비유튜브 = 범위 외. `youtubeId`는 nullable 유지(옛 행 때문)이나, **2026-08-03부터 저장 시 능동 거부**한다 — `VideoRequestSchema.videoUrl`의 `extractYoutubeId(url) !== null` refine 한 곳에서 서버·클라가 함께 막힌다. 옛 「능동 차단 안 함」(2026-06-24) 결정은 폐기됐다: 플레이리스트는 재생은 되지만 `startAt~endAt`이 어느 영상에든 붙어 **재현 불가능한 클립**이 된다(경위 `done.md`).
+
+> **원본 길이 제약**(`duration`, 2026-09-01): 계측 주석(「55분 29초에서 30초」)의 **분모**다.
+>
+> **값의 출처는 Data API가 아니라 플레이어다.** `react-player` 3의 내부가 `youtube-video-element`라 `el.duration`이 그대로 나오고, `player.tsx`의 250ms 폴링이 **이미 읽어 홈 편집기 스토어(`fullLeng`)에 넣고 있었다** — 저장 페이로드에 안 실었을 뿐이다. 그래서 키·쿼터·서버 호출 없이 닫혔다. ⚠️ **읽는 시점이 생성 시점 한 번**이라, 「렌더 시점에 플레이어를 읽는다」(기각, `plan.md`)와는 다른 것이다 — 표시는 DB 값으로 하므로 카드·서버 렌더·OG가 다 산다.
+>
+> 🔴 **라이브 스트림의 `duration`은 영상 길이가 아니다** — **방송 시작 이후 경과 시간**이라 계속 자란다. 그리고 **`Infinity`가 아니라 유한한 값**이라 `Number.isFinite`로 안 걸러진다: 실측 **1,014,193초(281시간 43분)**가 그대로 저장돼 공개 상태로 `/explore`에 들어갔다. 같은 행에서 `endAt`(58,837초)과 **17배** 차이가 났는데 둘 다 같은 「플레이어의 duration」에서 나온 값이다 — **이 수가 고정된 성질이 아니라는 증거**고, 「원본 전체 길이」라는 개념이 라이브엔 없다는 뜻이다.
+>
+> **그래서 정합성 검사가 아니라 상한으로 막는다** — `endAt <= duration` 류로는 못 잡는다(두 값 다 틀렸는데 서로 모순은 아니다). 상한은 `lib/youtube.ts`의 **`YOUTUBE_MAX_UPLOAD_SEC`(12시간)**이고 매직넘버가 아니라 **유튜브 업로드 한도**다. 상한 하나가 `Infinity`까지 덮어 `Number.isFinite`가 필요 없어졌다. ⚠️ **12시간 미만 라이브는 통과한다** — 정확한 판별엔 Data API의 `liveBroadcastContent`가 필요하고, **그게 이 프로젝트에서 Data API를 부를 유일한 이유다.**
+>
+> **요청은 `optional`, 응답은 `nullable`** — 의도된 비대칭이다. 「값 없음」의 표현이 방향마다 다르다: 쓰기는 **키 삭제**(JSON이 `undefined` 키를 떨군다), 읽기는 **컬럼 NULL**(Prisma가 키를 채워 준다). 요청을 `nullable`로 두면 `duration`이 `null`인 옛 행에서 `PublicClipSchema.parse`가 던져 **500**이 난다. `test/video-schema.test.ts`가 이 비대칭을 잠근다.
+>
+> **못 믿을 값은 거부가 아니라 생략한다** — 원본 길이는 부가 정보고 클립이 본질이라 **저장이 이것 때문에 막히면 안 된다.** 클라이언트가 키를 안 만들고 DB엔 `null`이 남으며, 그 클립엔 주석이 안 붙을 뿐이다. 상태 판정은 `scripts/duration-check.ts`(읽기 전용) — ⚠️ 프로덕션 Neon을 읽으므로 `pnpm check`엔 안 넣는다.
 
 ---
 
