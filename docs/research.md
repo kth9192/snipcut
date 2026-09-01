@@ -170,7 +170,7 @@ test/                         # vitest — 앱 코드가 아니라 루트에 분
 - `next.config.ts` `allowedDevOrigins: ["*.trycloudflare.com"]` — **YouTube 임베드가 localhost를 봇월로 막아** 터널 경유로 테스트해야 한다. 지우면 개발 중 영상이 안 뜬다.
 - `next.config.ts` `images.remotePatterns`에 `i.ytimg.com` — 썸네일이 여기서 온다. 빠지면 `next/image`가 거부한다.
 
-> **구조 변화**: ① `features/auth/components/Header.tsx` → 앱 전역 `components/gnb.tsx`로 승격. ② Phase G에서 `features/curator/` 신설. ③ 프로필 페이지는 **서버 컴포넌트가 Prisma를 직접 조회** — API·RQ 훅을 경유하지 않는 유일한 읽기 경로.
+> **구조 변화**: ① 옛 features/auth/components/Header.tsx → 앱 전역 `components/gnb.tsx`로 승격(**백틱은 「지금 있다」는 주장이라 없어진 쪽엔 안 쓴다** — 검사 2). ② Phase G에서 `features/curator/` 신설. ③ 프로필 페이지는 **서버 컴포넌트가 Prisma를 직접 조회** — API·RQ 훅을 경유하지 않는 유일한 읽기 경로.
 >
 > ⚠️ **`Clip`의 `onSelect`를 옵셔널로 되돌리지 말 것** — 이 컴포넌트는 원래 `useVideoControl().loadClip`을 직접 잡아 「홈에 마운트된다」를 암묵 전제했고, 플레이어 없는 `/me`에선 눌러도 아무 일이 없었다(**R5와 같은 구조**). 옵셔널로 두면 호출자가 기본값에 기대 같은 전제가 되살아난다. 지금은 `useVideoControl` import까지 지워서 되돌리면 린트가 잡는다.
 
@@ -272,7 +272,7 @@ model Bookmark {
 | DELETE | `/api/auth/clean` | 유저 DB 삭제 (Video cascade) — 탈퇴 |
 | GET | `/api/video` | 내 클립 목록 (커서 페이지네이션·`id:desc`) |
 | POST | `/api/video` | 클립 저장 (`extractYoutubeId`로 `youtubeId` 채움) |
-| GET | `/api/video/[id]` | 공개 클립 단건 (`isPublic:true`만, 아니면 404). `user{id,name}` + `isLiked` + `isBookmarked` 동봉 — 상세 캐시(`useClipDetail`)의 정본. `isBookmarked`는 **상세에만** 실린다(목록은 만들지 않는다 — `types/video.ts` 「공용 타입이 못 지킬 약속」) |
+| GET | `/api/video/[id]` | 공개 클립 단건 (`isPublic:true`만, 아니면 404). `user{id,name}` + `isLiked` + `isBookmarked` 동봉 — 상세 캐시(`useClipDetail`)의 정본. `isBookmarked`는 **상세에만** 실린다(목록은 만들지 않는다 — `features/video/types/video.ts` 「공용 타입이 못 지킬 약속」) |
 | PATCH | `/api/video/[id]` | `isPublic` 토글 (인증 + 소유권) |
 | PATCH | `/api/video/[id]/like` | 좋아요 토글 (인증). **멱등** — `createMany(skipDuplicates)`/`deleteMany`로 행이 실제 움직인 경우에만 `likeCount` 증감. 응답의 카운터는 **행을 움직인 뒤에** 읽는다(가드 조회는 존재 확인만 — 시작 시점 값을 실으면 그 사이 남이 누른 좋아요를 모른 채 나간다). ⚠️ 클라이언트는 응답을 **서버 확정값으로 믿고 낙관적 값을 덮으므로**, 낡은 카운터를 실으면 화면의 수가 **오히려 뒤로 간다**(2026-08-13 보수). **자기 클립도 누를 수 있다**(2026-08-13 금지 해제, 경위 `done.md`). 남은 제약은 `isPublic: true` 하나 — 비공개 클립은 404 |
 | DELETE | `/api/video/[id]` | 클립 삭제 (인증 + 소유권) |
