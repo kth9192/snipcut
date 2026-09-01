@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { name, startAt, endAt, videoUrl } = parsed.data;
+    const { name, startAt, endAt, videoUrl, duration } = parsed.data;
 
     await client.video.create({
       data: {
@@ -61,6 +61,7 @@ export async function POST(req: NextRequest) {
         startAt,
         endAt,
         videoUrl,
+        duration,
         youtubeId: extractYoutubeId(videoUrl),
         user: {
           connect: { id: session.user.id },

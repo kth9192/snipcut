@@ -1,6 +1,7 @@
 import { useUploadClip } from "@/features/video/api/clip-list";
 import { useVideoStore } from "@/features/video/stores/use-video-store";
 import { Video, VideoRequestSchema } from "@/features/video/types/video";
+import { YOUTUBE_MAX_UPLOAD_SEC } from "@/lib/youtube";
 import { useSystemStore } from "@/stores/systemStore";
 
 export function useVideoControl() {
@@ -11,6 +12,7 @@ export function useVideoControl() {
     currentMax,
     videoUrl,
     clipId: videoId,
+    fullLeng,
     setVideoUrl,
     setClipId: setVideoId,
     setVideoTitle,
@@ -30,13 +32,17 @@ export function useVideoControl() {
 
     const url = new URL(videoUrl);
     const searchParams = url.searchParams;
+    const start = Number(searchParams.get("start"));
+    const end = Number(searchParams.get("end"));
+    const min = start > 0 && start < duration ? start : 0;
+    const max = end > min && end <= duration ? end : duration;
 
     if (searchParams.get("t")) {
       setCurrentMin(parseInt(searchParams.get("t")!));
       if (!videoId) setCurrentMax(duration);
     } else if (searchParams.get("start") || searchParams.get("end")) {
-      setCurrentMin(Number(searchParams.get("start") ?? 0));
-      setCurrentMax(Number(searchParams.get("end") ?? duration));
+      setCurrentMin(min);
+      setCurrentMax(max);
     } else {
       setCurrentMin(currentMin);
       setCurrentMax(currentMax > 0 ? currentMax : duration);
@@ -58,6 +64,9 @@ export function useVideoControl() {
       startAt: currentMin,
       endAt: currentMax,
       videoUrl,
+      ...(fullLeng > 0 && fullLeng <= YOUTUBE_MAX_UPLOAD_SEC
+        ? { duration: Math.round(fullLeng) }
+        : {}),
     });
 
     if (!parsed.success) {

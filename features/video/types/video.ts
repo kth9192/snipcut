@@ -1,4 +1,4 @@
-import { extractYoutubeId } from "@/lib/youtube";
+import { extractYoutubeId, YOUTUBE_MAX_UPLOAD_SEC } from "@/lib/youtube";
 import { z } from "zod";
 
 // 응답 형태의 정본은 **스키마**이고 타입은 z.infer로 뽑는다. 인터페이스와 스키마를
@@ -15,6 +15,7 @@ export const VideoSchema = z.object({
   videoUrl: z.string(),
   isPublic: z.boolean(),
   likeCount: z.number(),
+  duration: z.number().nullable(),
 });
 
 export type Video = z.infer<typeof VideoSchema>;
@@ -52,6 +53,12 @@ export const VideoRequestSchema = z
       .refine((url) => extractYoutubeId(url) !== null, {
         error: "영상 하나를 지정하는 유튜브 주소를 넣어주세요",
       }),
+    duration: z
+      .number()
+      .int()
+      .positive()
+      .max(YOUTUBE_MAX_UPLOAD_SEC)
+      .optional(),
   })
   .refine((v) => v.endAt > v.startAt, {
     error: "endAt must be greater than startAt",
