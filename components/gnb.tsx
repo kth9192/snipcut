@@ -40,7 +40,7 @@ function Gnb() {
 
   return (
     <header className="bg-background border-b border-border">
-      <nav className="flex justify-between items-center w-full h-20 px-4 lg:px-8">
+      <nav className="flex justify-between items-center w-full h-(--gnb-h) px-4 lg:px-8">
         <div className="flex items-center gap-1">
           <Button
             variant={"ghost"}

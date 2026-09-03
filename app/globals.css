@@ -99,6 +99,7 @@
   --text-2xl: 2.441rem;
 
   --dur-short: 220ms;
+  --gnb-h: 5rem;
 }
 
 /* 디스플레이 레지스터는 패밀리가 아니라 웨이트+자간이다(Pretendard 단일).

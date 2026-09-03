@@ -27,7 +27,7 @@ function ClipChrome({
   onVolumeChange,
 }: ClipChromeProps) {
   return (
-    <div className="flex flex-col justify-center gap-3 px-4 text-on-media">
+    <div className="flex flex-col justify-center gap-3 text-on-media">
       <ClipTimebar playerRef={playerRef} startAt={startAt} endAt={endAt} />
 
       <div className="flex justify-end items-center gap-1">

@@ -40,8 +40,9 @@ export const usePublicClipList = (query: ExploreQuery = {}) => {
     retry: false,
   });
 
+  const clips: PublicClip[] = data?.pages.flatMap((p) => p.result) ?? [];
   return {
-    clips: data?.pages.flatMap((p) => p.result) ?? [],
+    clips,
     error,
     isLoading,
     fetchNextPage,

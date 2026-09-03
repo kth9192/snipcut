@@ -1,22 +1,22 @@
 "use client";
+
 import CuratorAvatar from "@/components/curator-avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { watchUrl } from "@/lib/youtube";
 import { Bookmark, ClipboardCopy, ExternalLink, ThumbsUp } from "lucide-react";
 import Link from "next/link";
-import { useRef } from "react";
 import {
   useClipDetail,
   useToggleBookmark,
   useToggleLike,
 } from "../api/clip-detail";
 import { useCopyToast } from "../hooks/use-copy-toast";
-import useVideoHotkeys from "../hooks/use-video-hotkeys";
 import { ClipDetail } from "../types/video";
 import { convertIndicatorFormat, formatClipDate } from "../utils/time";
-import ClipStage from "./clip-stage";
 import ClipMeasureBar from "./clip-measure-bar";
+import ClipStage from "./clip-stage";
+import { useState } from "react";
 
 interface ClipViewerProps {
   clip: ClipDetail;
@@ -26,13 +26,14 @@ interface ClipViewerProps {
 function ClipViewer({ clip, isLoggedIn }: ClipViewerProps) {
   const { copyWithToast } = useCopyToast();
 
-  const playerRef = useRef<HTMLVideoElement | null>(null);
-  useVideoHotkeys({ ref: playerRef });
-
   const range = `${convertIndicatorFormat(clip.startAt)} ~ ${convertIndicatorFormat(clip.endAt)}`;
   const leng = `${convertIndicatorFormat(clip.endAt - clip.startAt)}`;
   const created = formatClipDate(clip.createAt);
   const sourceUrl = watchUrl(clip.youtubeId, clip.startAt, clip.videoUrl);
+
+  const [volume, setVolume] = useState(0.7);
+
+  const [isMuted, setIsMuted] = useState(true);
 
   const { mutate: toggleLike } = useToggleLike();
 
@@ -50,6 +51,16 @@ function ClipViewer({ clip, isLoggedIn }: ClipViewerProps) {
 
   const handleToggleBookmark = () => {
     toggleBookmark({ id: clip.id, isBookmarked: !isBookmarked });
+  };
+
+  const handleVolumeChange = (v: number) => {
+    setVolume(v);
+    if (v > 0) setIsMuted(false);
+  };
+
+  const handleToggleMute = () => {
+    if (isMuted && volume === 0) setVolume(0.5);
+    setIsMuted((prev) => !prev);
   };
 
   return (
@@ -143,13 +154,14 @@ function ClipViewer({ clip, isLoggedIn }: ClipViewerProps) {
       </div>
 
       <ClipStage
-        videoUrl={clip.videoUrl}
-        startAt={clip.startAt}
-        endAt={clip.endAt}
-        playerRef={playerRef}
-        name={clip.name}
-        curator={clip.user}
+        clip={clip}
+        className="h-[60dvh]"
+        isMuted={isMuted}
+        volume={volume}
+        handleToggleMute={handleToggleMute}
+        handleVolumeChange={handleVolumeChange}
       />
+
       {clip.duration && (
         <div className="my-4">
           <ClipMeasureBar

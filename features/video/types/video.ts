@@ -30,6 +30,7 @@ export type ClipAuthor = z.infer<typeof ClipAuthorSchema>;
 export const PublicClipSchema = VideoSchema.extend({
   user: ClipAuthorSchema,
   isLiked: z.boolean(),
+  isBookmarked: z.boolean(),
 });
 
 export type PublicClip = z.infer<typeof PublicClipSchema>;

@@ -22,7 +22,12 @@ export async function GET(req: NextRequest) {
       where: { userId, video: { isPublic: true } },
       orderBy: { id: "desc" },
       include: {
-        video: { include: { user: { select: { id: true, name: true } } } },
+        video: {
+          include: {
+            user: { select: { id: true, name: true } },
+            bookmarks: { where: { userId }, select: { id: true } },
+          },
+        },
       },
       ...cursorArgs(readCursor(req.nextUrl.searchParams)),
     });
@@ -34,7 +39,11 @@ export async function GET(req: NextRequest) {
     // 빠뜨려도 `tsc`가 침묵하고 런타임 500으로 알게 된다. 이렇게 두면 컴파일이
     // 빠뜨림을, `parse`가 스프레드로 새어든 잉여를 맡는다 — `rules.md` R12.
     const result = page.map((like) => {
-      const clip: PublicClip = { ...like.video, isLiked: true };
+      const clip: PublicClip = {
+        ...like.video,
+        isLiked: true,
+        isBookmarked: Boolean(like.video.bookmarks.length),
+      };
 
       return PublicClipSchema.parse(clip);
     });
