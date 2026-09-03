@@ -91,6 +91,7 @@ function ClipFeed({ entryClip, isLoggedIn, query }: ClipFeedProps) {
             volume={volume}
             isLoggedIn={isLoggedIn}
             isActive={idx === activeIdx}
+            isNear={Math.abs(idx - activeIdx) <= 1}
             handleToggleMute={handleToggleMute}
             handleVolumeChange={handleVolumeChange}
           />

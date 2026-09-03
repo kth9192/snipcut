@@ -9,6 +9,7 @@ interface ClipSlideProps {
   volume: number;
   isLoggedIn: boolean;
   isActive: boolean;
+  isNear: boolean;
   handleToggleMute: () => void;
   handleVolumeChange: (v: number) => void;
 }
@@ -19,6 +20,7 @@ function ClipSlide({
   volume,
   isLoggedIn,
   isActive,
+  isNear,
   handleToggleMute,
   handleVolumeChange,
 }: ClipSlideProps) {
@@ -29,6 +31,7 @@ function ClipSlide({
         isMuted={isMuted}
         volume={volume}
         isActive={isActive}
+        isNear={isNear}
         handleToggleMute={handleToggleMute}
         handleVolumeChange={handleVolumeChange}
         actions={<ClipActions clip={clip} isLoggedIn={isLoggedIn} />}

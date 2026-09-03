@@ -18,6 +18,7 @@ interface ClipStageProps {
   isMuted: boolean;
   volume: number;
   isActive?: boolean;
+  isNear?: boolean;
   actions?: React.ReactNode;
   handleToggleMute: () => void;
   handleVolumeChange: (v: number) => void;
@@ -28,6 +29,7 @@ function ClipStage({
   isMuted,
   volume,
   isActive = true,
+  isNear = true,
   actions,
   handleToggleMute,
   handleVolumeChange,
@@ -43,7 +45,7 @@ function ClipStage({
         "grid grid-rows-[minmax(200px,1fr)_auto_minmax(200px,1fr)] flex-1 mx-auto min-h-fit w-full max-w-120 overflow-hidden rounded-xl bg-stage"
       }
     >
-      {/* 상단 레터박스 — 제목·큐레이터가 들어올 자리(피드 뼈대에서) */}
+      {/* 상단 레터박스 */}
       <div className="flex flex-col justify-center gap-2 text-on-media px-6">
         <span className="truncate">{clip.name}</span>
         <Link
@@ -54,11 +56,13 @@ function ClipStage({
           <span className="truncate">{clip.user.name}</span>
         </Link>
       </div>
-      {isActive ? (
+      {isNear ? (
         <Player
+          playerRef={playerRef}
           videoUrl={clip.videoUrl}
           currentMin={clip.startAt}
           currentMax={clip.endAt}
+          shouldPlay={isActive}
           onDurationChange={() => {}}
           volume={volume}
           mute={isMuted}
