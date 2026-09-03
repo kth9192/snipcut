@@ -186,7 +186,7 @@
     - **논거가 다르다.** 08-25에 기각된 「상세-only」의 사유는 **공급 sparse**였고 그건 지금도 틀렸다. 이번 논거는 **역할 분담**(리스트는 고르는 자리, 피드는 보는 자리)이라 **되살린 게 아니라 처음 여는 것**이다. `/explore`의 검색 필터와 피드의 충돌은 문서가 다룬 적이 없다
     - **당겨진 것 둘** — 진입 클립 머리·중복 제거(옛 ③b) · `clip-viewer` 해체. **밀린 것 하나** — 「끝」의 설계는 진입 클립이 항상 첫 슬라이드라 급하지 않아졌다
     - **실물이 섰으니 이제 판정할 수 있다.** 미룬 건 「`/explore`가 피드가 되어야 하나」고, 답할 재료는 이제 화면에 있다
-  - **ⓐ에 남은 것 둘** — 큐레이터 링크(레터박스의 이름·아바타가 `/curator/{id}`로 안 간다 — `clip-viewer`가 갖고 있던 것 중 마지막 미이관) · `clip-viewer.tsx` 삭제(참조 0건). 삭제하면 `ClipStage`의 `className` prop도 호출부가 없어진다
+  - ✅ **ⓐ 잔여 둘을 닫았다**(2026-09-03). 큐레이터 링크가 레터박스에 붙었고 `clip-viewer.tsx`가 나갔다(`ClipStage`의 `className`·`cn`도 같이). **삭제가 셋째를 끌고 나왔다** — `formatClipDate()`의 유일 소비자가 그 파일이라, 걷고 나니 **저장소에 날짜를 그리는 곳이 0곳**이 됐다. `eslint`의 `no-unused-vars`는 안 쓰이는 **export**를 못 잡으므로(실측) 손으로 걷어야 했다. 코드에만 있던 「로케일·타임존 고정」 근거는 `research.md`로 옮겼다
 
 ⚠️ **`clip-stage`가 `onDurationChange={() => {}}`로 원본 길이를 버리고 있다**(자리가 `clip-viewer`에서 옮겨왔다) — `Player`는 이미 `el.duration`을 읽어 보고한다. **점진 백필(△)을 붙일 자리가 정확히 그 줄**이고, 마이그레이션이 필요한 건 값을 못 구해서가 아니라 **아무도 안 튼 클립이 비어서**다. 이제 피드라 **스크롤만 해도 채워진다**.
 
@@ -194,7 +194,7 @@
 
 **감시 경로** — `features/video/components/player.tsx` · `features/video/components/clip-stage.tsx` · `features/video/components/clip-chrome.tsx` · `features/video/components/clip-timebar.tsx` · `features/video/components/clip-feed.tsx` · `features/video/components/clip-slide.tsx` · `features/video/components/clip-actions.tsx`
 
-> ⚠️ **새 파일을 여기 적는 이유**(2026-08-28) — 옛 메모는 「새 파일은 언제나 `player.tsx`와 같이 더러워지니 안 적어도 손해가 없다」였다. **`b1e1b82`가 그 전제를 깼다** — 크롬을 재편하면서 `player.tsx`를 **하나도 안 건드렸다**(diff 0). 검사 5가 구현돼 있었어도 그 커밋을 못 잡는다(R15). 실재하는 파일은 전체 경로로 적는다. **`clip-viewer.tsx`는 참조 0건이라 삭제 대기 중이라 뺐다.**
+> ⚠️ **새 파일을 여기 적는 이유**(2026-08-28) — 옛 메모는 「새 파일은 언제나 `player.tsx`와 같이 더러워지니 안 적어도 손해가 없다」였다. **`b1e1b82`가 그 전제를 깼다** — 크롬을 재편하면서 `player.tsx`를 **하나도 안 건드렸다**(diff 0). 검사 5가 구현돼 있었어도 그 커밋을 못 잡는다(R15). 실재하는 파일은 전체 경로로 적는다. **`clip-viewer.tsx`는 2026-09-03에 삭제됐다.**
 
 ---
 

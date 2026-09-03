@@ -63,6 +63,7 @@ Next.js 16 App Router + Prisma/NeonDB + better-auth(anonymous) 조합. 서버 �
 - **ESLint 10 보류** — `eslint-plugin-react`가 eslint 10 비호환(`context.getFilename` 제거). **직접 의존이 아니라 `eslint-config-next` 경유 전이 의존**이라 우리가 못 고치고 상류 갱신을 기다려야 한다(U-4).
 - **모듈 경계 룰** — `eslint.config.mjs`가 `features/auth` ↔ `features/video` 상호 임포트를 **에러로 금지**한다. 두 feature가 공유할 상수·타입은 feature 밖(`lib/`·`components/`)에 둘 것 → R9.
 - **`typedRoutes: true`**(2026-08-21) — `<Link href>`·`router.push`의 경로가 **컴파일에서 검증된다.** 유니온은 `.next/dev/types/routes.d.ts`에 자동 생성되고 `next-env.d.ts`가 참조한다. 켜기 전엔 없는 경로도 `tsc` exit 0이었다(프로브로 확인). ⚠️ **경로를 배열·객체로 모을 땐 `as const`가 필수** — 없으면 `href`가 `string`으로 넓어져 `RouteImpl`에 대입되지 않는다(TS2322). 동적 경로(`` `/clip/${id}` ``·`` `/curator/${id}` ``) 넷은 켠 뒤에도 그대로 통과했다.
+- **날짜를 화면에 그릴 땐 로케일·타임존을 고정한다** — 서버는 UTC, 브라우저는 KST라 안 고정하면 서로 다른 문자열을 만들어 **하이드레이션 불일치**가 난다. `Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul" })`. 2026-07-20 `formatClipDate()`에서 실측했고, **2026-09-03에 생성일이 피드에서 기각되며 소비자가 0곳이 되어 코드는 걷혔다**(기각 사유는 `done.md` 「레터박스에 들어갈 자격」). 지금 저장소에 날짜를 그리는 곳은 없다 — 다시 그릴 때 이 줄이 정본이다.
 - **`docs/`는 prettier 대상이 아니다**(`.prettierignore`, 2026-08-21) — 파이프를 패딩하면 한국어 표 한 줄이 수백 자가 되고 diff가 안 읽힌다. `plan.md`는 「한 항목 = 한 줄」 구조라 특히 그렇다. 실제로 한 번 걸려 `done.md` diff가 554줄로 부풀었고 그중 실질은 96줄이었다.
 - **테스트 위치** — 앱 코드가 아니라 루트 `test/`. `vitest.config.ts`가 `@/` alias를 tsconfig와 맞춘다 — **없으면 `@/`를 임포트하는 모듈은 테스트에서 못 불러온다**(2026-08-03 추가).
 - **빌드** — `build`가 `prisma migrate deploy && next build`라 **배포 시 마이그레이션이 자동 적용**된다. dev 포트는 8080.
