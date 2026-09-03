@@ -38,22 +38,6 @@ export const convertIndicatorFormat = (time: number) => {
   return result;
 };
 
-/**
- * 클립 생성일 표시.
- *
- * 로케일·타임존을 **고정**한다 — 고정하지 않으면 UTC로 도는 서버와 KST 브라우저가
- * 서로 다른 날짜 문자열을 만들어 하이드레이션 불일치가 난다.
- */
-const clipDateFormatter = new Intl.DateTimeFormat("ko-KR", {
-  timeZone: "Asia/Seoul",
-  year: "numeric",
-  month: "long",
-  day: "numeric",
-});
-
-export const formatClipDate = (date: Date | string) =>
-  clipDateFormatter.format(new Date(date));
-
 const zeroFormatter = (time: number) => {
   return time >= 10 ? `${time}` : `0${time}`;
 };

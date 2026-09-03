@@ -1,7 +1,7 @@
 "use client";
 
 import CuratorAvatar from "@/components/curator-avatar";
-import { cn } from "@/lib/utils";
+import Link from "next/link";
 import React, { useRef } from "react";
 import useVideoHotkeys from "../hooks/use-video-hotkeys";
 import { PublicClip } from "../types/video";
@@ -21,7 +21,6 @@ interface ClipStageProps {
   actions?: React.ReactNode;
   handleToggleMute: () => void;
   handleVolumeChange: (v: number) => void;
-  className?: string;
 }
 
 function ClipStage({
@@ -32,7 +31,6 @@ function ClipStage({
   actions,
   handleToggleMute,
   handleVolumeChange,
-  className,
 }: ClipStageProps) {
   const playerRef = useRef<HTMLVideoElement | null>(null);
   useVideoHotkeys({ ref: playerRef, enabled: isActive });
@@ -41,18 +39,20 @@ function ClipStage({
   // min-h-fit은 짧은 화면에서 프레임이 자라게 한다 — 안 자라면 하단이 잘린다.
   return (
     <div
-      className={cn(
-        "grid grid-rows-[minmax(200px,1fr)_auto_minmax(200px,1fr)] flex-1 mx-auto min-h-fit w-full max-w-120 overflow-hidden rounded-xl bg-stage",
-        className,
-      )}
+      className={
+        "grid grid-rows-[minmax(200px,1fr)_auto_minmax(200px,1fr)] flex-1 mx-auto min-h-fit w-full max-w-120 overflow-hidden rounded-xl bg-stage"
+      }
     >
       {/* 상단 레터박스 — 제목·큐레이터가 들어올 자리(피드 뼈대에서) */}
       <div className="flex flex-col justify-center gap-2 text-on-media px-6">
         <span className="truncate">{clip.name}</span>
-        <div className="space-x-2">
+        <Link
+          href={`/curator/${clip.user.id}`}
+          className="inline-flex items-center gap-2"
+        >
           <CuratorAvatar name={clip.user.name} seed={clip.user.id} />
-          <span>{clip.user.name}</span>
-        </div>
+          <span className="truncate">{clip.user.name}</span>
+        </Link>
       </div>
       {isActive ? (
         <Player
