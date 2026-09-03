@@ -12,6 +12,16 @@
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);
+  /* Tailwind 기본 스택 + Pretendard를 generic 앞에 끼운 것. 목적은 하나다 —
+     mono 후보 일곱에 **한글 글리프가 없어** `55분 29초` 같은 혼합 문자열이
+     맨 끝 generic `monospace`(OS가 고르는 한글 고정폭)로 떨어지던 것을 막는다.
+     폴백은 글리프 단위라 숫자는 앞쪽 mono가, 한글은 여기서 Pretendard가 문다 —
+     design.md 「mono는 숫자에만 건다」가 호출부 없이 이 한 줄로 지켜진다.
+     ⚠️ R21과 다르다: 그때 결함은 정의처 없는 자기참조(`--font-mono: var(--font-mono)`)였고,
+     `--font-sans`는 next/font가 <html>에 실제로 정의한다(`pretendard.variable`). */
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", var(--font-sans), monospace;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);

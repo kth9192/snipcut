@@ -57,7 +57,7 @@ function Clip({ video, onSelect }: ClipProps) {
           {video.name}
         </div>
 
-        <div className="ml-4 shrink-0 text-sm text-muted-foreground">{`${convertIndicatorFormat(
+        <div className="ml-4 shrink-0 text-sm font-mono text-muted-foreground">{`${convertIndicatorFormat(
           video.startAt,
         )} ~ ${convertIndicatorFormat(video.endAt)}`}</div>
       </Button>

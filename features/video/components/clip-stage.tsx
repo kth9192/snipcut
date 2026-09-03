@@ -38,11 +38,10 @@ function ClipStage({
   useVideoHotkeys({ ref: playerRef, enabled: isActive });
 
   // 1fr…auto…1fr이 위아래 레터박스 대칭과 스테이지 세로 중앙을 동시에 낸다.
-  // min-h-fit은 짧은 화면에서 프레임이 자라게 한다 — 안 자라면 하단이 잘린다.
   return (
     <div
       className={
-        "grid grid-rows-[minmax(200px,1fr)_auto_minmax(200px,1fr)] flex-1 mx-auto min-h-fit w-full max-w-120 overflow-hidden rounded-xl bg-stage"
+        "grid grid-rows-[1fr_auto_1fr] flex-1 mx-auto w-full max-w-120 overflow-hidden rounded-xl bg-stage"
       }
     >
       {/* 상단 레터박스 */}

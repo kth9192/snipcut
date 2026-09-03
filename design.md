@@ -165,19 +165,26 @@
 
 - **Display** — Pretendard **800**, 자간 `-0.03em`, 행간 1.05–1.2
 - **Body** — Pretendard **400**, 행간 1.5–1.65, 측정폭 `65ch`
-- **Outlier — mono. 시간·계측 전용.** `0:00 ~ 0:24` · 길이 · 비율 · 재생 헤드.
-  숫자·라틴만이라 **한글 폴백 문제가 없다**
+- **Outlier — mono. 시간·계측 전용.** `0:00 ~ 0:24` · 길이 · 비율 · 재생 헤드
 
 ⚠️ **mono는 숫자에만 건다.** `24초`의 `초`는 Pretendard로 남는다.
 
-✅ **mono는 Tailwind 기본 스택으로 돈다**(2026-08-26에 해소, 이 절은 2026-08-31에 갱신).
-`--font-mono: var(--font-mono)`라는 **정의처 없는 자기참조**가 있었고, 그게 Tailwind v4의
-기본 mono 스택을 _가리고_ 있었다 — `font-mono`뿐 아니라 preflight의
-`--default-mono-font-family`를 지나 `code`·`pre`·`kbd`까지 같이 죽였다.
-**처방은 별칭을 지우는 것이었다**(당시엔 「서체를 고르는 것」으로 적혀 있었고 그게 틀렸다).
-지우자 `ui-monospace…`가 살아나 규정대로 동작한다. 경위는 `rules.md` **R21**.
+✅ **그 규칙은 폰트 스택이 강제한다 — 호출부는 서체를 모른다**(2026-09-03).
+`--font-mono`를 **Tailwind 기본 스택 + `var(--font-sans)`를 generic 앞에 끼운 값**으로 정의했다
+(`app/globals.css`의 `@theme inline`). **폴백은 글리프 단위**라 숫자는 앞쪽 mono가 물고 한글은
+mono 후보 일곱을 전부 지나쳐 Pretendard에서 잡힌다. 그래서 `55분 29초` 같은 **혼합 문자열에
+`font-mono`를 통째로 걸어도** 규칙이 지켜진다 — 문자열을 쪼개는 유틸도 호출부의 분기도 필요 없다.
 
-⚠️ **전용 mono 서체를 고르는 건 아직 안 했다** — 지금 나오는 건 OS 기본 monospace다.
+⚠️ **없으면 무슨 일이 나는가** — mono 후보 일곱(`ui-monospace`…`Courier New`)에 **한글 글리프가
+하나도 없어** 한글이 맨 끝 generic `monospace`로 떨어진다. OS가 고르는 한글 고정폭이지
+Pretendard가 아니다. **2026-09-03까지 위 규칙이 거짓인 채로 있었다** — 그전엔 mono를 순수
+숫자에만 걸어서 안 드러났다.
+
+⚠️ **R21을 다시 밟는 게 아니다** — 그때 결함은 `--font-mono: var(--font-mono)`라는 **정의처 없는
+자기참조**였다. `--font-sans`는 `next/font`가 `<html>`에 실제로 정의하므로(`pretendard.variable`)
+참조처가 있다. **값이 있는 참조와 없는 참조의 차이**고, 경위는 `rules.md` **R21**.
+
+⚠️ **전용 mono 서체를 고르는 건 아직 안 했다** — 지금 앞쪽에서 물리는 건 OS 기본 monospace다.
 계측 시그니처가 자리를 잡은 뒤에 판단한다.
 
 ⚠️ **`--font-heading`은 `--font-sans`와 값이 같은 잉여 별칭이다** — **무효가 아니다.**

@@ -32,7 +32,7 @@ function ClipCard({ publicClip }: ClipCardProps) {
           ) : (
             <ClipThumbnailFallback />
           )}
-          <span className="absolute top-2 right-2 rounded bg-scrim px-1.5 py-0.5 text-xs font-medium text-on-media">
+          <span className="absolute top-2 right-2 rounded bg-scrim px-1.5 py-0.5 text-xs font-medium font-mono text-on-media">
             {convertIndicatorFormat(publicClip.endAt - publicClip.startAt)}
           </span>
           <div className="flex justify-between items-end w-full bg-linear-to-t from-scrim to-transparent backdrop-blur-md mask-[linear-gradient(to_top,black_40%,transparent)] absolute bottom-0 inset-x-0 pt-8 pb-2 px-3">
