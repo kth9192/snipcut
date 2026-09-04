@@ -116,7 +116,7 @@ babel.transformSync(src, { plugins: [["babel-plugin-react-compiler", {}]] })  //
 
 **위 「원칙」과 다른 층이다.** 앞은 *판정 방법*이고 여기는 *바깥 라이브러리의 실측*이다. 이 절 안에 두는 건 **코드 표면(`player.tsx`)이 rules.md에만 걸려 있기 때문**이다 — `research.md`로 옮기면 분류는 맞아지는데 플레이어를 만질 때 아무도 안 읽는다.
 
-- ⚠️ **발생 상황 1은 `player.tsx`에 대한 것이고 지금도 유효하다** — play/pause는 **imperative `ref`**이지 controlled `playing` prop이 아니다. 피드 작업에서 재생 제어 prop이 필요해지면 **controlled 바인딩이 아니라 「반응형 신호 + 내부 imperative 실행」**으로 간다(`plan.md` 「발견 표면 — 피드 전환 + 영상 컨트롤러」).
+- ⚠️ **발생 상황 1은 `player.tsx`에 대한 것이고 지금도 유효하다** — play/pause는 **imperative `ref`**이지 controlled `playing` prop이 아니다. 피드 작업에서 재생 제어 prop이 필요해지면 **controlled 바인딩이 아니라 「반응형 신호 + 내부 imperative 실행」**으로 간다. ✅ **실제로 그렇게 갔다**(`aeba2ec`, 2026-09-03) — 피드가 `shouldPlay` **신호**를 주고 실행은 `Player` 안에 남았다. 경위는 `done.md` 「발견 표면 종료」.
 - 🔴 **위험은 우리 코드가 아니라 라이브러리 안에 있다**(실측 2026-08-27) — `react-player@3.4`의 `dist/Player.js`에 **의존성 배열 없는 `useEffect`**가 있고, 매 렌더마다 `playing`이 `true`면 `play()`를 `false`면 `pause()`를 부른다. **넘기는 순간 렌더 하나가 사용자의 수동 정지를 덮는다** — 발생 상황 1의 desync에 기계적 원인이 있었던 것이고, 「코드가 선결정에서 흘렀다」로만 적어둔 탓에 **원인이 아니라 증상만 기록돼 있었다.** 지금 `Player`가 그 prop을 안 넘겨 `undefined`로 두 분기를 모두 건너뛰는 게 **우연이 아니라 유일하게 안전한 상태**다.
 - ✅ **같은 effect가 `volume`·`playbackRate`는 단순 대입으로 처리한다** — 그쪽은 prop으로 넘겨도 안전하다. **위험한 건 `playing` 하나**이므로 「react-player에 prop을 넘기지 마라」로 넓히면 안 된다.
 
