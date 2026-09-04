@@ -19,8 +19,9 @@ function MyClipsPage() {
 
   return (
     <section>
-      {/* 제목은 레일의 활성 탭이 말한다 — 안내 문구만 남긴다. */}
-      <p className="text-sm text-muted-foreground">
+      {/* 레일이 없어졌으므로 제목은 페이지가 말한다(`plan.md` ④). */}
+      <h1 className="text-2xl font-semibold tracking-tight">내 클립</h1>
+      <p className="mt-2 text-sm text-muted-foreground">
         비공개 클립까지 전부 보여요. 편집은 홈에서 이어집니다.
       </p>
       <div className="mt-6">

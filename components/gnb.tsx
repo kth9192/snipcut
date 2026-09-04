@@ -5,19 +5,34 @@ import GoogleButton from "@/components/googleButton";
 import { Button } from "@/components/ui/button";
 import { Wordmark } from "@/components/wordmark";
 import useSession from "@/hooks/useSession";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import CustomSpinner from "./spinner";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu";
+import AccountExitDialog from "@/features/auth/components/account-exit-dialog";
 
 function Gnb() {
   const [isPending, startTransition] = useTransition();
-  const { session, isLoading, loginAnonymous, loginWithGoogle, logout } =
-    useSession();
-  const { push } = useRouter();
+  const [isExitOpen, setIsExitOpen] = useState<boolean>(false);
+  const {
+    session,
+    isLoading,
+    loginAnonymous,
+    loginWithGoogle,
+    logout,
+    withdraw,
+  } = useSession();
+  const router = useRouter();
 
   const moveToHome = () => {
-    push("/");
+    router.push("/");
   };
 
   const handleLoginAnonymous = () => {
@@ -32,6 +47,14 @@ function Gnb() {
     });
   };
 
+  const handleWithdraw = () => {
+    startTransition(async () => {
+      await withdraw();
+      // 탈퇴는 종착 동작 — 지운 계정의 페이지를 히스토리에 남기지 않는다.
+      router.replace("/");
+    });
+  };
+
   const handleLogout = () => {
     startTransition(async () => {
       await logout();
@@ -39,76 +62,130 @@ function Gnb() {
   };
 
   return (
-    <header className="bg-background border-b border-border">
-      <nav className="flex justify-between items-center w-full h-(--gnb-h) px-4 lg:px-8">
-        <div className="flex items-center gap-1">
-          <Button
-            variant={"ghost"}
-            className="h-auto cursor-pointer px-2 py-1"
-            onClick={moveToHome}
-          >
-            <Wordmark size="sm" />
-          </Button>
-          <Button variant="ghost" asChild>
-            <Link href="/explore">둘러보기</Link>
-          </Button>
-          <Button variant={"ghost"} asChild>
-            <Link href={"/me/bookmarked"}>보관함</Link>
-          </Button>
-        </div>
-
-        {isLoading ? (
-          <div className="flex items-center gap-2">
-            <div className="text-primary/50">
-              <CustomSpinner />
-            </div>
-          </div>
-        ) : session.isLoggedIn ? (
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" asChild>
-              <Link href="/me">
-                <CuratorAvatar name={session.username} seed={session.userId} />
-                {session.username}
-              </Link>
-            </Button>
-            {/* 익명에겐 로그아웃이 없다(가역적이지 않아서 — `research.md`). 대신 이탈
-                수단이 있는 자리로 **보내기만** 한다. 이동은 파괴가 아니라 GNB에 둬도
-                오조작 거리 원칙과 충돌하지 않는다.
-                ⚠️ 라벨을 「나가기」로 쓰지 말 것 — 눌러도 이동만 하므로 하지 않는 일을
-                약속하게 된다. 도착지 섹션 제목과 같은 「계정」이라야 예측이 맞는다. */}
-            {session.isAnonymous ? (
-              <Button variant="secondary" asChild>
-                <Link href="/me#account">계정</Link>
-              </Button>
-            ) : (
-              <Button
-                variant="secondary"
-                onClick={handleLogout}
-                disabled={isPending}
-              >
-                로그아웃
-              </Button>
-            )}
-          </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            {/* 익명 진입이 primary — 가입을 강제하지 않는다는 결정이 위계로 드러나야 한다.
-                구글 버튼은 브랜드 규격이라 우리 variant 체계 밖이다(`googleButton.tsx`). */}
+    <>
+      <header className="bg-background border-b border-border">
+        <nav className="flex justify-between items-center w-full h-(--gnb-h) px-4 lg:px-8">
+          {/* 좌측은 세션을 안 본다 — 「내 클립」·「북마크」가 드롭다운으로 내려가며
+            로그인 조건을 타는 항목이 0개가 됐다(`plan.md` ⑤⑥). 덕분에 「GNB 세션
+            깜빡임」(2026-08-25 종료)의 분기가 좌측엔 필요 없다. */}
+          <div className="flex items-center gap-1">
             <Button
-              onClick={handleLoginAnonymous}
-              disabled={isPending}
-              className="h-10 rounded-full"
+              variant={"ghost"}
+              className="h-auto cursor-pointer px-2 py-1"
+              onClick={moveToHome}
             >
-              회원가입 없이 자동 로그인
+              <Wordmark size="sm" />
             </Button>
-            <GoogleButton
-              onClick={handleLoginWithGoogle}
-              disabled={isPending}
-            />
+            <Button variant="ghost" asChild>
+              <Link href="/explore">둘러보기</Link>
+            </Button>
           </div>
-        )}
-      </nav>
-    </header>
+
+          {isLoading ? (
+            <div className="flex items-center gap-2">
+              <div className="text-primary/50">
+                <CustomSpinner />
+              </div>
+            </div>
+          ) : session.isLoggedIn ? (
+            <div className="flex items-center gap-2">
+              <DropdownMenu>
+                {/* `asChild`가 없으면 Trigger가 자기 `<button>`을 그려서 버튼 안에
+                  버튼이 된다(`@radix-ui/react-dropdown-menu`가 `type: "button"`을
+                  넣는다). 아래 `Button` 하나만 남겨야 한다. */}
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost">
+                    <CuratorAvatar
+                      name={session.username}
+                      seed={session.userId}
+                    />
+                    {session.username}
+                    <ChevronDown className="size-4 text-muted-foreground" />
+                  </Button>
+                </DropdownMenuTrigger>
+                {/* 트리거가 화면 오른끝이라 기본값 `align="start"`면 메뉴가 밖으로
+                  나간다. 충돌 회피가 밀어주긴 하지만 그건 우연히 맞는 것이다. */}
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem asChild>
+                    <Link href="/me/clips">내 클립</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/me/liked">좋아한 클립</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/me/bookmarked">북마크</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/me">프로필 설정</Link>
+                  </DropdownMenuItem>
+                  {/* 익명에겐 여기가 **승격 통로**다 — 구글 연결 블록이 `/me#account`에
+                    있다. 이탈이 아니라 「계속 쓰는 법」을 두는 자리라 아래 「나가기」와
+                    역할이 반대고, 그래서 나란히 서도 안 겹친다. */}
+                  <DropdownMenuItem asChild>
+                    <Link href="/me#account">계정</Link>
+                  </DropdownMenuItem>
+                  {/* 항목이 곧 동작이므로 안에 `Button`을 넣지 않는다 — 넣으면
+                    `onClick`이 안쪽에 걸려 Enter로는 실행되지 않고 메뉴만 닫힌다.
+
+                    이탈 수단은 계정 유형마다 하나뿐이다: 구글은 로그아웃(가역),
+                    익명은 나가기(=삭제. 되돌릴 게 없어 로그아웃이 성립하지 않는다
+                    — `research.md`).
+                    ⚠️ **파괴적인데 GNB에 두는 근거는 「two-step」이다**(2026-09-04).
+                    B-0이 기각한 건 「상시 노출 + 한 클릭」이었고, 여기는 메뉴를 열고
+                    항목을 고른 뒤 **확인 다이얼로그를 한 번 더** 통과해야 발동한다.
+                    발동에 두 단계가 있으면 오조작 거리는 거리가 아니라 단계가 낸다.
+                    라벨이 「나가기」인 것도 이제 참이다 — 옛 판은 이동만 해서
+                    「계정」이라야 했다. */}
+                  {session.isAnonymous ? (
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onSelect={() => setIsExitOpen(true)}
+                      disabled={isPending}
+                    >
+                      나가기
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onSelect={handleLogout}
+                      disabled={isPending}
+                    >
+                      로그아웃
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              {/* 익명 진입이 primary — 가입을 강제하지 않는다는 결정이 위계로 드러나야 한다.
+                구글 버튼은 브랜드 규격이라 우리 variant 체계 밖이다(`googleButton.tsx`). */}
+              <Button
+                onClick={handleLoginAnonymous}
+                disabled={isPending}
+                className="h-10 rounded-full"
+              >
+                회원가입 없이 자동 로그인
+              </Button>
+              <GoogleButton
+                onClick={handleLoginWithGoogle}
+                disabled={isPending}
+              />
+            </div>
+          )}
+        </nav>
+      </header>
+      {/* 메뉴 **바깥**이다 — 안에 두면 메뉴가 닫힐 때 같이 언마운트된다.
+          `promoteRef`를 안 넘기므로 「연결하러 가기」는 focus가 아니라
+          `/me#account`로 **이동**한다(그 화면에 승격 버튼이 없다). */}
+      <AccountExitDialog
+        isAnonymous={session.isAnonymous}
+        onConfirm={handleWithdraw}
+        disabled={isPending}
+        open={isExitOpen}
+        onOpenChange={setIsExitOpen}
+      />
+    </>
   );
 }
 

@@ -122,13 +122,14 @@ app/                          # api/ 라우트는 아래 「API 명세」 표 �
 ├─ clip/[id]/page.tsx         # 공개 클립 상세 (서버) + generateMetadata OG
 ├─ curator/[id]/page.tsx      # 프로필 (서버) — Prisma 직접 조회 + _count + 0클립 noindex
 ├─ me/layout.tsx              # 게이트 + 스포크 네비 — 허브·스포크가 공유한다
-├─ me/page.tsx                # 허브 — 프로필 폼·계정 섹션·스포크 링크 (하어라인 + 소캡스 라벨)
-├─ me/{clips,liked,bookmarked}/page.tsx   # 스포크 셋 (2026-08-21 분리)
+├─ me/page.tsx                # 프로필 폼 + 계정 섹션 (하어라인 + 소캡스 라벨). **2026-09-04에 허브를 그만뒀다** — 레일과 스포크 링크가 나가고 진입로는 GNB 드롭다운이 됐다
+├─ me/{clips,liked,bookmarked}/page.tsx   # 스포크 셋 (2026-08-21 분리). 각자 h1을 그린다(레일이 없어졌다)
+├─ me/layout.tsx              # 컨테이너 + 로그인 게이트만. **공유하는 건 인증 경계 하나뿐**이라 `/me/*` 2단 URL이 지는 의미도 그것이다
 └─ page.tsx                   # 메인 워크스페이스 (UI 상태만, 비즈니스 로직 없음)
    (explore·privacy·not-found·loading·layout·globals.css·queryProvider는 이름대로)
 
 features/{auth,curator,video}/  # api·components·hooks·stores·types·utils 하위 분리
-├─ auth/components/profileForm.tsx    # 닉네임(2~20자 필수)+소개(160자, 선택) 통합 폼 — updateUser 1회
+├─ auth/components/profile-form.tsx   # 닉네임(2~20자 필수)+소개(160자, 선택) 통합 폼 — updateUser 1회
 ├─ curator/types/curator.ts           # CuratorProfile — 서버 페이지 → 뷰 prop 계약(런타임 파서 없음)
 ├─ video/components/player.tsx        # react-player 3 래퍼 (currentTime 폴링 루프) — 순수 UI, store 미참조. **밖으로 아무것도 안 내보낸다**(children·onPlayingChange 없음). 영상 전체를 덮는 버튼이 유일한 재생 토글이고 aria-label도 거기 하나뿐이다
 ├─ video/components/clip-stage.tsx    # 상세(→피드)의 조립 — 프레임 격자(레터박스·스테이지·레터박스) 소유 + volume·isMuted. 스테이지가 가운데 행, 크롬이 하단 행
@@ -153,12 +154,12 @@ lib/
 └─ youtube.ts                 # extractYoutubeId(url) · thumbnailUrl·ogThumbnail·watchUrl
    (db.ts=PrismaNeon, utils.ts=cn)
 
-components/gnb.tsx            # 전역 헤더. 아바타 + 닉네임 그대로 렌더(폴백 없음)→/me
+components/gnb.tsx            # 전역 헤더. 아바타 + 닉네임이 **드롭다운 트리거**다(폴백 없음) — 2026-09-04에 `/me` 링크에서 바뀌었다
 components/curator-avatar.tsx # 이니셜 원형 (닉네임 첫 글자 + user.id 해시 hue)
    (footer·brand-mark·spinner·Toast·global-toast·empty-state·section-label·ui/*는 이름대로)
-   ⚠️ kebab 미이관이 **8개**다(실측 2026-08-25 — 이 줄은 2개로 적혀 있었다):
-   components/googleButton·Toast · features/auth/components/accountExit·profileForm ·
-   features/curator/components/curatorProfile · hooks/useSession · lib/appUrl·authClient.
+   ⚠️ kebab 미이관이 **6개**다(2026-09-04 — 08-25엔 8개였고 그 전엔 2개로 적혀 있었다):
+   components/googleButton·Toast · features/curator/components/curatorProfile ·
+   hooks/useSession · lib/appUrl·authClient.
    `stores/systemStore.ts`는 **의도된 예외**(아래 훅 명명 절). 이관은 `plan.md` 「자잘」.
 
 test/                         # vitest — 앱 코드가 아니라 루트에 분리
@@ -464,6 +465,8 @@ Pretendard 자가호스팅(`next/font/local`, variable woff2 `app/fonts/`) **하
 > | 항목 사이 `gap` | 4px |
 >
 > **`Wordmark` 혼자 좌측 예산의 51%다** — 「내 클립」+「북마크」를 합쳐도(130px) 이것보다 작다. 그래서 **항목 수는 이 결함의 지배 변수가 아니고**, 조합을 어떻게 골라도 375px에 안 들어간다. 처방은 반응형이다 → `plan.md` 「모바일 GNB」.
+>
+> ✅ **실증됐다**(재실측 2026-09-04) — 좌측 항목을 **최소(`Wordmark`·둘러보기 = 236px)까지 줄였는데도** `scrollWidth`가 **553px**다. 621 → 553으로 68px밖에 안 내려갔고 **178px가 남는다.** 비로그인 우측(「회원가입 없이 자동 로그인」+`GoogleButton`)이 **301px**이라, 좌측에 남는 예산이 **42px**뿐이다 — 접기 버튼 하나(≈36px)도 `Wordmark`와 같이는 못 선다.
 >
 > ⚠️ **우측(로그인 상태)은 못 쟀다** — 재려면 로그인해야 하는데 `.env`가 배포본이라 **익명 계정이 프로덕션에 남는다**(R18). 좌측 실측만으로 판정이 서서 안 샀다: 좌측 넷이 374px이라 **우측을 0폭으로 쳐도 초과**다.
 >
