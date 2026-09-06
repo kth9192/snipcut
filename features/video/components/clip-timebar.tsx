@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { convertIndicatorFormat } from "../utils/time";
 
 interface ClipTimebarProps {
@@ -18,6 +18,10 @@ const DRAG_SLOP = 3;
 function ClipTimebar({ playerRef, startAt, endAt }: ClipTimebarProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const fillRef = useRef<HTMLDivElement | null>(null);
+  const timeRef = useRef<HTMLDivElement | null>(null);
+  const thumbRef = useRef<HTMLDivElement | null>(null);
+
+  const [sec, setSec] = useState<number>(0);
 
   // 드래그 여부는 state가 아니라 ref다 — state로 두면 드래그 시작·종료마다
   // 리렌더가 나고, 이 컴포넌트가 rAF로 사는 이유가 그걸 피하려는 것이다.
@@ -35,18 +39,43 @@ function ClipTimebar({ playerRef, startAt, endAt }: ClipTimebarProps) {
       const track = trackRef.current;
       if (!track) return;
 
+      const bedge = timeRef.current;
+
+      const thumb = thumbRef.current;
+
+      if (bedge && thumb) {
+        const width = track?.clientWidth;
+        const bedgeWidth = bedge.offsetWidth;
+
+        const thumbWidth = thumb?.offsetWidth;
+
+        //배지 중심을 진행 위치에 맞추고 양끝에서 잘리지 않게 제한
+        const bedgeX = Math.max(
+          0,
+          Math.min(r * width - bedgeWidth / 2, width - bedgeWidth),
+        );
+        const thumbX = Math.max(
+          0,
+          Math.min(r * width - thumbWidth / 2, width - thumbWidth),
+        );
+
+        bedge.style.transform = `translateX(${bedgeX}px)`;
+        thumb.style.transform = `translateX(${thumbX}px)`;
+      }
+
       // 낭독용 값은 초 단위로만 갱신한다 — 매 프레임 쓰면 스크린리더가 밀린다.
       // 원본 절대초가 아니라 구간 안 경과초다. 사용자가 보는 축이 그거다.
-      const sec = Math.round(r * span);
-      if (track.getAttribute("aria-valuenow") !== String(sec)) {
-        track.setAttribute("aria-valuenow", String(sec));
+      const nextSec = Math.round(r * span);
+      if (track.getAttribute("aria-valuenow") !== String(nextSec)) {
+        track.setAttribute("aria-valuenow", String(nextSec));
         track.setAttribute(
           "aria-valuetext",
-          `${convertIndicatorFormat(sec)} / ${convertIndicatorFormat(span)}`,
+          `${convertIndicatorFormat(nextSec + startAt)} / ${convertIndicatorFormat(endAt)}`,
         );
+        setSec(nextSec);
       }
     },
-    [span],
+    [endAt, span, startAt],
   );
 
   useEffect(() => {
@@ -153,16 +182,28 @@ function ClipTimebar({ playerRef, startAt, endAt }: ClipTimebarProps) {
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
       onKeyDown={handleKeyDown}
-      className="pointer-events-auto flex h-6 cursor-pointer touch-none items-end focus-visible:outline-2 focus-visible:outline-on-media"
+      className="pointer-events-auto flex  h-6 relative cursor-pointer touch-none items-center focus-visible:outline-2 focus-visible:outline-on-media"
     >
       <div
-        className="bg-on-media/25 w-full h-1  overflow-hidden pointer-events-none"
+        className="bg-on-media/25 w-full h-1.5 relative overflow-hidden pointer-events-none"
         aria-hidden="true"
       >
         <div
           ref={fillRef}
-          className="bg-on-media w-full h-full origin-left scale-x-0 "
+          className="bg-primary w-full h-full origin-left "
+          style={{ transform: "scaleX(0)" }}
         ></div>
+      </div>
+      <div
+        ref={thumbRef}
+        className="pointer-events-auto absolute size-4 rounded-full left-0 bg-primary"
+      />
+
+      <div
+        ref={timeRef}
+        className="absolute px-1 py-0.5 rounded bg-scrim font-semibold text-xs text-primary-foreground tabular-nums bottom-6 z-20"
+      >
+        {convertIndicatorFormat(sec + startAt)}
       </div>
     </div>
   );

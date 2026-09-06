@@ -51,6 +51,7 @@ function ClipStage({ videoUrl, startAt, endAt, playerRef }: ClipStageProps) {
         volume={volume}
         mute={isMuted}
         onPlayingChange={setIsPlaying}
+        className="rounded-b-none"
       >
         <ClipTimebar playerRef={playerRef} startAt={startAt} endAt={endAt} />
       </Player>

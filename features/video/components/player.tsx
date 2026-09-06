@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -14,6 +15,7 @@ interface PlayerProps {
   volume?: number;
   onPlayingChange?: (playing: boolean) => void;
   children?: React.ReactNode;
+  className?: string;
 }
 
 const Player = ({
@@ -27,6 +29,7 @@ const Player = ({
   volume = 1,
   onPlayingChange,
   children,
+  className,
 }: PlayerProps) => {
   const durationReported = useRef(false);
   const startedRef = useRef(false);
@@ -97,7 +100,12 @@ const Player = ({
   };
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-lg">
+    <div
+      className={cn(
+        "relative aspect-video w-full overflow-hidden rounded-lg ",
+        className,
+      )}
+    >
       <ReactPlayer
         className="absolute inset-0 h-full w-full pointer-events-none"
         width="100%"
