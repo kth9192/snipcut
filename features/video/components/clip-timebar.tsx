@@ -25,6 +25,8 @@ function ClipTimebar({
   const trackRef = useRef<HTMLDivElement | null>(null);
   const fillRef = useRef<HTMLDivElement | null>(null);
   const thumbRef = useRef<HTMLDivElement | null>(null);
+  // 손잡이 래퍼 안에 사는 배지라 가로 위치는 공짜다 — 래퍼가 이미 움직인다.
+  const badgeRef = useRef<HTMLDivElement | null>(null);
 
   // 드래그 여부는 state가 아니라 ref다 — state로 두면 드래그 시작·종료마다
   // 리렌더가 나고, 이 컴포넌트가 rAF로 사는 이유가 그걸 피하려는 것이다.
@@ -48,11 +50,14 @@ function ClipTimebar({
       // 원본 절대초가 아니라 구간 안 경과초다. 사용자가 보는 축이 그거다.
       const sec = Math.round(r * span);
       if (track.getAttribute("aria-valuenow") !== String(sec)) {
-        const text = `${convertIndicatorFormat(sec)} / ${convertIndicatorFormat(span)}`;
+        const cur = convertIndicatorFormat(sec);
+        const text = `${cur} / ${convertIndicatorFormat(span)}`;
 
         track.setAttribute("aria-valuenow", String(sec));
         track.setAttribute("aria-valuetext", text);
         if (labelRef?.current) labelRef.current.textContent = text;
+        // 배지는 경과만 — 전체 길이는 아래 고정 라벨이 이미 말한다.
+        if (badgeRef.current) badgeRef.current.textContent = cur;
       }
     },
     [labelRef, span],
@@ -107,6 +112,8 @@ function ClipTimebar({
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     draggingRef.current = true;
     downXRef.current = e.clientX;
+    // 터치엔 hover가 안 붙는다 — group-hover만으론 손가락 탐색에서 안 뜬다.
+    if (badgeRef.current) badgeRef.current.style.opacity = "1";
 
     e.currentTarget.setPointerCapture(e.pointerId);
     seekTo(e.clientX);
@@ -122,6 +129,9 @@ function ClipTimebar({
   const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!draggingRef.current) return;
     draggingRef.current = false;
+    // "0"이 아니라 지운다 — 인라인을 남기면 클래스를 계속 이겨서, 마우스가
+    // 아직 올라가 있어도 배지가 사라진다.
+    if (badgeRef.current) badgeRef.current.style.opacity = "";
 
     // pointercancel은 이미 해제된 포인터로 들어올 수 있다. 여기서 던지면
     // 아래 재개가 통째로 날아가 영상이 정지한 채 남는다.
@@ -180,6 +190,15 @@ function ClipTimebar({
         style={{ transform: "translateX(0)" }}
       >
         <div className="bg-on-media absolute left-0 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform group-hover:scale-125" />
+        {/* 탐색 중에만 뜨는 미리보기다. 슬라이더가 aria-valuetext로 같은 값을
+            이미 낭독하므로 aria-hidden이 아니면 두 번 읽힌다. */}
+        <div
+          ref={badgeRef}
+          aria-hidden="true"
+          className="bg-scrim text-on-media absolute bottom-2 left-0 -translate-x-1/2 rounded px-1.5 py-0.5 text-xs tabular-nums opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+        >
+          0:00
+        </div>
       </div>
     </div>
   );
