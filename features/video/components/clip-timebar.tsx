@@ -7,6 +7,7 @@ interface ClipTimebarProps {
   playerRef: React.RefObject<HTMLVideoElement | null>;
   startAt: number;
   endAt: number;
+  labelRef?: React.RefObject<HTMLSpanElement | null>;
 }
 
 // 끝점은 사용자가 놓을 수 있는 값이 아니다 — player.tsx의 루프 폴링이
@@ -15,7 +16,12 @@ const EPS = 0.05;
 
 const DRAG_SLOP = 3;
 
-function ClipTimebar({ playerRef, startAt, endAt }: ClipTimebarProps) {
+function ClipTimebar({
+  playerRef,
+  startAt,
+  endAt,
+  labelRef,
+}: ClipTimebarProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const fillRef = useRef<HTMLDivElement | null>(null);
   const thumbRef = useRef<HTMLDivElement | null>(null);
@@ -42,14 +48,14 @@ function ClipTimebar({ playerRef, startAt, endAt }: ClipTimebarProps) {
       // 원본 절대초가 아니라 구간 안 경과초다. 사용자가 보는 축이 그거다.
       const sec = Math.round(r * span);
       if (track.getAttribute("aria-valuenow") !== String(sec)) {
+        const text = `${convertIndicatorFormat(sec)} / ${convertIndicatorFormat(span)}`;
+
         track.setAttribute("aria-valuenow", String(sec));
-        track.setAttribute(
-          "aria-valuetext",
-          `${convertIndicatorFormat(sec)} / ${convertIndicatorFormat(span)}`,
-        );
+        track.setAttribute("aria-valuetext", text);
+        if (labelRef?.current) labelRef.current.textContent = text;
       }
     },
-    [span],
+    [labelRef, span],
   );
 
   useEffect(() => {

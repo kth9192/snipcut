@@ -1,9 +1,10 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Volume2, VolumeOff } from "lucide-react";
-import React from "react";
+import React, { useRef } from "react";
 import ClipTimebar from "./clip-timebar";
 import VolumeSlider from "./volume-slider";
+import { convertIndicatorFormat } from "../utils/time";
 
 interface ClipChromeProps {
   playerRef: React.RefObject<HTMLVideoElement | null>;
@@ -26,27 +27,41 @@ function ClipChrome({
   onToggleMute,
   onVolumeChange,
 }: ClipChromeProps) {
+  const labelRef = useRef<HTMLSpanElement | null>(null);
+  const span = endAt - startAt;
+
   return (
     <div className="flex flex-col justify-center gap-3 text-on-media">
-      <ClipTimebar playerRef={playerRef} startAt={startAt} endAt={endAt} />
+      <ClipTimebar
+        playerRef={playerRef}
+        labelRef={labelRef}
+        startAt={startAt}
+        endAt={endAt}
+      />
 
-      <div className="flex justify-end items-center gap-1">
-        <Button
-          variant={"ghost"}
-          size="icon"
-          onClick={onToggleMute}
-          aria-label={isMuted ? "음소거 해제" : "음소거"}
-          aria-pressed={isMuted}
-          className="text-on-media hover:bg-on-media/15 hover:text-on-media"
-        >
-          {isMuted ? <VolumeOff /> : <Volume2 />}
-        </Button>
+      <div className="flex justify-between items-center gap-1">
+        <span
+          ref={labelRef}
+          className="text-on-media/70 text-sm tabular-nums"
+        >{`0:00 / ${convertIndicatorFormat(span)}`}</span>
+        <div className="flex">
+          <Button
+            variant={"ghost"}
+            size="icon"
+            onClick={onToggleMute}
+            aria-label={isMuted ? "음소거 해제" : "음소거"}
+            aria-pressed={isMuted}
+            className="text-on-media  hover:bg-on-media/15 hover:text-on-media"
+          >
+            {isMuted ? <VolumeOff /> : <Volume2 />}
+          </Button>
 
-        <VolumeSlider
-          value={volume}
-          onChange={onVolumeChange}
-          isMuted={isMuted}
-        />
+          <VolumeSlider
+            value={volume}
+            onChange={onVolumeChange}
+            isMuted={isMuted}
+          />
+        </div>
       </div>
     </div>
   );

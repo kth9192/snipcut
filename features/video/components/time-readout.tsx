@@ -24,7 +24,7 @@ function TimeReadout({ playerRef, currentMax }: TimeReadoutProps) {
   if (!currentMax) return null;
 
   return (
-    <span className="shrink-0 text-sm text-muted-foreground font-mono">
+    <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
       {convertIndicatorFormat(currentTime)} /{" "}
       {convertIndicatorFormat(currentMax)}
     </span>

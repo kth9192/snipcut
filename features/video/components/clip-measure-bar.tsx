@@ -10,11 +10,11 @@ function ClipMeasureBar({ duration, startAt, endAt }: ClipMeasureBarProps) {
   return (
     <div className="flex flex-col">
       <div className="mx-auto text-muted-foreground text-sm">
-        <span className="font-medium font-mono text-foreground">
+        <span className="font-medium tabular-nums text-foreground">
           {convertSliderFormat(duration)}
         </span>
         <span>에서 </span>
-        <span className="font-medium font-mono text-foreground">
+        <span className="font-medium tabular-nums text-foreground">
           {convertSliderFormat(endAt - startAt)}
         </span>
       </div>
