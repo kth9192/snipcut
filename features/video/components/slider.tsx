@@ -69,7 +69,7 @@ function Slider({ max, values, onChange, loop = true }: InputRangeProps) {
                   "0 2px 6px color-mix(in oklch, var(--foreground) 22%, transparent)",
               }}
             >
-              <span className="absolute mt-10 text-xs font-medium font-mono whitespace-nowrap">
+              <span className="absolute mt-10 text-xs font-medium tabular-nums whitespace-nowrap">
                 {convertSliderFormat(values[key as number])}
               </span>
             </div>
