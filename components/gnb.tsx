@@ -116,14 +116,16 @@ function Gnb() {
                     <Link href="/me/bookmarked">북마크</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/me">프로필 설정</Link>
+                    <Link href="/me">내 프로필</Link>
                   </DropdownMenuItem>
                   {/* 익명에겐 여기가 **승격 통로**다 — 구글 연결 블록이 `/me#account`에
                     있다. 이탈이 아니라 「계속 쓰는 법」을 두는 자리라 아래 「나가기」와
                     역할이 반대고, 그래서 나란히 서도 안 겹친다. */}
-                  <DropdownMenuItem asChild>
-                    <Link href="/me#account">계정</Link>
-                  </DropdownMenuItem>
+                  {session.isAnonymous && (
+                    <DropdownMenuItem asChild>
+                      <Link href="/me#account">구글 계정 연결</Link>
+                    </DropdownMenuItem>
+                  )}
                   {/* 항목이 곧 동작이므로 안에 `Button`을 넣지 않는다 — 넣으면
                     `onClick`이 안쪽에 걸려 Enter로는 실행되지 않고 메뉴만 닫힌다.
 

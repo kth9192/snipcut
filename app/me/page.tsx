@@ -128,7 +128,7 @@ function MyPage() {
         </section>
 
         {/* 계정 — 파괴적 액션이 있으므로 맨 뒤.
-                `id`는 GNB의 익명 전용 「계정」 링크(`/me#account`)가 착지할 자리다. */}
+                `id`는 GNB의 익명 전용 「구글 계정 연결」 링크(`/me#account`)가 착지할 자리다. */}
         <section id="account" className="border-t border-border pt-8">
           <SectionLabel>계정</SectionLabel>
 
