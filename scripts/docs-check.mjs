@@ -43,7 +43,7 @@ function* contentLines(text) {
 }
 
 // ── 검사 1 — plan.md에 닫힌 절이 없다 ───────────────────────────────
-// plan.md는 «활성 작업만» 갖는다(AGENT.md 문서 규칙). 절의 체크박스가 전부
+// plan.md는 «활성 작업만» 갖는다(AGENTS.md 문서 규칙). 절의 체크박스가 전부
 // 닫혔다는 건 그 작업이 끝났다는 뜻이고, 끝난 작업의 자리는 여기가 아니다.
 
 function checkClosedSections() {
@@ -99,7 +99,7 @@ function checkClosedSections() {
 // **백틱은 「지금 저장소에 있다」는 주장이다.** 개명을 서술하며 옛 경로를 적을 땐
 // 백틱을 빼면 된다 — research.md 「구조 변화」가 그렇게 쓴다.
 
-/** 현재를 서술하므로 낡으면 **잘못된 확신**이 되는 문서 (AGENT.md 문서 표) */
+/** 현재를 서술하므로 낡으면 **잘못된 확신**이 되는 문서 (AGENTS.md 문서 표) */
 const PRESENT_TENSE_DOCS = [
   "docs/plan.md",
   "docs/research.md",
@@ -125,10 +125,13 @@ function checkFileRefs() {
       // `anonymous/index.mjs:153-155` → 줄 번호를 떼고 경로만 본다
       const ref = span.trim().replace(/:\d+(?:[-–]\d+)?$/, "");
       if (!ref.includes("/") || !CHECKED_EXT.test(ref)) continue;
-      if (ref.startsWith("@") || ref.includes("*") || ref.includes(" ")) continue;
+      if (ref.startsWith("@") || ref.includes("*") || ref.includes(" "))
+        continue;
       if (SKIP_REFS.some((skip) => ref.includes(skip))) continue;
 
-      if (!PREFIXES.some((prefix) => existsSync(path.join(ROOT, prefix + ref)))) {
+      if (
+        !PREFIXES.some((prefix) => existsSync(path.join(ROOT, prefix + ref)))
+      ) {
         fail(
           "죽은 참조",
           `${doc} → \`${ref}\` 가 저장소에 없다. 옮겼으면 경로를, 지웠으면 문장을 고칠 것(R6).\n` +
@@ -387,7 +390,7 @@ const input = await hookInput();
 function finish() {
   if (violations.length > 0) {
     console.error(
-      `문서 위생 검사 실패 — ${violations.length}건 (AGENT.md 「문서 규칙」)\n`,
+      `문서 위생 검사 실패 — ${violations.length}건 (AGENTS.md 「문서 규칙」)\n`,
     );
     for (const v of violations) console.error(`  ${v}\n`);
   }
