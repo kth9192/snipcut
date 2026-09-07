@@ -15,7 +15,7 @@ import useVideoHotkeys from "@/features/video/hooks/use-video-hotkeys";
 import { useVideoControl } from "@/features/video/hooks/use-video-control";
 import { useVideoStore } from "@/features/video/stores/use-video-store";
 import useSession from "@/hooks/useSession";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { CircleQuestionMark, Scissors, Volume2, VolumeX } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";

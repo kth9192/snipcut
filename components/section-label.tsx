@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import React from "react";
 
 // 섹션 라벨은 **앱 전체가 하나를 쓴다** — `/me` 허브의 섹션들과 홈의 「내 클립」.

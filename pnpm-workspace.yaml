@@ -31,3 +31,6 @@ allowBuilds:
   prisma: true
   sharp: true
   unrs-resolver: false
+
+minimumReleaseAgeExclude:
+  - cn@0.2.6

@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { watchUrl } from "@/lib/youtube";
 import { Bookmark, ClipboardCopy, ExternalLink, ThumbsUp } from "lucide-react";
 import { useToggleBookmark, useToggleLike } from "../api/clip-detail";

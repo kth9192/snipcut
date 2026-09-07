@@ -4,7 +4,7 @@ import GlobalToast from "@/components/global-toast";
 import Gnb from "@/components/gnb";
 import { APP_URL } from "@/lib/appUrl";
 import { BRAND_DESCRIPTION, BRAND_NAME } from "@/lib/brand";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";

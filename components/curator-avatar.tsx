@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 interface CuratorAvatarProps {
   /** 이니셜로 쓸 이름(닉네임) */

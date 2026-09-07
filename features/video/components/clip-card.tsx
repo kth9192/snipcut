@@ -5,7 +5,7 @@ import Link from "next/link";
 import { convertIndicatorFormat } from "../utils/time";
 import ClipThumbnailFallback from "./clip-thumbnail-fallback";
 import { ThumbsUp } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 interface ClipCardProps {
   publicClip: PublicClip;
