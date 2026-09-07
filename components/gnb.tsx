@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 import AccountExitDialog from "@/features/auth/components/account-exit-dialog";
+import GnbMenu from "./gnb-menu";
 
 function Gnb() {
   const [isPending, startTransition] = useTransition();
@@ -76,19 +77,19 @@ function Gnb() {
             >
               <Wordmark size="sm" />
             </Button>
-            <Button variant="ghost" asChild>
+            <Button variant="ghost" className="hidden sm:inline-flex" asChild>
               <Link href="/explore">둘러보기</Link>
             </Button>
           </div>
 
           {isLoading ? (
-            <div className="flex items-center gap-2">
+            <div className="hidden sm:flex items-center gap-2">
               <div className="text-primary/50">
                 <CustomSpinner />
               </div>
             </div>
           ) : session.isLoggedIn ? (
-            <div className="flex items-center gap-2">
+            <div className="hidden sm:flex items-center gap-2">
               <DropdownMenu>
                 {/* `asChild`가 없으면 Trigger가 자기 `<button>`을 그려서 버튼 안에
                   버튼이 된다(`@radix-ui/react-dropdown-menu`가 `type: "button"`을
@@ -159,7 +160,7 @@ function Gnb() {
               </DropdownMenu>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="hidden sm:flex items-center gap-2">
               {/* 익명 진입이 primary — 가입을 강제하지 않는다는 결정이 위계로 드러나야 한다.
                 구글 버튼은 브랜드 규격이라 우리 variant 체계 밖이다(`googleButton.tsx`). */}
               <Button
@@ -175,6 +176,9 @@ function Gnb() {
               />
             </div>
           )}
+          <div className="sm:hidden">
+            <GnbMenu />
+          </div>
         </nav>
       </header>
       {/* 메뉴 **바깥**이다 — 안에 두면 메뉴가 닫힐 때 같이 언마운트된다.
