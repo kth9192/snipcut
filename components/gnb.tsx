@@ -8,7 +8,7 @@ import useSession from "@/hooks/useSession";
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import CustomSpinner from "./spinner";
 import {
   DropdownMenu,
@@ -31,6 +31,12 @@ function Gnb() {
     withdraw,
   } = useSession();
   const router = useRouter();
+
+  /** 이 닫힘이 링크 이동 때문인가 — `onCloseAutoFocus`가 읽는다(`gnb-menu.tsx`와 같은 형태). */
+  const isNavigatingRef = useRef(false);
+  const markNavigating = () => {
+    isNavigatingRef.current = true;
+  };
 
   const moveToHome = () => {
     router.push("/");
@@ -105,26 +111,50 @@ function Gnb() {
                   </Button>
                 </DropdownMenuTrigger>
                 {/* 트리거가 화면 오른끝이라 기본값 `align="start"`면 메뉴가 밖으로
-                  나간다. 충돌 회피가 밀어주긴 하지만 그건 우연히 맞는 것이다. */}
-                <DropdownMenuContent align="end">
+                  나간다. 충돌 회피가 밀어주긴 하지만 그건 우연히 맞는 것이다.
+
+                  ⚠️ **링크로 닫힐 땐 포커스 복원을 막는다**(실측 2026-09-08). Radix는
+                  닫을 때 포커스를 트리거로 되돌리는데 그 트리거가 GNB, 즉 **페이지 맨
+                  위**다. `focus()`가 대상을 화면에 넣으려 스크롤하므로 아래 「구글 계정
+                  연결」이 가는 `/me#account`의 **해시 착지가 취소된다.** 09-07에 「1회
+                  미착지, 재현 불가」로 적었던 게 이 경로다. Escape·바깥 클릭은 기본
+                  복원을 그대로 둔다 — `gnb-menu.tsx`와 같은 형태다. */}
+                <DropdownMenuContent
+                  align="end"
+                  onCloseAutoFocus={(event) => {
+                    if (!isNavigatingRef.current) return;
+                    isNavigatingRef.current = false;
+                    event.preventDefault();
+                  }}
+                >
                   <DropdownMenuItem asChild>
-                    <Link href="/me/clips">내 클립</Link>
+                    <Link href="/me/clips" onClick={markNavigating}>
+                      내 클립
+                    </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/me/liked">좋아한 클립</Link>
+                    <Link href="/me/liked" onClick={markNavigating}>
+                      좋아한 클립
+                    </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/me/bookmarked">북마크</Link>
+                    <Link href="/me/bookmarked" onClick={markNavigating}>
+                      북마크
+                    </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/me">내 프로필</Link>
+                    <Link href="/me" onClick={markNavigating}>
+                      내 프로필
+                    </Link>
                   </DropdownMenuItem>
                   {/* 익명에겐 여기가 **승격 통로**다 — 구글 연결 블록이 `/me#account`에
                     있다. 이탈이 아니라 「계속 쓰는 법」을 두는 자리라 아래 「나가기」와
                     역할이 반대고, 그래서 나란히 서도 안 겹친다. */}
                   {session.isAnonymous && (
                     <DropdownMenuItem asChild>
-                      <Link href="/me#account">구글 계정 연결</Link>
+                      <Link href="/me#account" onClick={markNavigating}>
+                        구글 계정 연결
+                      </Link>
                     </DropdownMenuItem>
                   )}
                   {/* 항목이 곧 동작이므로 안에 `Button`을 넣지 않는다 — 넣으면
