@@ -16,7 +16,7 @@ export const MY_CONTENT_LINKS: GnbNav[] = [
 
 export const PROFILE_LINK: GnbNav = { href: "/me", label: "내 프로필" };
 
-export const PROMPT_LINK: GnbNav = {
+export const ACCOUNT_LINK: GnbNav = {
   href: "/me#account",
   label: "구글 계정 연결",
 };
