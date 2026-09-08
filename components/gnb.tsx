@@ -83,19 +83,19 @@ function Gnb() {
             >
               <Wordmark size="sm" />
             </Button>
-            <Button variant="ghost" className="hidden sm:inline-flex" asChild>
+            <Button variant="ghost" className="hidden md:inline-flex" asChild>
               <Link href="/explore">둘러보기</Link>
             </Button>
           </div>
 
           {isLoading ? (
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden md:flex items-center gap-2">
               <div className="text-primary/50">
                 <CustomSpinner />
               </div>
             </div>
           ) : session.isLoggedIn ? (
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden md:flex items-center gap-2">
               <DropdownMenu>
                 {/* `asChild`가 없으면 Trigger가 자기 `<button>`을 그려서 버튼 안에
                   버튼이 된다(`@radix-ui/react-dropdown-menu`가 `type: "button"`을
@@ -190,7 +190,7 @@ function Gnb() {
               </DropdownMenu>
             </div>
           ) : (
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden md:flex items-center gap-2">
               {/* 익명 진입이 primary — 가입을 강제하지 않는다는 결정이 위계로 드러나야 한다.
                 구글 버튼은 브랜드 규격이라 우리 variant 체계 밖이다(`googleButton.tsx`). */}
               <Button
@@ -206,7 +206,12 @@ function Gnb() {
               />
             </div>
           )}
-          <div className="sm:hidden">
+          {/* 전환 폭은 `md`(768px)다 — `sm`(640)에선 **여유가 0px**이었다(실측
+            2026-09-08: 좌측 236 + 우측 372 + 패딩 32 = 640, 딱 맞음). 폰트 로딩·OS
+            폰트·사용자 확대 몇 %에 바로 가로 스크롤이 생기는 폭이라 한 칸 올렸다.
+            640~767px에서도 시트를 쓰는 게 대가인데, 시트는 320·375px에서 이미
+            검증됐으므로 아슬아슬한 데스크톱 레이아웃보다 안전하다. */}
+          <div className="md:hidden">
             <GnbMenu />
           </div>
         </nav>
