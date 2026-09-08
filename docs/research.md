@@ -153,7 +153,8 @@ lib/
 └─ youtube.ts                 # extractYoutubeId(url) · thumbnailUrl·ogThumbnail·watchUrl
    (db.ts=PrismaNeon, utils.ts=cn)
 
-components/gnb.tsx            # 전역 헤더. 아바타 + 닉네임이 **드롭다운 트리거**다(폴백 없음) — 2026-09-04에 `/me` 링크에서 바뀌었다
+components/gnb.tsx            # 전역 헤더. 아바타 + 닉네임이 **드롭다운 트리거**다(폴백 없음) — 2026-09-04에 `/me` 링크에서 바뀌었다. `sm` 미만은 우측을 통째로 숨기고 `gnb-menu`가 대신 선다(CSS 두 벌)
+components/gnb-menu.tsx       # 모바일 전용 시트 메뉴(2026-09-08). 항목의 라벨·경로는 `lib/gnb-navs.ts`가 정본이고 드롭다운과 공유한다 — **모양은 공유하지 않는다**
 components/curator-avatar.tsx # 이니셜 원형 (닉네임 첫 글자 + user.id 해시 hue)
    (footer·brand-mark·spinner·Toast·global-toast·empty-state·section-label·ui/*는 이름대로)
    ⚠️ kebab 미이관이 **6개**다(2026-09-04 — 08-25엔 8개였고 그 전엔 2개로 적혀 있었다):
@@ -453,7 +454,11 @@ Pretendard 자가호스팅(`next/font/local`, variable woff2 `app/fonts/`) **하
 
 **스탬프** — `/* design.md 준수 · 패밀리: <도구·관리|문서|발견> */`. **11곳**(도구·관리 5 · 문서 2 · 발견 3 + `app/me/page.tsx`). `app/layout.tsx`는 **루트 셸이라 패밀리가 하나로 안 정해져 제외**했다.
 
-> **GNB 가로 예산**(실측 2026-09-04, 헤드리스 375×812 · 로그인 전). `nav`는 `px-4`라 375px에서 **가용 343px**인데 지금 `scrollWidth`가 **621px**다 — 비로그인 상태로 이미 246px 넘친다.
+> **GNB 가로 예산**(실측 2026-09-04, 헤드리스 375×812 · 로그인 전). `nav`는 `px-4`라 375px에서 **가용 343px**다.
+>
+> ✅ **넘침은 2026-09-08에 해소됐다** — `sm`(640px) 미만에서 좌측 「둘러보기」와 우측 전체를 시트로 접는다. 375px·320px 모두 **오버플로 0**이고 보이는 건 `Wordmark`(155px)와 메뉴 버튼(44px)뿐이다. **아래 값들은 그 결정을 낳은 근거이고, 항목을 다시 GNB에 세우려 할 때 예산이 얼마인지 말해주므로 남긴다.**
+>
+> ⚠️ **`Wordmark` 155px는 그대로다** — 좁은 폭에서 이름을 떼는 안(`design.md` 소관)은 **안 샀고 안 필요해졌다.** 시트가 우측을 통째로 걷어 예산이 남기 때문이다.
 >
 > | 항목 | 폭 |
 > |---|---|
