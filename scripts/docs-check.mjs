@@ -382,7 +382,13 @@ async function hookInput() {
   }
 }
 
-const input = await hookInput();
+/** ⚠️ **훅 모드에서만 stdin을 읽는다**(2026-09-08). 예전엔 모드와 무관하게 읽었는데,
+ *  `input`을 쓰는 건 `--post-edit`·`--stop` 둘뿐이다. 손으로 돌릴 때 stdin이 **안 닫히는
+ *  파이프**면 `for await`가 영영 안 끝난다 — 셸 명령에 힙독이 있으면 harness가 스크립트를
+ *  stdin으로 넘기고, 그 파이프를 자식이 물려받는다. 검사 자체는 0.1초인데 **「검사가
+ *  느려졌다」로 보였다.** */
+const input =
+  MODE === "--post-edit" || MODE === "--stop" ? await hookInput() : {};
 
 /** 위반과 알림을 갈라서 낸다 — 둘 다 exit 2로 나가지만(그것만이 모델 컨텍스트로
  *  되돌아오는 통로다) **알림에 「실패」라고 적지 않는다.** 계약이 흐려지면 다음 사람이

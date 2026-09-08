@@ -248,7 +248,9 @@ async function hookInput() {
   }
 }
 
-const input = await hookInput();
+/** ⚠️ **훅 모드에서만 stdin을 읽는다** — 경위는 `docs-check.mjs`의 같은 자리. */
+const input =
+  MODE === "--post-edit" || MODE === "--stop" ? await hookInput() : {};
 
 // PostToolUse — 편집한 게 .tsx·.css·design.md가 아니면 아무 일도 하지 않는다.
 // ⚠️ 그리고 **그 파일 하나만** 본다(TARGET). 전체를 훑으면 내가 안 건드린 위반이
