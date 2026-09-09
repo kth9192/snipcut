@@ -56,12 +56,12 @@ export default function Home() {
   } = useVideoStore((state) => state);
 
   return (
-    <main className="flex flex-1 flex-col items-center px-4 py-16 lg:py-24">
-      <div className="flex w-full max-w-5xl flex-col items-center gap-14">
+    <main className="flex flex-1 flex-col items-center px-4 py-8 lg:py-24">
+      <div className="flex w-full max-w-5xl flex-col items-center gap-10 lg:gap-14">
         {/* 히어로 */}
         <header className="flex flex-col items-center gap-3 text-center">
           <h1>
-            <Wordmark size="lg" />
+            <Wordmark size="md" />
           </h1>
           <p className="text-sm font-medium text-muted-foreground">
             {BRAND_DESCRIPTOR}
@@ -143,34 +143,35 @@ export default function Home() {
               <div className="aspect-video w-full rounded-lg border border-border bg-muted" />
             )}
 
-            <div className="flex  items-center gap-2 mx-auto">
-              <Label htmlFor="loop-switch" className="mr-2">
-                구간 반복
-              </Label>
-              <Switch
-                id="loop-switch"
-                checked={loopEnabled}
-                onCheckedChange={setLoopEnabled}
-              />
+            <div className="flex gap-2">
+              <Button
+                variant={isMute ? "outline" : "default"}
+                size="icon-sm"
+                onClick={() => setIsMute((prev) => !prev)}
+                className={cn(
+                  "rounded-sm cursor-pointer",
+                  isMute && "border border-border",
+                )}
+                aria-label={isMute ? "음소거 해제" : "음소거"}
+                aria-pressed={isMute}
+              >
+                {isMute ? (
+                  <VolumeX className="size-4" />
+                ) : (
+                  <Volume2 className="size-4" />
+                )}
+              </Button>
+              <div className="flex  items-center gap-2 mx-auto">
+                <Label htmlFor="loop-switch" className="mr-2">
+                  구간 반복
+                </Label>
+                <Switch
+                  id="loop-switch"
+                  checked={loopEnabled}
+                  onCheckedChange={setLoopEnabled}
+                />
+              </div>
             </div>
-
-            <Button
-              variant={isMute ? "ghost" : "default"}
-              size="icon-sm"
-              onClick={() => setIsMute((prev) => !prev)}
-              className={cn(
-                "rounded-md cursor-pointer",
-                isMute && "border border-border",
-              )}
-              aria-label={isMute ? "음소거 해제" : "음소거"}
-              aria-pressed={isMute}
-            >
-              {isMute ? (
-                <VolumeX className="size-4" />
-              ) : (
-                <Volume2 className="size-4" />
-              )}
-            </Button>
 
             <div className="flex w-full items-center gap-3">
               <Scissors className="size-5 shrink-0 text-muted-foreground" />
