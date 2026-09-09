@@ -1,7 +1,6 @@
 import { useUploadClip } from "@/features/video/api/clip-list";
 import { useVideoStore } from "@/features/video/stores/use-video-store";
 import { Video, VideoRequestSchema } from "@/features/video/types/video";
-import { YOUTUBE_MAX_UPLOAD_SEC } from "@/lib/youtube";
 import { useSystemStore } from "@/stores/systemStore";
 
 export function useVideoControl() {
@@ -64,9 +63,9 @@ export function useVideoControl() {
       startAt: currentMin,
       endAt: currentMax,
       videoUrl,
-      ...(fullLeng > 0 && fullLeng <= YOUTUBE_MAX_UPLOAD_SEC
-        ? { duration: Math.round(fullLeng) }
-        : {}),
+      // 조건 없이 보낸다 — 못 읽었으면 0이 가서 스키마가 막고 이유를 말한다. 예전처럼
+      // 필드를 빼면 검증을 통과해버려 상한도 같이 우회됐다.
+      duration: Math.round(fullLeng),
     });
 
     if (!parsed.success) {

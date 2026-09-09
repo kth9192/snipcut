@@ -54,12 +54,19 @@ export const VideoRequestSchema = z
       .refine((url) => extractYoutubeId(url) !== null, {
         error: "영상 하나를 지정하는 유튜브 주소를 넣어주세요",
       }),
+    // 필수다(2026-09-09). 길이를 못 읽었다는 건 **재생 가능한 영상이 아니라는 뜻**이라,
+    // 라이브·비공개·삭제·API 미준비가 이 하나로 같이 닫힌다. 라이브를 따로 감지하지
+    // 않는 이유가 이것이다. 예전엔 optional이라 클라가 필드를 빼서 저장했고, 그 바람에
+    // 아래 `.max()` 상한이 우회됐다.
     duration: z
       .number()
       .int()
-      .positive()
-      .max(YOUTUBE_MAX_UPLOAD_SEC)
-      .optional(),
+      .positive({
+        error: "영상 길이를 아직 읽지 못했어요. 잠시 후 다시 시도해주세요",
+      })
+      .max(YOUTUBE_MAX_UPLOAD_SEC, {
+        error: "12시간이 넘는 영상은 클립을 만들 수 없어요",
+      }),
   })
   .refine((v) => v.endAt > v.startAt, {
     error: "endAt must be greater than startAt",
@@ -94,3 +101,20 @@ export interface LikeToggleResult {
 export const VideoBookmarkRequestSchema = z.object({
   isBookmark: z.boolean(),
 });
+
+export const ClipListQuerySchema = z.object({
+  sort: z
+    .enum(["createAt", "name", "duration", "likeCount"])
+    .default("createAt")
+    .catch("createAt"),
+  order: z.enum(["asc", "desc"]).default("desc").catch("desc"),
+  isPublic: z.stringbool().optional().catch(undefined),
+});
+
+export type ClipListQuery = z.infer<typeof ClipListQuerySchema>;
+
+// 기본 조회(최신순·전체). 홈처럼 컨트롤이 없는 표면이 쓴다 — `{}`를 넘길 수 없기
+// 때문이다(`.default()`가 채우므로 출력 타입에선 sort·order가 필수다). 이 상수를
+// 거쳐야 홈과 `/me/clips`의 기본 상태가 **같은 캐시 키**를 쓴다.
+export const DEFAULT_CLIP_LIST_QUERY: ClipListQuery =
+  ClipListQuerySchema.parse({});

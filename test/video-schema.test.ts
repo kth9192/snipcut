@@ -5,8 +5,13 @@ import { YOUTUBE_MAX_UPLOAD_SEC } from "../lib/youtube";
 const ID = "dQw4w9WgXcQ";
 const base = { name: "테스트 클립", startAt: 10, endAt: 40 };
 
+// URL 검사는 duration을 채워 넣고 본다 — 안 그러면 필수가 된 duration에서 먼저 걸려
+// 무엇 때문에 실패했는지가 흐려진다. `base`는 duration 없이 둬서 `withoutDuration`이
+// 이름 그대로 남는다.
+const VALID_DURATION = 300;
+
 const parse = (videoUrl: string) =>
-  VideoRequestSchema.safeParse({ ...base, videoUrl });
+  VideoRequestSchema.safeParse({ ...base, videoUrl, duration: VALID_DURATION });
 
 const VALID_URL = `https://www.youtube.com/watch?v=${ID}`;
 
@@ -78,25 +83,27 @@ const withoutDuration = () =>
  *
  * 회귀 방지 — 이 블록의 존재 이유 셋:
  *
- * 1. **저장이 duration 때문에 막히면 안 된다.** 원본 길이는 부가 정보고 클립이
- *    본질이다. 그래서 `optional`이고, 못 믿을 값은 **거부가 아니라 생략**으로
- *    처리한다(클라이언트가 키를 안 만든다).
- * 2. **`null`은 거부한다.** 응답 스키마(`VideoSchema`)는 같은 필드가 `nullable`인데
- *    요청은 `optional`이라 정반대다 — 의도된 비대칭이고, 방향이 다른 이유는
- *    「값 없음」의 표현이 두 방향에서 다르기 때문이다: 쓰기는 **키 삭제**(JSON이
- *    `undefined` 키를 떨군다), 읽기는 **컬럼 NULL**(Prisma가 키를 채워 null을 준다).
- *    한쪽을 `nullish`로 넓히면 이 구분이 사라지므로 잠가둔다.
+ * 1. **필수다(2026-09-09 결정, 뒤집혔다).** 예전엔 「저장이 duration 때문에 막히면
+ *    안 된다」였고 못 믿을 값은 **거부가 아니라 생략**으로 처리했다. 그 처리가 아래
+ *    3의 상한을 **우회시켰다** — 값만 빠지고 클립은 저장돼서, 상한이 라이브를
+ *    「판별」은 해도 「배제」는 못 했다. 지금은 길이를 못 읽었다는 것을 **재생 가능한
+ *    영상이 아니라는 신호**로 읽는다. 라이브·비공개·삭제·API 미준비가 이 하나로
+ *    같이 닫히고, 그래서 라이브를 따로 감지하는 코드가 없다.
+ * 2. **`null`도 `undefined`도 거부한다.** 응답 스키마(`VideoSchema`)는 같은 필드가
+ *    여전히 `nullable`이라 방향이 반대다 — 컬럼이 아직 nullable이고 필수화 이전에
+ *    쌓일 수 있었던 행을 읽어야 하기 때문이다. 컬럼을 NOT NULL로 좁히고 나면 응답
+ *    쪽도 같이 좁힐 수 있다.
  * 3. **상한은 라이브 판별이다**(실측 2026-09-01). 라이브 스트림의 `duration`은
  *    영상 길이가 아니라 방송 시작 이후 경과 시간이라 계속 자란다. `Infinity`가
  *    아니라 **유한한 값**(실측 1,014,193초 = 281시간)이라 `Number.isFinite`로는
  *    안 걸러지고, 그대로 저장돼 `/explore`에 「281시간에서 16시간」이 그려졌다.
  */
 describe("videoRequestSchema — duration", () => {
-  it("없어도 통과한다 — 라이브·플레이어 미준비에서 저장이 막히면 안 된다", () => {
-    expect(withoutDuration().success).toBe(true);
+  it("없으면 거부한다 — 길이를 못 읽었다는 건 재생 가능한 영상이 아니라는 뜻이다", () => {
+    expect(withoutDuration().success).toBe(false);
   });
 
-  it("null은 거부한다 — optional은 undefined만 받는다(응답의 nullable과 반대)", () => {
+  it("null도 거부한다 — 필수라 undefined와 같이 막힌다(응답의 nullable과 반대)", () => {
     expect(withDuration(null).success).toBe(false);
   });
 
