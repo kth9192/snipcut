@@ -20,13 +20,14 @@ import { CircleQuestionMark, Scissors, Volume2, VolumeX } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import SectionLabel from "@/components/section-label";
+import DemoStrip from "@/features/video/components/demo-strip";
 
 const Player = dynamic(() => import("@/features/video/components/player"), {
   ssr: false,
 });
 
 export default function Home() {
-  const { session } = useSession();
+  const { session, isLoading } = useSession();
   const playerRef = useRef<HTMLVideoElement | null>(null);
   const [isShortcutHelpOpen, setIsShortcutHelpOpen] = useState(false);
 
@@ -222,12 +223,22 @@ export default function Home() {
             )}
           </section>
 
-          {session.isLoggedIn && (
+          {/* 세션 `isLoading`이 가장 바깥에 있어야 한다 — 빼면 첫 렌더에
+              `isLoggedIn`이 거짓이라 로그인 사용자가 새로고침할 때마다 남의 클립이
+              떴다 사라진다. 예전 `session.isLoggedIn &&` 형태는 반대 방향(로그인일
+              때 나타남)이라 이 문제를 안 겪었다.
+              비로그인 분기에 `!videoUrl`을 걸지 않는 것도 의도다 — 걸면 첫 클릭에
+              `videoUrl`이 서면서 목록이 자기 손으로 사라져 두 번째를 못 고른다. */}
+          {isLoading ? null : session.isLoggedIn ? (
             <aside className="relative flex w-full max-w-sm flex-col gap-4">
               <SectionLabel>내 클립</SectionLabel>
 
               <ClipList onSelect={loadClip} />
             </aside>
+          ) : (
+            // 라벨도 `aside`도 `DemoStrip`이 든다 — 보여줄 게 없으면 통째로 사라져야
+            // 한다. 위 「내 클립」 쪽과 비대칭인 이유는 그 파일의 주석에 적었다.
+            <DemoStrip onSelect={loadClip} />
           )}
         </div>
       </div>
