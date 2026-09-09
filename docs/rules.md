@@ -270,6 +270,7 @@ pnpm 11에서 package.json overrides는 --force에도 반영되지 않았고 wor
 | 2026-08-24 제네릭 콜백 | 타입 붙인 직접 객체와 달리 set<T>(() => 객체)의 잉여 키 통과. setQueryData의 pages/result 혼동도 통과 |
 | 2026-08-31 생성물 | 루트 .prisma/client는 05-29 잔재였고 실제 import는 pnpm 내부. DB migrate 성공 뒤에도 duration 없는 생성물·서버 메모리가 남음 |
 | 2026-09-01 응답 | duration 값 21/21은 맞았지만 스키마에 없어 parse 도입 시 제거될 상태였음 |
+| 2026-09-09 계산된 키 | `{ [k]: v }`는 잉여 속성 검사를 건너뜀. 같은 자리에 직접 쓴 `{ bananaField: "asc" }`는 TS2353으로 잡혔다. Prisma `orderBy`를 쿼리 값으로 조립하려다 확인했고, 값의 유효성은 타입이 아니라 zod enum이 지키고 있었다 |
 
 include 실패는 소비처의 never로 드러나기도 했지만 where는 후속 오류도 없었다. sitemap의 updateAt 오타와 올바른 duration이 각각 잘못된 키·낡은 생성물 때문에 런타임에서 실패했다. 08-31 당시 경로 색인은 Prisma 호출 13곳 중 8곳만 덮었다. **타입 통과나 경로 알림을 전수 검증으로 읽지 않는 근거**다.
 
