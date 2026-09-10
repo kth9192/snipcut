@@ -238,10 +238,11 @@ function surfaceExists(ref) {
 function ruleIndex() {
   const rows = [];
   for (const line of contentLines(read("docs/rules.md"))) {
-    if (!/^\|\s*R\d+\s*\|/.test(line)) continue;
     const cell = line.split("|").map((c) => c.trim());
+    const id = cell[1]?.match(/\bR\d+\b/)?.[0];
+    if (!id) continue;
     rows.push({
-      id: cell[1],
+      id,
       area: cell[2],
       // `/design.md`는 저장소 루트다
       surfaces: [...cell[3].matchAll(/`([^`\n]+)`/g)].map(([, s]) =>
@@ -342,7 +343,7 @@ function pullNotice(paths) {
   notices.push(
     `[규칙 pull] ${touched.join(" · ")} 는 아래 항목의 코드 표면이다.\n` +
       `${lines.join("\n")}\n` +
-      `      본문은 docs/rules.md. 세션당 한 번만 알린다.\n`,
+      `      본문은 docs/rules.md의 색인 링크에서 연다. 세션당 한 번만 알린다.\n`,
   );
   store.add([...hit.keys()]);
 }

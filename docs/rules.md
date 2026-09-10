@@ -22,340 +22,65 @@
 
 실패가 반복됐다고 자동으로 규칙을 추가하지 않는다. 먼저 관측·조건·결과를 기록한다. 공통 지시로 올리는 것은 별도 판단이며, 모델의 자기반성만으로 원인이 입증되지는 않는다. 기술 제약의 현행 값은 research·코드, 긴 실험 경위는 done에 두고 여기서 연결한다. 과거 결정을 바꿀 때는 해당 항목에 날짜·바뀐 판단·이유를 남긴다.
 
+필요한 항목을 아래 색인에서 고르고 연결된 본문만 읽는다. 새 기록은 관련 본문 묶음과 이 색인에 함께 추가한다. R번호는 안정 식별자이므로 본문을 옮겨도 바꾸지 않는다.
+
+## 본문 묶음
+
+| 영역 | 본문 |
+|---|---|
+| 도구·의존성 | [R1·R3·R11·R12·R16·R19](rules/tooling-and-dependencies.md) |
+| 작업·검증 | [R4·R6·R8·R10·R14·R15·R26](rules/workflow-and-verification.md) |
+| 데이터·경계 | [R7·R9·R13·R17·R18·R20·R22](rules/data-and-boundaries.md) |
+| UI·브라우저 | [R5·R21·R23·R24·R25](rules/ui-and-browser.md) |
+
 ## 필요한 기록 찾기
 
-코드 표면은 **찾아볼 기록의 위치**다. 경로가 맞는다는 이유로 그 기록의 처방을 적용하지 않는다. 기존 docs-check가 이 표를 읽으므로 형식과 R번호를 유지했다. 도구 알림의 “규칙”이라는 표현도 아래 분류에 따라 읽는다.
+코드 표면은 **찾아볼 기록의 위치**다. 경로가 맞는다는 이유로 그 기록의 처방을 적용하지 않는다. docs-check가 이 표를 읽으므로 형식과 R번호를 유지한다. 도구 알림의 “규칙”이라는 표현도 아래 분류에 따라 읽는다.
 
 | | 영역 | 코드 표면 | 요지 |
 |---|---|---|---|
-| R1 | 의존성 업그레이드 | `package.json` `pnpm-lock.yaml` | 사례 — 해당 조건에서만 참고 |
-| R3 | 스토어·훅 명명 | 린트 | 도구로 강제 — 해당 조건에서만 참고 |
-| R4 | 진척 판정 | `features/video/components/player.tsx` | 원칙의 사례·기술 제약 — 해당 조건에서만 참고 |
-| R5 | 훅의 전제·플래그 | `hooks/*` `features/*/hooks/*` | 조건부 결정 — 해당 조건에서만 참고 |
-| R6 | 문서의 잔여 메모 | `docs/*.md` | 원칙의 사례 — 해당 조건에서만 참고 |
-| R7 | nullable 컬럼 | `prisma/schema.prisma` `app/api/**/route.ts` | 기술 사례 — 해당 조건에서만 참고 |
-| R8 | 렌더 경계 이동 | `app/**/page.tsx` | 원칙의 사례 — 해당 조건에서만 참고 |
-| R9 | 공유 상수 | `features/*/**` | 조건부 결정 — 해당 조건에서만 참고 |
-| R10 | 바깥 시스템 | — | 원칙의 사례 — 해당 조건에서만 참고 |
-| R11 | 취약점 대응 | `package.json` `pnpm-lock.yaml` | 조건부 결정 — 해당 조건에서만 참고 |
-| R12 | 도구 출력 읽기 | — | 원칙의 사례 — 해당 조건에서만 참고 |
-| R13 | 캐시·사용자 경계 | `features/video/api/*` `hooks/useSession.ts` | 조건부 결정 — 해당 조건에서만 참고 |
-| R14 | 비용 판단 | — | 사례 — 해당 조건에서만 참고 |
-| R15 | 세는 검사·0건 | `scripts/*-check.mjs` | 원칙의 사례 — 해당 조건에서만 참고 |
-| R16 | 문서 규칙의 기계화 | `scripts/docs-check.mjs` | 조건부 결정·정정 — 해당 조건에서만 참고 |
-| R17 | 훅 종류 전환과 캐시 | `features/video/api/*.ts` | 기술 사례 — 해당 조건에서만 참고 |
-| R18 | 공유 DB와 마이그레이션 | `prisma/migrations/**` | 환경 제약 — 해당 조건에서만 참고 |
-| R19 | 잉여 필드·객체 리터럴 | `app/api/**/route.ts` `app/sitemap.ts` `app/clip/[id]/page.tsx` `app/curator/[id]/page.tsx` `scripts/*.ts` `features/video/api/*.ts` | 기술 관측 — 해당 조건에서만 참고 |
-| R20 | 응답 경계 배선 | `app/api/**/route.ts` `lib/api.ts` `features/video/api/*.ts` | 조건부 결정 — 해당 조건에서만 참고 |
-| R21 | 선언과 배선 | `app/globals.css` `/design.md` | 기술 사례·정정 — 해당 조건에서만 참고 |
-| R22 | auth 경계와 서버 재실행 | `hooks/useSession.ts` | 조건부 결정 — 해당 조건에서만 참고 |
-| R23 | 화면에 닿는 선언 | `features/**/*.tsx` `components/**/*.tsx` `app/globals.css` | 기술 사례 — 해당 조건에서만 참고 |
-| R24 | 브라우저 실측 | `features/video/components/clip-timebar.tsx` `features/video/components/playhead-marker.tsx` | 관측 사례 — 해당 조건에서만 참고 |
-| R25 | 오버레이와 스크롤 | `components/gnb.tsx` `components/gnb-menu.tsx` `components/ui/sheet.tsx` | 조건부 결정 — 해당 조건에서만 참고 |
-| R26 | plan 기록을 승인으로 오인 | — | 철회된 처방·합의 정정 — 목적 해석으로 합의를 변경하지 않음 |
-
+| [R1](rules/tooling-and-dependencies.md#r1) | 의존성 업그레이드 | `package.json` `pnpm-lock.yaml` | 사례 — 해당 조건에서만 참고 |
+| [R3](rules/tooling-and-dependencies.md#r3) | 스토어·훅 명명 | 린트 | 도구로 강제 — 해당 조건에서만 참고 |
+| [R4](rules/workflow-and-verification.md#r4) | 진척 판정 | `features/video/components/player.tsx` | 원칙의 사례·기술 제약 — 해당 조건에서만 참고 |
+| [R5](rules/ui-and-browser.md#r5) | 훅의 전제·플래그 | `hooks/*` `features/*/hooks/*` | 조건부 결정 — 해당 조건에서만 참고 |
+| [R6](rules/workflow-and-verification.md#r6) | 문서의 잔여 메모 | `docs/*.md` | 원칙의 사례 — 해당 조건에서만 참고 |
+| [R7](rules/data-and-boundaries.md#r7) | nullable 컬럼 | `prisma/schema.prisma` `app/api/**/route.ts` | 기술 사례 — 해당 조건에서만 참고 |
+| [R8](rules/workflow-and-verification.md#r8) | 렌더 경계 이동 | `app/**/page.tsx` | 원칙의 사례 — 해당 조건에서만 참고 |
+| [R9](rules/data-and-boundaries.md#r9) | 공유 상수 | `features/*/**` | 조건부 결정 — 해당 조건에서만 참고 |
+| [R10](rules/workflow-and-verification.md#r10) | 바깥 시스템 | — | 원칙의 사례 — 해당 조건에서만 참고 |
+| [R11](rules/tooling-and-dependencies.md#r11) | 취약점 대응 | `package.json` `pnpm-lock.yaml` | 조건부 결정 — 해당 조건에서만 참고 |
+| [R12](rules/tooling-and-dependencies.md#r12) | 도구 출력 읽기 | — | 원칙의 사례 — 해당 조건에서만 참고 |
+| [R13](rules/data-and-boundaries.md#r13) | 캐시·사용자 경계 | `features/video/api/*` `hooks/useSession.ts` | 조건부 결정 — 해당 조건에서만 참고 |
+| [R14](rules/workflow-and-verification.md#r14) | 비용 판단 | — | 사례 — 해당 조건에서만 참고 |
+| [R15](rules/workflow-and-verification.md#r15) | 세는 검사·0건 | `scripts/*-check.mjs` | 원칙의 사례 — 해당 조건에서만 참고 |
+| [R16](rules/tooling-and-dependencies.md#r16) | 문서 규칙의 기계화 | `scripts/docs-check.mjs` | 조건부 결정·정정 — 해당 조건에서만 참고 |
+| [R17](rules/data-and-boundaries.md#r17) | 훅 종류 전환과 캐시 | `features/video/api/*.ts` | 기술 사례 — 해당 조건에서만 참고 |
+| [R18](rules/data-and-boundaries.md#r18) | 공유 DB와 마이그레이션 | `prisma/migrations/**` | 환경 제약 — 해당 조건에서만 참고 |
+| [R19](rules/tooling-and-dependencies.md#r19) | 잉여 필드·객체 리터럴 | `app/api/**/route.ts` `app/sitemap.ts` `app/clip/[id]/page.tsx` `app/curator/[id]/page.tsx` `scripts/*.ts` `features/video/api/*.ts` | 기술 관측 — 해당 조건에서만 참고 |
+| [R20](rules/data-and-boundaries.md#r20) | 응답 경계 배선 | `app/api/**/route.ts` `lib/api.ts` `features/video/api/*.ts` | 조건부 결정 — 해당 조건에서만 참고 |
+| [R21](rules/ui-and-browser.md#r21) | 선언과 배선 | `app/globals.css` `/design.md` | 기술 사례·정정 — 해당 조건에서만 참고 |
+| [R22](rules/data-and-boundaries.md#r22) | auth 경계와 서버 재실행 | `hooks/useSession.ts` | 조건부 결정 — 해당 조건에서만 참고 |
+| [R23](rules/ui-and-browser.md#r23) | 화면에 닿는 선언 | `features/**/*.tsx` `components/**/*.tsx` `app/globals.css` | 기술 사례 — 해당 조건에서만 참고 |
+| [R24](rules/ui-and-browser.md#r24) | 브라우저 실측 | `features/video/components/clip-timebar.tsx` `features/video/components/playhead-marker.tsx` | 관측 사례 — 해당 조건에서만 참고 |
+| [R25](rules/ui-and-browser.md#r25) | 오버레이와 스크롤 | `components/gnb.tsx` `components/gnb-menu.tsx` `components/ui/sheet.tsx` | 조건부 결정 — 해당 조건에서만 참고 |
+| [R26](rules/workflow-and-verification.md#r26) | plan 기록을 승인으로 오인 | — | 철회된 처방·합의 정정 — 목적 해석으로 합의를 변경하지 않음 |
 
 R2는 2026-08-31 R1에 통합됐다. 기존 참조를 보존하기 위해 번호를 재정렬하지 않는다.
 
 ## 날짜별 주요 결정
 
-전부 새 합의가 아니라 원기록의 결정 이력이다. 날짜가 없는 사례는 아래 R항목에 그대로 남겼다.
+전부 새 합의가 아니라 원기록의 결정 이력이다. 날짜가 없는 사례는 연결된 R항목에 그대로 남겼다.
 
 | 날짜 | 결정·정정 | 기록 |
 |---|---|---|
-| 2026-07-28 | Compiler 오진 정정·닉네임 센티널 제거 | [R3](#r3), [R9](#r9) |
-| 2026-08-03 | 명명 린트·pnpm 설정 경로 채택 | [R3](#r3), [R11](#r11) |
-| 2026-08-13~14 | 캐시 경계 초기화 채택·userId 키 전면 도입 기각 | [R13](#r13) |
-| 2026-08-14 | 문서 전체 의미 대조 기각·파일 존재 검사 범위 제한 | [R16](#r16) |
-| 2026-08-19~24 | 응답 호출 타입 인자 채택·parse 확대와 분리 | [R20](#r20) |
-| 2026-08-25 | 공유 DB 확인·분리 보류 | [R18](#r18) |
-| 2026-08-27 | 해당 Player의 imperative 제어·세션 후 서버 갱신 | [R4](#r4), [R22](#r22) |
-| 2026-08-31 | R2 통합·자기참조 일괄 삭제 기각 | [R1](#r1), [R21](#r21) |
-| 2026-09-01 | 스키마 검사 범위를 절의 필드 언급에 한정 | [R16](#r16) |
-| 2026-09-07~08 | 시트 링크 이동의 포커스 복원만 제한 | [R25](#r25) |
-| 2026-09-09 | 문서 검사 전면 금지 정정·R26 목적 우선 처방 철회·R항목을 조건부 기록으로 재분류 | [R16](#r16), [R26](#r26) |
-
-<a id="r1"></a>
-
-## R1 — 의존성 업그레이드
-
-**분류: 사례.**
-
-Phase 2(날짜 미기재): Next.js 14보다 TypeScript 6을 먼저 올려 실패했고 5.x로 돌아왔다. 당시에는 Next 업그레이드가 선행 조건이었다.
-
-2026-08-31: R2를 이 항목으로 통합했다. **프레임워크→React→TS라는 고정 순서를 모든 업데이트에 적용하지 않는다.** 실제 호환성 제약이 순서를 정한다.
-
-<a id="r3"></a>
-
-## R3 — Compiler와 훅 이름
-
-**분류: 도구로 강제.**
-
-2026-06-24~07-28: better-auth·useSyncExternalStore 전반을 오진했다. babel.transformSync로 본 compiler 출력은 systemStore()를 메모이제이션 분기에 넣었고 useVideoStore는 정상 호출했다. useSystemStore 개명 후 최상위 호출로 복구됐다.
-
-2026-08-03: Zustand 훅의 use 접두사는 ESLint로 강제하는 쪽을 채택했다. create(...)와 create<T>()(...) 두 형태가 대상이다. 명명 규약은 eslint.config.mjs, 당시 버전 불일치 관측은 [기술 기록](done/2026-09.md#research-evidence-history)에 있다. 이 사례는 라이브러리 비호환이 절대 없다는 증거가 아니다.
-
-<a id="r4"></a>
-
-## R4 — 완료 판정과 Player 제어
-
-**분류: 원칙의 사례·기술 제약.**
-
-날짜 미기재: imperative 제어·autoplay 합의와 실제 구현이 달랐다. 2026-08-25에는 hallmark의 효용을 평가하기 전에 적용 자체가 없었음이 드러났다. **합의와 완료는 다르다**는 사례다.
-
-2026-08-27, react-player 3.4: dist/Player.js의 effect가 렌더마다 playing에 따라 play/pause를 실행해 수동 정지를 덮을 수 있었다. 내부 imperative 실행을 선택했다. volume·playbackRate는 단순 대입이어서 같은 금지로 묶지 않았다. 외부 신호 shouldPlay의 후속은 [발견 표면 종료](done/2026-09.md#discovery-closed). 이 제약은 해당 버전의 관측이며 다른 플레이어까지 적용하지 않는다.
-
-<a id="r5"></a>
-
-## R5 — 편집 단축키의 기본값
-
-**분류: 조건부 결정.**
-
-날짜 미기재: 뷰어에서 편집 store가 0/0인 상태로 o를 누르자 재생 위치가 2초 튀었다. isViwer=false는 호출부 누락 시 편집을 허용해 editable=false로 바꿨다.
-
-결정은 **편집 능력을 명시한 호출부에만 허용**하는 것이었다. 모든 정책 플래그의 기본값을 false로 정하라는 일반 규칙은 아니다. 현재 마운트 경계는 research 「플레이어 경계」를 따른다.
-
-<a id="r6"></a>
-
-## R6 — 낡은 메모 판정
-
-**분류: 원칙의 사례.**
-
-배포 준비(날짜 미기재): not-found 부재·날짜 문제는 이미 해결됐고 metadataBase 경고는 애초에 없었다. 반대로 2026-08-06에는 stale origin/main을 믿고 맞는 배포 설명을 지웠다.
-
-메모가 오래됐다는 사실만으로 삭제하지 않기로 했다. 재현 한 번의 실패도 해결 증거는 아니다. 현재 상태 갱신과 과거 기록 삭제를 구분하는 사례다.
-
-<a id="r7"></a>
-
-## R7 — null과 키 생략
-
-**분류: 기술 사례.**
-
-날짜 미기재: User.description을 select에 추가하자 DB의 null을 z.string().optional()이 거부했다. 키가 생략되던 때의 통과는 null 처리를 검증하지 않았다.
-
-당시 계약에 맞춰 nullable 처리를 선택했다. nullish가 항상 정답은 아니며, 응답에서 null과 키 생략 중 무엇을 허용하는지가 기준이다. 현재 계약은 research 「DB 스키마」와 실제 응답 스키마에 있다.
-
-<a id="r8"></a>
-
-## R8 — 렌더 경계 이동 뒤 잔여
-
-**분류: 원칙의 사례.**
-
-G-3(날짜 미기재): 서버 페이지가 직접 조회한 뒤 옛 API·훅·파서는 쓰이지 않았지만 타입은 남아 검사에 통과했다. 끝난 잔여 세 항목도 plan에 나흘간 남았다.
-
-합의된 변경의 옛 호출자와 완료 상태를 함께 확인하는 근거다. **주변 기능·계획을 재설계할 권한은 아니다.** 완료 반영 범위는 plan 상단에 있다.
-
-<a id="r9"></a>
-
-## R9 — 닉네임 센티널 제거
-
-**분류: 조건부 결정.**
-
-2026-07-28: DEFAULT_ANON_NAME의 feature 간 import가 린트에 막혔다. lib로 이동하는 안은 미설정 판별을 소비자마다 남겨 기각했고, 생성 시 이름을 채워 센티널·폴백 자체를 없앴다.
-
-이 데이터에서 미설정 상태가 필요 없었기 때문에 가능했다. 다른 기능에서도 부재 상태를 없애거나 공유 상수를 무조건 제거하라는 규칙은 아니다.
-
-<a id="r10"></a>
-
-## R10 — 외부 상태를 구별한 관측
-
-**분류: 원칙의 사례.**
-
-2026-08-03: 도메인 404는 미점유 증거가 아니었다. 이름 할당 결과로 점유를 구별했고, 새 이름 점유 시 기존 도메인이 유지됨을 확인했다. 코드의 baseURL과 별도 환경변수를 두 인스턴스가 각각 해석해 빌드도 실패했다. 린트 셀렉터는 커링 호출을 놓쳐 양성·음성 사례가 필요했다.
-
-2026-08-06: 미배포라고 판단했던 10커밋은 stale ref 문제였다. 갱신 후 PR #45와 프로덕션 검색 UI로 확인했다. [도메인 실측](done/2026-08.md#domain-url). 확인한 신호가 다른 원인도 설명할 수 있을 때 구별 관측이 필요하다는 사례다.
-
-<a id="r11"></a>
-
-## R11 — 취약 경로와 pnpm 설정
-
-**분류: 조건부 결정.**
-
-2026-08-03: audit 34건에서 런타임 경로와 개발 도구 체인을 구분했다. 기존 기록의 패치 버전은 Next 16.2.12·better-auth 1.6.25·postcss 8.5.25다. anonymous 전용이라는 판단은 08-06 Google 도입 이후의 근거가 될 수 없었다.
-
-pnpm 11에서 package.json overrides는 --force에도 반영되지 않았고 workspace 설정에서 적용됐다. Already up to date와 lockfile의 overrides 부재가 구별 신호였다. 상위 범위를 넘긴 sharp는 별도 실호출로 검증했다. 현재 설정·재검토 조건은 research 「의존성 선택」, 당시 증거는 [보안 대응](done/2026-08.md#dependency-audit).
-
-<a id="r12"></a>
-
-## R12 — 도구 통과의 범위
-
-**분류: 원칙의 사례.**
-
-2026-08-12~13: Prisma 잉여 키·응답 오타·트랜잭션 안의 client.user.delete가 tsc를 통과했다. 필수 FK의 SetNull은 validator가 경고와 valid를 함께 냈다. tsbuildinfo가 고친 오류를 재생한 사례도 있었다.
-
-2026-08-21: pnpm dlx eslint는 저장소 9.39.4 대신 10.8.1을 받아 실패했다. 로컬 버전 검증에는 package script 또는 pnpm exec를 택했다. dlx 자체를 금지한 결정은 아니다.
-
-미사용 변수 검사는 ESLint로 옮겼다. 첫 실행에서 죽은 import와 무시되던 CustomSpinner.className 두 건을 찾았다. rest 필드 제거 때문에 ignoreRestSiblings를 사용했고, pnpm strict의 직접 import 실패 후 Next config의 플러그인을 재사용했다. 이는 당시 배선 근거이며 새 설정의 정답을 고정하지 않는다.
-
-<a id="r13"></a>
-
-## R13 — 사용자별 캐시 경계
-
-**분류: 조건부 결정.**
-
-2026-08-13: 탈퇴→익명 재로그인 후 이전 클립이 남았다. 키에 소유자가 없고 staleTime 60초라 refetch도 없었다. logout·withdraw에서 clear하는 방식을 채택했다.
-
-2026-08-14: 북마크 추가 시 userId 키 전면 도입을 재검토했으나 viewer 주입·비로그인 sentinel 비용 때문에 기각했다. 승격은 이관 후 callback 페이지 재요청을 전제로 제외했다. **기존 경계를 거치지 않는 소유자 교체**가 재검토 조건이었다. 목록 수만으로 결정하지 않았다.
-
-현재 구현의 401 별도 경로 한계까지 포함한 기준은 research 「인증·세션 전략」·「캐시 소유권」에 있다. 이 기록의 clear 처방을 모든 캐시 설계에 적용하지 않는다.
-
-<a id="r14"></a>
-
-## R14 — 포커스 이동의 비용 판단
-
-**분류: 사례.**
-
-2026-08-14: 「연결하러 가기」의 포커스 이동을 접근성 개선으로만 보고 미뤘다. 실제로는 이동 없이 닫히기만 해 문구의 약속도 어겼고, promoteRef 하나가 두 문제를 해결했다.
-
-한 장치의 효과를 좁게 계산했던 사례로 보존한다. 작은 변경을 항상 묶거나 범위를 넓히라는 규칙으로는 채택하지 않는다.
-
-<a id="r15"></a>
-
-## R15 — 빈 데이터가 만든 통과
-
-**분류: 원칙의 사례.**
-
-2026-08-13: 좋아요 고아 0건이었지만 같은 날 DB를 비웠으므로 이관 누락을 검증하지 못했다.
-
-2026-08-18: 북마크 케이스 ③은 원래 대상 계정의 행이라 이관 블록을 빼도 통과했다. 공개 필터도 0행이라 제거해도 통과했고, every는 사라진 필수 행을 검사하지 않았다. 필요한 행 수와 반증을 확인한 이유다.
-
-당시 프로브는 트랜잭션에서 데이터를 넣고 throw로 되감아 잔재 0을 확인했다. **이 방식의 기록은 DB 프로브 실행 승인이 아니다.** 모든 작업에 반증 테스트를 추가하라는 요구도 아니다.
-
-<a id="r16"></a>
-
-## R16 — 문서 검사 범위
-
-**분류: 조건부 결정·정정.**
-
-2026-08-14: 옛 필드명 인용 대조는 오탐 5/5, 상태 낱말 대조는 2/2였다. 앵커 검사는 내부 행 삭제를 놓쳤다. 현재 파일 존재 주장에 한정한 검사는 채택했다.
-
-2026-09-01: research의 duration을 코드 블록에서 지워도 산문에 남으면 필드 검사가 통과했다. 절 전체의 언급 누락만 보는 한계를 유지했다.
-
-2026-09-09 문서 정비: **「내용 대조는 원리적으로 불가·재제안 금지」는 철회**했다. 역사·미래·현재가 섞인 전체 의미 대조의 실패를 제한된 필드 검사까지 확대할 근거가 없었다.
-
-현재 docs-check는 종료 표식·지정 경로·필드 언급·코드 표면을 보지만 합의의 진위, 구현 완료, 관계·인덱스 정합을 보증하지 않는다. 추가 검사 후보는 plan 「문서 검사 후보」에서만 관리한다.
-
-<a id="r17"></a>
-
-## R17 — Query 형태와 Fast Refresh
-
-**분류: 기술 사례.**
-
-2026-08-24: 북마크가 첫 페이지만 반복 수신했다. useQuery의 result와 InfiniteQuery의 pages/pageParams가 달랐고, query-core는 pages 부재를 빈 배열로 취급했다. QueryClient가 Fast Refresh 뒤에도 남고 staleTime 60초가 증상을 유지했다.
-
-하드 리로드 비교로 캐시 형태를 구별했다. 서버가 읽지 않는 ExploreQuery를 추가해 키만 바꾸는 안은 되돌렸다. 리로드는 당시 진단 수단이지 제품의 캐시 이관 해법이나 계정 분리 보증이 아니다.
-
-<a id="r18"></a>
-
-## R18 — 공유 DB와 배포본
-
-**분류: 환경 제약.**
-
-2026-08-25: 시드 준비 중 로컬과 배포본이 Neon DB를 공유함을 확인했다. 08-07 컬럼 개명 뒤 08-06 배포본이 옛 이름을 읽어 공개 API가 18일간 500이었지만 페이지는 200이었다. 밀린 46커밋 배포로 해소했다.
-
-당시 DB 분리는 비용 때문에 하지 않기로 했다. **현재 공유 환경에서 변경·배포 순서를 함께 승인받는 제약**이며 모든 저장소에 동일 절차를 요구하는 규칙은 아니다. 현재 연결·빌드 위험은 research 「개발·배포 환경」, 실행 권한은 AGENTS.md가 정한다. 추가 컬럼도 자동으로 안전하다고 판정하지 않는다.
-
-<a id="r19"></a>
-
-## R19 — 타입 검사의 사각지대
-
-**분류: 기술 관측.**
-
-당시 설치 버전에서 확인한 결과다. 새로운 TS·Prisma 조합의 보편적 보증이 아니다.
-
-| 날짜·형태 | 관측 |
-|---|---|
-| 2026-08-14 Prisma include/where | 없는 키 단독은 잡았지만 유효 키와 동반하면 놓침. 삼항 여부와 무관. _count.select는 둘 다 검출 |
-| 2026-08-19 스프레드 | 누락은 잡고 유입된 잉여 키는 놓침. 변수·콜백 반환 타입 모두 관측 |
-| 2026-08-24 제네릭 콜백 | 타입 붙인 직접 객체와 달리 set<T>(() => 객체)의 잉여 키 통과. setQueryData의 pages/result 혼동도 통과 |
-| 2026-08-31 생성물 | 루트 .prisma/client는 05-29 잔재였고 실제 import는 pnpm 내부. DB migrate 성공 뒤에도 duration 없는 생성물·서버 메모리가 남음 |
-| 2026-09-01 응답 | duration 값 21/21은 맞았지만 스키마에 없어 parse 도입 시 제거될 상태였음 |
-| 2026-09-09 계산된 키 | `{ [k]: v }`는 잉여 속성 검사를 건너뜀. 같은 자리에 직접 쓴 `{ bananaField: "asc" }`는 TS2353으로 잡혔다. Prisma `orderBy`를 쿼리 값으로 조립하려다 확인했고, 값의 유효성은 타입이 아니라 zod enum이 지키고 있었다 |
-
-include 실패는 소비처의 never로 드러나기도 했지만 where는 후속 오류도 없었다. sitemap의 updateAt 오타와 올바른 duration이 각각 잘못된 키·낡은 생성물 때문에 런타임에서 실패했다. 08-31 당시 경로 색인은 Prisma 호출 13곳 중 8곳만 덮었다. **타입 통과나 경로 알림을 전수 검증으로 읽지 않는 근거**다.
-
-<a id="r20"></a>
-
-## R20 — 응답 타입 인자와 parse
-
-**분류: 조건부 결정.**
-
-2026-08-19 axios: 반환 타입만으로는 res.data 추출 누락·없는 키 접근이 통과했고 호출의 타입 인자는 TS2741·TS2339를 냈다. 같은 날 한 라우트에서 where·include·관계·parse 인자 오류가 네 번 tsc를 통과했다.
-
-2026-08-24 서버: 타입 인자 있는 bookmarked/liked와 없는 video를 비교해 meta 누락 검출 차이를 확인했다. 호출에 ApiResponse<T>를 붙이는 배선을 채택했다.
-
-당시 zod 4.4.3 객체 parse는 잉여 키를 제거했다. typed 중간 객체→parse는 누락 컴파일 신호를 유지하려는 선택이었다. 모든 parser의 동작으로 일반화하지 않는다. **전 라우트 parse 도입은 이 기록으로 승인되지 않으며** plan 「응답 계층 — 구속력」을 따른다.
-
-<a id="r21"></a>
-
-## R21 — 서체 별칭 판단 정정
-
-**분류: 기술 사례·정정.**
-
-2026-08-26: font-heading은 sans와 같은 값을 가리켰고 font-mono는 정의처가 없어 code·pre·kbd까지 영향을 줬다.
-
-2026-08-31: **자기참조면 항상 삭제한다는 처방을 기각**했다. next/font가 바깥에서 실제 변수를 제공하는 경로도 있었다. checkDeadAlias는 theme 외부·next/font 정의처를 찾는 제한된 검사로 남겼다. 현재 배선 기준은 research 「다크·서체 배선」, 상세는 [기술 관측](done/2026-09.md#research-evidence-history).
-
-<a id="r22"></a>
-
-## R22 — 세션 변경과 서버 렌더
-
-**분류: 조건부 결정.**
-
-2026-08-27, better-auth 1.6.25: 익명 로그인은 클라 세션만 바꿔 GNB만 갱신됐다. refresh에 await가 없으면 옛 쿠키가 전달됐고, promise 반환을 잃은 수정에서는 isPending이 먼저 풀렸다.
-
-새 세션을 서버가 읽어야 하는 해당 경로에 완료 후 refresh를 채택했다. 페이지 왕복이 있는 승격에 같은 호출을 중복 추가하는 결정은 아니었다. push/replace도 목적지 캐시에 따라 확인이 필요했다. [세션 갱신 기록](done/2026-08.md#session-refresh).
-
-no-floating-promises는 타입 인지 린팅 비용 때문에 보류했다. 다른 이유로 그 배선을 도입할 때의 재검토 후보이며 필수 후속 작업은 아니다.
-
-<a id="r23"></a>
-
-## R23 — CSS·접근성 선언과 실제 결과
-
-**분류: 기술 사례.**
-
-2026-08-31, tsc·eslint 통과 뒤 관측:
-
-| 선언 | 결과 |
-|---|---|
-| aria-valuenow를 한 축에만 적용 | 일부 낭독 값이 갱신되지 않음 |
-| scale-x-0와 인라인 transform | 별도 scale 속성과 합성돼 폭 0 |
-| color-state/stage 오타 | bg-stage 미생성, 흰 크롬이 흰 지면에 놓임 |
-| 임의 클래스 값의 공백 | 클래스가 분리돼 grid-template-rows 미생성 |
-| generic div에 aria-label | 실제 버튼의 이름은 생기지 않음 |
-
-해당 속성의 생성 CSS·접근성 트리로 구별했다. 모든 aria에 명시 role을 요구하는 규칙은 아니다. token sync가 코드에만 있는 stage를 놓쳐 양방향 대조·임의값 검사 등을 후보로 남겼지만 구현은 미합의였다.
-
-<a id="r24"></a>
-
-## R24 — 브라우저 패널의 정지·입력
-
-**분류: 관측 사례.**
-
-2026-09-07, 당시 패널에서 hidden=false·visibilityState=visible·hasFocus=true여도 rAF가 3초간 0프레임이었다. innerHeight·rect 0, 선언 opacity=1/computed=0, closed 뒤 남은 Presence도 관측했다. 캡처 전후와 트랜지션 제거를 비교했다.
-
-영상 시간은 1015.89→1018.4초였지만 타임바는 초기값이었고 동기 seek만 작동했다. scaleX=0.0000765는 한 번 이상 진행한 증거였다. Return 이벤트는 target에 도착해도 key/code가 비었고 Enter는 다이얼로그를 열었다. ArrowDown은 정상 처리됐다.
-
-이는 **특정 도구의 관측**이다. 모든 숨긴 브라우저의 정지, 캡처의 복구 효과, CSS 불일치의 원인을 일반화하지 않는다. 비교 시 도구의 문서화된 입력 방식과 뷰포트·실제 이벤트를 확인하는 참고 사례다.
-
-<a id="r25"></a>
-
-## R25 — 시트 종료와 해시 착지
-
-**분류: 조건부 결정.**
-
-2026-09-07~08: 계정 섹션 착지 직후 scrollY=1246/top=152였으나 2~4초 뒤 0/1398로 바뀌고 activeElement는 GNB 트리거였다. profile-form autoFocus도 별도로 작용해 원인 하나를 제거해도 남았다.
-
-해당 시트의 **링크 이동에만** onCloseAutoFocus 복원을 막고 Escape 복원은 유지했다. 항상 차단은 키보드 위치를 잃고 preventScroll만 사용하면 포커스가 화면 밖에 남아 기각했다. [모바일 GNB](done/2026-09.md#mobile-gnb). 다른 오버레이에도 이 처방을 자동 적용하지 않는다.
-
-<a id="r26"></a>
-
-## R26 — plan 기록을 승인으로 오인
-
-**분류: 철회된 처방·합의 정정.**
-
-2026-09-09 사건: 사용자는 「빈 상태 + 스트립」이 합의였다고 정정했다. Claude가 쓴 「편집기를 접는다」를 이후 Claude가 승인된 요구로 읽었고, 정정 과정에서도 목록 승격·자동 로드·기각안 재개로 설계를 확장했다. 과거 git 문서를 반박 근거로 삼았다. 문서 개편을 맡은 에이전트도 해당 항목을 합의로 보존했다.
-
-당시 R26은 「목적이 상위이므로 수단을 버린다」고 처방했다. **이번 검토에서 그 처방을 철회한다.** 모델의 목적 해석이 사용자 승인보다 위에 설 위험이 있기 때문이다. 「영상 옆 목록은 반드시 탐색으로 읽힌다」 역시 실측된 보편 법칙으로 채택하지 않는다.
-
-현재 합의 관리 기준은 [plan의 읽기와 갱신](plan.md#읽기와-갱신)이다. 에이전트 기록 자체는 승인 근거가 아니며 사용자 정정에서 추가 변경 승인을 추론하지 않는다. 이는 사건을 더 넓은 디자인 규칙으로 만드는 대신, 사용자가 지적한 권한 경계를 복원한 결정이다.
+| 2026-07-28 | Compiler 오진 정정·닉네임 센티널 제거 | [R3](rules/tooling-and-dependencies.md#r3), [R9](rules/data-and-boundaries.md#r9) |
+| 2026-08-03 | 명명 린트·pnpm 설정 경로 채택 | [R3](rules/tooling-and-dependencies.md#r3), [R11](rules/tooling-and-dependencies.md#r11) |
+| 2026-08-13~14 | 캐시 경계 초기화 채택·userId 키 전면 도입 기각 | [R13](rules/data-and-boundaries.md#r13) |
+| 2026-08-14 | 문서 전체 의미 대조 기각·파일 존재 검사 범위 제한 | [R16](rules/tooling-and-dependencies.md#r16) |
+| 2026-08-19~24 | 응답 호출 타입 인자 채택·parse 확대와 분리 | [R20](rules/data-and-boundaries.md#r20) |
+| 2026-08-25 | 공유 DB 확인·분리 보류 | [R18](rules/data-and-boundaries.md#r18) |
+| 2026-08-27 | 해당 Player의 imperative 제어·세션 후 서버 갱신 | [R4](rules/workflow-and-verification.md#r4), [R22](rules/data-and-boundaries.md#r22) |
+| 2026-08-31 | R2 통합·자기참조 일괄 삭제 기각 | [R1](rules/tooling-and-dependencies.md#r1), [R21](rules/ui-and-browser.md#r21) |
+| 2026-09-01 | 스키마 검사 범위를 절의 필드 언급에 한정 | [R16](rules/tooling-and-dependencies.md#r16) |
+| 2026-09-07~08 | 시트 링크 이동의 포커스 복원만 제한 | [R25](rules/ui-and-browser.md#r25) |
+| 2026-09-09 | 문서 검사 전면 금지 정정·R26 목적 우선 처방 철회·R항목을 조건부 기록으로 재분류 | [R16](rules/tooling-and-dependencies.md#r16), [R26](rules/workflow-and-verification.md#r26) |
