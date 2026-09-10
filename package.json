@@ -2,9 +2,9 @@
   "name": "snipcut",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@11.21.0",
+  "packageManager": "pnpm@12.3.4",
   "scripts": {
-    "dev": "next dev -p 8080",
+    "dev": "next dev -p 8080 --turbo",
     "postinstall": "prisma generate",
     "build": " prisma migrate deploy && pnpm check && next build",
     "start": "next start",
@@ -38,14 +38,6 @@
     "ws": "^8.16.0",
     "zod": "^4.4.3",
     "zustand": "^5.0.14"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "sharp",
-      "prisma",
-      "@prisma/client",
-      "msw"
-    ]
   },
   "devDependencies": {
     "@tailwindcss/forms": "^0.5.11",

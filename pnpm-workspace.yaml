@@ -1,6 +1,8 @@
 # 전이 의존 보안 권고 해소(2026-08-03, `pnpm audit` 34건 → 0건). 전부 상위가 아직 안 올려서 여기서 당긴다.
 # ⚠️ 이건 부채다 — 상위가 따라오면 해당 줄을 지운다. 경위·검증은 docs/done.md, 교훈은 rules.md R11.
-# ⚠️ pnpm 11에선 overrides가 package.json이 아니라 여기다. package.json에 쓰면 조용히 무시된다(에러도 경고도 없음).
+# ⚠️ pnpm 11부터 overrides가 package.json이 아니라 여기다. package.json에 쓰면 조용히 무시된다(에러도 경고도 없음).
+# 12.3.4에서도 그대로다(2026-09-10 확인 — sharp override가 lock에 0.35.3으로 해소돼 있다).
+# 빌드 승인도 같은 이동을 겪었다 — `pnpm.onlyBuiltDependencies`는 12에서 안 읽히고 아래 allowBuilds가 정본이다.
 overrides:
   # 아래 7건은 해소선이 현재 메이저 안에 있다 — API 변화 없음.
   # 최신이 아니라 '해소선을 넘는 최소'로 잡는다: js-yaml 최신은 5.2.3이지만 상위가 4.x API를 기대한다(fast-uri도 동일).
@@ -27,7 +29,6 @@ allowBuilds:
   '@prisma/client': true
   '@prisma/engines': false
   bufferutil: false
-  msw: set this to true or false
   prisma: true
   sharp: true
   unrs-resolver: false
