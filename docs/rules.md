@@ -29,7 +29,7 @@
 | 영역 | 본문 |
 |---|---|
 | 도구·의존성 | [R1·R3·R11·R12·R16·R19](rules/tooling-and-dependencies.md) |
-| 작업·검증 | [R4·R6·R8·R10·R14·R15·R26](rules/workflow-and-verification.md) |
+| 작업·검증 | [R4·R6·R8·R10·R14·R15·R26·R28](rules/workflow-and-verification.md) |
 | 데이터·경계 | [R7·R9·R13·R17·R18·R20·R22](rules/data-and-boundaries.md) |
 | UI·브라우저 | [R5·R21·R23·R24·R25·R27](rules/ui-and-browser.md) |
 
@@ -65,6 +65,7 @@
 | [R25](rules/ui-and-browser.md#r25) | 오버레이와 스크롤 | `components/gnb.tsx` `components/gnb-menu.tsx` `components/ui/sheet.tsx` | 조건부 결정 — 해당 조건에서만 참고 |
 | [R26](rules/workflow-and-verification.md#r26) | plan 기록을 승인으로 오인 | — | 철회된 처방·합의 정정 — 목적 해석으로 합의를 변경하지 않음 |
 | [R27](rules/ui-and-browser.md#r27) | 정적 프리렌더와 세션 UI | `hooks/useSession.ts` `app/page.tsx` `app/layout.tsx` | 기술 사례·정정 — 해당 조건에서만 참고 |
+| [R28](rules/workflow-and-verification.md#r28) | squash 머지와 merge-base | — | 기술 관측·조건부 결정 — 해당 조건에서만 참고 |
 
 R2는 2026-08-31 R1에 통합됐다. 기존 참조를 보존하기 위해 번호를 재정렬하지 않는다.
 
@@ -85,4 +86,4 @@ R2는 2026-08-31 R1에 통합됐다. 기존 참조를 보존하기 위해 번호
 | 2026-09-01 | 스키마 검사 범위를 절의 필드 언급에 한정 | [R16](rules/tooling-and-dependencies.md#r16) |
 | 2026-09-07~08 | 시트 링크 이동의 포커스 복원만 제한 | [R25](rules/ui-and-browser.md#r25) |
 | 2026-09-09 | 문서 검사 전면 금지 정정·R26 목적 우선 처방 철회·R항목을 조건부 기록으로 재분류 | [R16](rules/tooling-and-dependencies.md#r16), [R26](rules/workflow-and-verification.md#r26) |
-| 2026-09-10 | hydration 경계를 `useSyncExternalStore`로 채택·서버 세션 주입과 라우트 그룹 분리 기각·R24 과적용 정정 | [R27](rules/ui-and-browser.md#r27), [R24](rules/ui-and-browser.md#r24) |
+| 2026-09-10 | hydration 경계를 `useSyncExternalStore`로 채택·서버 세션 주입과 라우트 그룹 분리 기각·R24 과적용 정정·squash로 갈라진 merge-base를 `-s ours`로 복구 | [R27](rules/ui-and-browser.md#r27), [R24](rules/ui-and-browser.md#r24), [R28](rules/workflow-and-verification.md#r28) |
