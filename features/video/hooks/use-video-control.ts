@@ -57,6 +57,10 @@ export function useVideoControl() {
   };
 
   const saveClip = (name: string) => {
+    // 순서가 동작이다 — 정렬하지 말 것. 인과 사슬의 바깥부터 고른다(영상 → 길이 → 이름 → 구간).
+    // 길이를 못 읽으면 endAt도 같이 0이라, issues[0]은 뿌리가 아니라 사슬 끝을 준다.
+    const CAUSE_PRIORITY = ["videoUrl", "duration", "name", "startAt", "endAt"];
+
     // 네트워크 전 선검증 — 흔한 케이스(빈 이름 등)는 왕복 없이 즉시 피드백
     const parsed = VideoRequestSchema.safeParse({
       name,
@@ -69,7 +73,12 @@ export function useVideoControl() {
     });
 
     if (!parsed.success) {
-      const field = String(parsed.error.issues[0]?.path[0] ?? "");
+      const { issues } = parsed.error;
+      const picked =
+        CAUSE_PRIORITY.map((f) => issues.find((i) => i.path[0] === f)).find(
+          Boolean,
+        ) ?? issues[0];
+
       const messages: Record<string, string> = {
         name: "클립 이름을 입력해주세요",
         startAt: "클립 구간을 다시 설정해주세요",
@@ -78,7 +87,7 @@ export function useVideoControl() {
 
       useSystemStore
         .getState()
-        .showToast(messages[field] ?? parsed.error.issues[0].message);
+        .showToast(messages[String(picked.path[0])] ?? picked.message);
       return;
     }
 
