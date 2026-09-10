@@ -89,10 +89,10 @@ const withoutDuration = () =>
  *    「판별」은 해도 「배제」는 못 했다. 지금은 길이를 못 읽었다는 것을 **재생 가능한
  *    영상이 아니라는 신호**로 읽는다. 라이브·비공개·삭제·API 미준비가 이 하나로
  *    같이 닫히고, 그래서 라이브를 따로 감지하는 코드가 없다.
- * 2. **`null`도 `undefined`도 거부한다.** 응답 스키마(`VideoSchema`)는 같은 필드가
- *    여전히 `nullable`이라 방향이 반대다 — 컬럼이 아직 nullable이고 필수화 이전에
- *    쌓일 수 있었던 행을 읽어야 하기 때문이다. 컬럼을 NOT NULL로 좁히고 나면 응답
- *    쪽도 같이 좁힐 수 있다.
+ * 2. **`null`도 `undefined`도 거부한다.** zod에서 「필수」와 「nullable」은 다른 축이라
+ *    필수로 두는 것만으로는 `null`이 안 막힌다. 1의 우회가 **생략**이었으니,
+ *    「못 읽었다」를 `null`로 바꿔 보내는 것이 그 우회의 다음 형태다. 두 축을 따로
+ *    못 박아 둔다.
  * 3. **상한은 라이브 판별이다**(실측 2026-09-01). 라이브 스트림의 `duration`은
  *    영상 길이가 아니라 방송 시작 이후 경과 시간이라 계속 자란다. `Infinity`가
  *    아니라 **유한한 값**(실측 1,014,193초 = 281시간)이라 `Number.isFinite`로는
@@ -103,7 +103,7 @@ describe("videoRequestSchema — duration", () => {
     expect(withoutDuration().success).toBe(false);
   });
 
-  it("null도 거부한다 — 필수라 undefined와 같이 막힌다(응답의 nullable과 반대)", () => {
+  it("null도 거부한다 — 「필수」와 「nullable」은 다른 축이라 따로 막는다", () => {
     expect(withDuration(null).success).toBe(false);
   });
 

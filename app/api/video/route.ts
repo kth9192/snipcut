@@ -29,10 +29,7 @@ export async function GET(req: NextRequest) {
   // 계산된 키(`{ [q.sort]: q.order }`)로 쓰지 않는다 — TS가 계산된 키에서 잉여 속성
   // 검사를 건너뛰어 축 이름 오타를 못 잡는다(`rules.md` R19). `Record`를 붙이면
   // 오타는 TS2561, 빠진 축은 컴파일 에러로 여기서 잡힌다.
-  //
-  // duration만 모양이 다른 건 nullable이기 때문이다 — Prisma는 nullable 필드에만
-  // `{ sort, nulls }`를 연다. 컬럼을 NOT NULL로 좁히면 이 줄이 타입 에러가 되므로
-  // 그때 단순형으로 내리면 된다.
+
   const axis: Record<
     ClipListQuery["sort"],
     Prisma.VideoOrderByWithRelationInput
@@ -40,7 +37,7 @@ export async function GET(req: NextRequest) {
     createAt: { createAt: q.order },
     name: { name: q.order },
     likeCount: { likeCount: q.order },
-    duration: { duration: { sort: q.order, nulls: "last" } },
+    duration: { duration: q.order },
   };
 
   try {

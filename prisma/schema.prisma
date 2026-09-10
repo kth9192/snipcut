@@ -80,7 +80,7 @@ model Video {
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   isPublic  Boolean    @default(false)
   likeCount Int        @default(0)
-  duration Int? 
+  duration  Int
   likes     Like[]
   bookmarks Bookmark[]
 

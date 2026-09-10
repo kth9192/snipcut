@@ -15,7 +15,7 @@ export const VideoSchema = z.object({
   videoUrl: z.string(),
   isPublic: z.boolean(),
   likeCount: z.number(),
-  duration: z.number().nullable(),
+  duration: z.number(),
 });
 
 export type Video = z.infer<typeof VideoSchema>;
@@ -116,5 +116,6 @@ export type ClipListQuery = z.infer<typeof ClipListQuerySchema>;
 // 기본 조회(최신순·전체). 홈처럼 컨트롤이 없는 표면이 쓴다 — `{}`를 넘길 수 없기
 // 때문이다(`.default()`가 채우므로 출력 타입에선 sort·order가 필수다). 이 상수를
 // 거쳐야 홈과 `/me/clips`의 기본 상태가 **같은 캐시 키**를 쓴다.
-export const DEFAULT_CLIP_LIST_QUERY: ClipListQuery =
-  ClipListQuerySchema.parse({});
+export const DEFAULT_CLIP_LIST_QUERY: ClipListQuery = ClipListQuerySchema.parse(
+  {},
+);

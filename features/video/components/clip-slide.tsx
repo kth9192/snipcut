@@ -37,15 +37,13 @@ function ClipSlide({
         actions={<ClipActions clip={clip} isLoggedIn={isLoggedIn} />}
       />
 
-      {clip.duration && (
-        <div className="flex flex-col max-w-120 my-4 mx-auto">
-          <ClipMeasureBar
-            duration={clip.duration}
-            startAt={clip.startAt}
-            endAt={clip.endAt}
-          />
-        </div>
-      )}
+      <div className="flex flex-col max-w-120 my-4 mx-auto">
+        <ClipMeasureBar
+          duration={clip.duration}
+          startAt={clip.startAt}
+          endAt={clip.endAt}
+        />
+      </div>
     </div>
   );
 }
