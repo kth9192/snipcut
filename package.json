@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev -p 8080 --turbo",
     "postinstall": "prisma generate",
-    "build": "prisma migrate deploy && eslint . && pnpm test && next build",
+    "build": "prisma generate && prisma migrate deploy && eslint . && pnpm test && next build",
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
