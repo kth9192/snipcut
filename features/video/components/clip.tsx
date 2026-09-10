@@ -6,6 +6,17 @@ import { useCopyToast } from "../hooks/use-copy-toast";
 import { Video } from "../types/video";
 import { convertIndicatorFormat } from "../utils/time";
 import Link from "next/link";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface ClipProps {
   video: Video;
@@ -46,7 +57,7 @@ function Clip({ video, onSelect }: ClipProps) {
           {video.name}
         </div>
 
-        <div className="ml-4 shrink-0 text-sm text-muted-foreground">{`${convertIndicatorFormat(
+        <div className="ml-4 shrink-0 text-sm tabular-nums text-muted-foreground">{`${convertIndicatorFormat(
           video.startAt,
         )} ~ ${convertIndicatorFormat(video.endAt)}`}</div>
       </Button>
@@ -82,17 +93,37 @@ function Clip({ video, onSelect }: ClipProps) {
             togglePublic({ id: video.id, isPublic: checked });
           }}
         />
-        <Button
-          variant="ghost"
-          size="icon"
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            removeClip(video.id);
-          }}
-        >
-          <Trash2 className="w-4" />
-        </Button>
+
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="ghost" size="icon" type="button">
+              <Trash2 className="w-4" />
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>클립 삭제</AlertDialogTitle>
+              <AlertDialogDescription>
+                {video.isPublic
+                  ? "삭제하면 되돌릴 수 없고, 공유 링크도 함께 끊깁니다."
+                  : "삭제하면 되돌릴 수 없습니다."}{" "}
+                정말 삭제하시겠습니까?
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel variant={"ghost"}>취소</AlertDialogCancel>
+
+              <AlertDialogAction
+                variant={"destructive"}
+                onClick={() => {
+                  removeClip(video.id);
+                }}
+              >
+                삭제
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </li>
   );

@@ -31,12 +31,15 @@ export async function GET(req: NextRequest) {
 
     const { page, nextCursor } = paginate(bookmarks);
 
-    const result = page.map((bookmark) =>
-      PublicClipSchema.parse({
+    const result = page.map((bookmark) => {
+      const clip: PublicClip = {
         ...bookmark.video,
         isLiked: Boolean(bookmark.video.likes.length),
-      }),
-    );
+        isBookmarked: true,
+      };
+
+      return PublicClipSchema.parse(clip);
+    });
 
     return NextResponse.json<ApiResponse<PublicClip[]>>(
       { result, meta: { nextCursor } },

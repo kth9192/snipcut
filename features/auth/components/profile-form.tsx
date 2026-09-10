@@ -82,7 +82,6 @@ export default function ProfileForm({
         onChange={(e) => setValue(e.target.value)}
         placeholder="닉네임을 입력하세요"
         maxLength={MAX}
-        autoFocus
         className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
       <p className="text-xs text-muted-foreground">

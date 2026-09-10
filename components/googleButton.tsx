@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 /**
  * 구글 로그인 브랜드 버튼.

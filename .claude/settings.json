@@ -7,6 +7,10 @@
           {
             "type": "command",
             "command": "node scripts/docs-check.mjs --post-edit"
+          },
+          {
+            "type": "command",
+            "command": "node scripts/design-check.mjs --post-edit"
           }
         ]
       }
@@ -17,6 +21,10 @@
           {
             "type": "command",
             "command": "node scripts/docs-check.mjs --stop"
+          },
+          {
+            "type": "command",
+            "command": "node scripts/design-check.mjs --stop"
           }
         ]
       }

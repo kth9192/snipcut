@@ -72,6 +72,7 @@ model Video {
   youtubeId String?
   name      String
   createAt  DateTime   @default(now())
+  updatedAt DateTime  @updatedAt @default(now())
   startAt   Int
   endAt     Int
   videoUrl  String
@@ -79,6 +80,7 @@ model Video {
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   isPublic  Boolean    @default(false)
   likeCount Int        @default(0)
+  duration Int? 
   likes     Like[]
   bookmarks Bookmark[]
 

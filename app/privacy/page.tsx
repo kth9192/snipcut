@@ -1,3 +1,4 @@
+/* design.md 준수 · 패밀리: 문서 */
 import { BRAND_NAME } from "@/lib/brand";
 import type { Metadata } from "next";
 
@@ -9,9 +10,7 @@ export const metadata: Metadata = {
 function PrivacyPage() {
   return (
     <main className="mx-auto w-full flex-1 max-w-3xl px-4 py-16">
-      <h1 className="font-heading text-3xl font-bold tracking-tight">
-        개인정보처리방침
-      </h1>
+      <h1 className=" text-3xl font-bold tracking-tight">개인정보처리방침</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         시행일: 2026년 8월 14일
       </p>

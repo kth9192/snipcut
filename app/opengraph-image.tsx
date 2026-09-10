@@ -14,12 +14,12 @@ export const contentType = "image/png";
  * 팔레트를 바꾸면 여기도 함께 고칠 것.
  */
 const COLOR = {
-  background: "#f2f5f9", // --background  oklch(0.97 0.006 255)
-  card: "#ffffff", // --card        oklch(1 0 0)
-  foreground: "#000000", // --foreground  oklch(0 0 0)
-  mutedForeground: "#4d5258", // --muted-foreground oklch(0.437 0.012 255)
-  border: "#d0d4da", // --border      oklch(0.869 0.009 255)
-  primary: "#e6001b", // --primary     oklch(0.577 0.241 26)
+  background: "#ebebeb", // --background       oklch(0.94 0 0)
+  card: "#e2e2e2", // --card             oklch(0.912 0 0)
+  foreground: "#1c1c1c", // --foreground       oklch(0.226 0 0)
+  mutedForeground: "#6a6a6a", // --muted-foreground oklch(0.524 0 0)
+  border: "#cacaca", // --border           oklch(0.84 0 0)
+  primary: "#df021f", // --primary          oklch(0.57 0.231 26)
 } as const;
 
 /**

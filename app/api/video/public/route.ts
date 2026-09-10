@@ -33,6 +33,9 @@ export async function GET(req: NextRequest) {
         likes: viewerId
           ? { where: { userId: viewerId }, select: { id: true } }
           : false,
+        bookmarks: viewerId
+          ? { where: { userId: viewerId }, select: { id: true } }
+          : false,
       },
       ...cursorArgs(readCursor(searchParams)),
     });
@@ -42,9 +45,10 @@ export async function GET(req: NextRequest) {
     // likes는 조회 재료일 뿐이라 경계에서 isLiked로 접는다 — 내부 PK를 밖으로 흘리지
     // 않고, 클라이언트는 뒤집을 수 있는 boolean만 받는다(낙관적 갱신이 이걸 요구한다).
     // 비로그인이면 likes가 undefined이므로 옵셔널 접근이 필수다.
-    const result = page.map(({ likes, ...rest }) => ({
+    const result = page.map(({ likes, bookmarks, ...rest }) => ({
       ...rest,
       isLiked: Boolean(likes?.length),
+      isBookmarked: Boolean(bookmarks?.length),
     }));
 
     return NextResponse.json({ result, meta: { nextCursor } });

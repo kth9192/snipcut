@@ -21,7 +21,9 @@ function ShortcutHelpDialog({
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>{children}</DialogTrigger>
 
-      <DialogContent>
+      {/* `DialogDescription`이 없어 Radix가 건 `aria-describedby`가 빈 곳을
+        가리키고 있었다(2026-09-07에 시트를 재다 같은 결함으로 발견). */}
+      <DialogContent aria-describedby={undefined}>
         <div className="flex flex-col gap-4">
           <DialogHeader>
             <h1 className="text-lg font-semibold">단축키 도움말</h1>

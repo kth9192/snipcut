@@ -1,3 +1,4 @@
+/* design.md 준수 · 패밀리: 발견 */
 import CuratorProfileView from "@/features/curator/components/curatorProfile";
 import { BRAND_NAME } from "@/lib/brand";
 import client from "@/lib/db";

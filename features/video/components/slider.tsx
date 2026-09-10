@@ -10,8 +10,15 @@ interface InputRangeProps {
   loop?: boolean;
 }
 
-const ACTIVE_COLORS = ["#dadad3", "#e60023", "#dadad3"];
-const IDEL_COLORS = ["#dadad3", "#9ca3af", "#dadad3"];
+// `getTrackBackground()`가 문자열 보간만 하고 색을 파싱하지 않으므로 CSS 변수를
+// 그대로 넣을 수 있다(실측 2026-08-26). research.md 「예외 4곳」에서 이 항목이 빠진다.
+// 선택 구간이 신호를 지고, 바깥 트랙은 장식이라 --border로 충분하다.
+const ACTIVE_COLORS = ["var(--border)", "var(--primary)", "var(--border)"];
+const IDEL_COLORS = [
+  "var(--border)",
+  "var(--muted-foreground)",
+  "var(--border)",
+];
 
 function Slider({ max, values, onChange, loop = true }: InputRangeProps) {
   return (
@@ -58,10 +65,11 @@ function Slider({ max, values, onChange, loop = true }: InputRangeProps) {
               className="flex justify-center items-center size-5 bg-primary rounded-full"
               style={{
                 ...thumbProps.style,
-                boxShadow: "0px 2px 6px #AAA",
+                boxShadow:
+                  "0 2px 6px color-mix(in oklch, var(--foreground) 22%, transparent)",
               }}
             >
-              <span className="absolute mt-10 text-xs font-medium whitespace-nowrap">
+              <span className="absolute mt-10 text-xs font-medium tabular-nums whitespace-nowrap">
                 {convertSliderFormat(values[key as number])}
               </span>
             </div>

@@ -11,6 +11,7 @@ export function useVideoControl() {
     currentMax,
     videoUrl,
     clipId: videoId,
+    fullLeng,
     setVideoUrl,
     setClipId: setVideoId,
     setVideoTitle,
@@ -30,13 +31,17 @@ export function useVideoControl() {
 
     const url = new URL(videoUrl);
     const searchParams = url.searchParams;
+    const start = Number(searchParams.get("start"));
+    const end = Number(searchParams.get("end"));
+    const min = start > 0 && start < duration ? start : 0;
+    const max = end > min && end <= duration ? end : duration;
 
     if (searchParams.get("t")) {
       setCurrentMin(parseInt(searchParams.get("t")!));
       if (!videoId) setCurrentMax(duration);
     } else if (searchParams.get("start") || searchParams.get("end")) {
-      setCurrentMin(Number(searchParams.get("start") ?? 0));
-      setCurrentMax(Number(searchParams.get("end") ?? duration));
+      setCurrentMin(min);
+      setCurrentMax(max);
     } else {
       setCurrentMin(currentMin);
       setCurrentMax(currentMax > 0 ? currentMax : duration);
@@ -52,16 +57,28 @@ export function useVideoControl() {
   };
 
   const saveClip = (name: string) => {
+    // 순서가 동작이다 — 정렬하지 말 것. 인과 사슬의 바깥부터 고른다(영상 → 길이 → 이름 → 구간).
+    // 길이를 못 읽으면 endAt도 같이 0이라, issues[0]은 뿌리가 아니라 사슬 끝을 준다.
+    const CAUSE_PRIORITY = ["videoUrl", "duration", "name", "startAt", "endAt"];
+
     // 네트워크 전 선검증 — 흔한 케이스(빈 이름 등)는 왕복 없이 즉시 피드백
     const parsed = VideoRequestSchema.safeParse({
       name,
       startAt: currentMin,
       endAt: currentMax,
       videoUrl,
+      // 조건 없이 보낸다 — 못 읽었으면 0이 가서 스키마가 막고 이유를 말한다. 예전처럼
+      // 필드를 빼면 검증을 통과해버려 상한도 같이 우회됐다.
+      duration: Math.round(fullLeng),
     });
 
     if (!parsed.success) {
-      const field = String(parsed.error.issues[0]?.path[0] ?? "");
+      const { issues } = parsed.error;
+      const picked =
+        CAUSE_PRIORITY.map((f) => issues.find((i) => i.path[0] === f)).find(
+          Boolean,
+        ) ?? issues[0];
+
       const messages: Record<string, string> = {
         name: "클립 이름을 입력해주세요",
         startAt: "클립 구간을 다시 설정해주세요",
@@ -70,7 +87,7 @@ export function useVideoControl() {
 
       useSystemStore
         .getState()
-        .showToast(messages[field] ?? parsed.error.issues[0].message);
+        .showToast(messages[String(picked.path[0])] ?? picked.message);
       return;
     }
 

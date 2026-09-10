@@ -1,3 +1,4 @@
+/* design.md 준수 · 패밀리: 도구·관리 */
 "use client";
 
 import { Wordmark } from "@/components/wordmark";
@@ -14,18 +15,19 @@ import useVideoHotkeys from "@/features/video/hooks/use-video-hotkeys";
 import { useVideoControl } from "@/features/video/hooks/use-video-control";
 import { useVideoStore } from "@/features/video/stores/use-video-store";
 import useSession from "@/hooks/useSession";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { CircleQuestionMark, Scissors, Volume2, VolumeX } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import SectionLabel from "@/components/section-label";
+import DemoStrip from "@/features/video/components/demo-strip";
 
 const Player = dynamic(() => import("@/features/video/components/player"), {
   ssr: false,
 });
 
 export default function Home() {
-  const { session } = useSession();
+  const { session, isLoading } = useSession();
   const playerRef = useRef<HTMLVideoElement | null>(null);
   const [isShortcutHelpOpen, setIsShortcutHelpOpen] = useState(false);
 
@@ -54,12 +56,12 @@ export default function Home() {
   } = useVideoStore((state) => state);
 
   return (
-    <main className="flex flex-1 flex-col items-center px-4 py-16 lg:py-24">
-      <div className="flex w-full max-w-5xl flex-col items-center gap-14">
+    <main className="flex flex-1 flex-col items-center px-4 py-8 lg:py-24">
+      <div className="flex w-full max-w-5xl flex-col items-center gap-10 lg:gap-14">
         {/* 히어로 */}
         <header className="flex flex-col items-center gap-3 text-center">
           <h1>
-            <Wordmark size="lg" />
+            <Wordmark size="md" />
           </h1>
           <p className="text-sm font-medium text-muted-foreground">
             {BRAND_DESCRIPTOR}
@@ -106,9 +108,9 @@ export default function Home() {
             <div className="flex items-center gap-2">
               <h2
                 className={cn(
-                  "w-full truncate text-center font-heading",
+                  "w-full truncate text-center",
                   title
-                    ? "text-xl font-bold tracking-tight text-foreground"
+                    ? "display text-xl text-foreground"
                     : "text-base font-medium text-muted-foreground",
                 )}
               >
@@ -141,34 +143,35 @@ export default function Home() {
               <div className="aspect-video w-full rounded-lg border border-border bg-muted" />
             )}
 
-            <div className="flex  items-center gap-2 mx-auto">
-              <Label htmlFor="loop-switch" className="mr-2">
-                구간 반복
-              </Label>
-              <Switch
-                id="loop-switch"
-                checked={loopEnabled}
-                onCheckedChange={setLoopEnabled}
-              />
+            <div className="flex gap-2">
+              <Button
+                variant={isMute ? "outline" : "default"}
+                size="icon-sm"
+                onClick={() => setIsMute((prev) => !prev)}
+                className={cn(
+                  "rounded-sm cursor-pointer",
+                  isMute && "border border-border",
+                )}
+                aria-label={isMute ? "음소거 해제" : "음소거"}
+                aria-pressed={isMute}
+              >
+                {isMute ? (
+                  <VolumeX className="size-4" />
+                ) : (
+                  <Volume2 className="size-4" />
+                )}
+              </Button>
+              <div className="flex  items-center gap-2 mx-auto">
+                <Label htmlFor="loop-switch" className="mr-2">
+                  구간 반복
+                </Label>
+                <Switch
+                  id="loop-switch"
+                  checked={loopEnabled}
+                  onCheckedChange={setLoopEnabled}
+                />
+              </div>
             </div>
-
-            <Button
-              variant={isMute ? "ghost" : "default"}
-              size="icon-sm"
-              onClick={() => setIsMute((prev) => !prev)}
-              className={cn(
-                "rounded-md cursor-pointer",
-                isMute && "border border-border",
-              )}
-              aria-label={isMute ? "음소거 해제" : "음소거"}
-              aria-pressed={isMute}
-            >
-              {isMute ? (
-                <VolumeX className="size-4" />
-              ) : (
-                <Volume2 className="size-4" />
-              )}
-            </Button>
 
             <div className="flex w-full items-center gap-3">
               <Scissors className="size-5 shrink-0 text-muted-foreground" />
@@ -195,38 +198,50 @@ export default function Home() {
               <TimeReadout playerRef={playerRef} currentMax={currentMax} />
             </div>
 
-            {session.isLoggedIn && (
-              <div className="flex w-full items-center gap-2">
-                <input
-                  type="text"
-                  placeholder="클립 이름"
-                  className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm
+            {isLoading
+              ? null
+              : session.isLoggedIn && (
+                  <div className="flex w-full items-center gap-2">
+                    <input
+                      type="text"
+                      placeholder="클립 이름"
+                      className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm
                              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  onInput={(event) => {
-                    nameRef.current = event.currentTarget.value;
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      saveClip(nameRef.current);
-                    }
-                  }}
-                />
-                <Button
-                  className="shrink-0 gap-1"
-                  onClick={() => saveClip(nameRef.current)}
-                >
-                  저장 <Scissors className="w-4" />
-                </Button>
-              </div>
-            )}
+                      onInput={(event) => {
+                        nameRef.current = event.currentTarget.value;
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          saveClip(nameRef.current);
+                        }
+                      }}
+                    />
+                    <Button
+                      className="shrink-0 gap-1"
+                      onClick={() => saveClip(nameRef.current)}
+                    >
+                      저장 <Scissors className="w-4" />
+                    </Button>
+                  </div>
+                )}
           </section>
 
-          {session.isLoggedIn && (
+          {/* 세션 `isLoading`이 가장 바깥에 있어야 한다 — 빼면 첫 렌더에
+              `isLoggedIn`이 거짓이라 로그인 사용자가 새로고침할 때마다 남의 클립이
+              떴다 사라진다. 예전 `session.isLoggedIn &&` 형태는 반대 방향(로그인일
+              때 나타남)이라 이 문제를 안 겪었다.
+              비로그인 분기에 `!videoUrl`을 걸지 않는 것도 의도다 — 걸면 첫 클릭에
+              `videoUrl`이 서면서 목록이 자기 손으로 사라져 두 번째를 못 고른다. */}
+          {isLoading ? null : session.isLoggedIn ? (
             <aside className="relative flex w-full max-w-sm flex-col gap-4">
               <SectionLabel>내 클립</SectionLabel>
 
               <ClipList onSelect={loadClip} />
             </aside>
+          ) : (
+            // 라벨도 `aside`도 `DemoStrip`이 든다 — 보여줄 게 없으면 통째로 사라져야
+            // 한다. 위 「내 클립」 쪽과 비대칭인 이유는 그 파일의 주석에 적었다.
+            <DemoStrip onSelect={loadClip} />
           )}
         </div>
       </div>

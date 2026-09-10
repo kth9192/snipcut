@@ -36,10 +36,12 @@ yarn-error.log*
 next-env.d.ts
 
 # claude code — personal/machine-local scope (shared config stays tracked:
-# .claude/CLAUDE.md, .claude/settings.json, .claude/agents/, .claude/skills/)
+# .claude/CLAUDE.md, .claude/settings.json, .claude/agents/)
 .claude/settings.local.json
 .claude/projects/
 
-# 설치된 스킬 — 내용물은 skills-lock.json에서 재설치하는 산출물
+# 설치된 스킬 — 정본은 skills-lock.json, 실물은 산출물이라 담지 않는다.
+# 복원은 `skills add … --copy` (experimental_install은 .claude/skills/를 안 만든다 — done.md)
 /.agents/
-/.claude/skills/hallmark
+/.claude/skills/*
+!/.claude/skills/.gitkeep
