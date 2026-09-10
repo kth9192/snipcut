@@ -107,3 +107,4 @@
 | [기술 관측 — research 근거 이관 (2026-09-09)](done/2026-09.md#research-evidence-history) | 인증 내부·외부 설정·길이·서체·GNB의 당시 근거 |
 | [🏁 홈 2단계 — 배치를 열었다가 닫고 세로 리듬만 줄였다 (2026-09-09)](done/2026-09.md#home-mobile-rhythm) | 기각 셋·세로 예산 실측·추정이 빗나간 두 곳·미검증 둘 |
 | [🏁 홈 hydration — 서버가 세션을 알 수 없는 자리였다 (2026-09-10)](done/2026-09.md#home-hydration) | 정적 12→4 실측·기각 셋·`useSyncExternalStore` 채택·린트가 막은 첫 제안 |
+| [🏁 정렬·필터와 duration 필수화 — 같이 닫았다 (2026-09-09~10)](done/2026-09.md#clip-list-and-duration) | 푸시가 적용한 마이그레이션·201이 duration 증거·기각 넷·`axis` 근거 교체·페어 방식 위반 |
