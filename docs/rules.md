@@ -86,4 +86,4 @@ R2는 2026-08-31 R1에 통합됐다. 기존 참조를 보존하기 위해 번호
 | 2026-09-01 | 스키마 검사 범위를 절의 필드 언급에 한정 | [R16](rules/tooling-and-dependencies.md#r16) |
 | 2026-09-07~08 | 시트 링크 이동의 포커스 복원만 제한 | [R25](rules/ui-and-browser.md#r25) |
 | 2026-09-09 | 문서 검사 전면 금지 정정·R26 목적 우선 처방 철회·R항목을 조건부 기록으로 재분류 | [R16](rules/tooling-and-dependencies.md#r16), [R26](rules/workflow-and-verification.md#r26) |
-| 2026-09-10 | hydration 경계를 `useSyncExternalStore`로 채택·서버 세션 주입과 라우트 그룹 분리 기각·R24 과적용 정정·squash로 갈라진 merge-base를 `-s ours`로 복구 | [R27](rules/ui-and-browser.md#r27), [R24](rules/ui-and-browser.md#r24), [R28](rules/workflow-and-verification.md#r28) |
+| 2026-09-10 | hydration 경계를 `useSyncExternalStore`로 채택·서버 세션 주입과 라우트 그룹 분리 기각·R24 과적용 정정·squash로 갈라진 merge-base를 `-s ours`로 복구·squash 브랜치는 머지 후 삭제로 채택 | [R27](rules/ui-and-browser.md#r27), [R24](rules/ui-and-browser.md#r24), [R28](rules/workflow-and-verification.md#r28) |
