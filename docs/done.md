@@ -106,3 +106,4 @@
 | [제품 방향 검토 — 초기 선택과 재판단 (2026-09-09 정리)](done/2026-09.md#product-direction-history) | 초기 확장 순서·외부 경로 기각·홈 판단·기술 가정 |
 | [기술 관측 — research 근거 이관 (2026-09-09)](done/2026-09.md#research-evidence-history) | 인증 내부·외부 설정·길이·서체·GNB의 당시 근거 |
 | [🏁 홈 2단계 — 배치를 열었다가 닫고 세로 리듬만 줄였다 (2026-09-09)](done/2026-09.md#home-mobile-rhythm) | 기각 셋·세로 예산 실측·추정이 빗나간 두 곳·미검증 둘 |
+| [🏁 홈 hydration — 서버가 세션을 알 수 없는 자리였다 (2026-09-10)](done/2026-09.md#home-hydration) | 정적 12→4 실측·기각 셋·`useSyncExternalStore` 채택·린트가 막은 첫 제안 |
