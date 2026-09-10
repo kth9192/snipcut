@@ -2,6 +2,9 @@ import { deleteTmpUserData } from "@/features/auth/api/user";
 import { authClient } from "@/lib/authClient";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { useSyncExternalStore } from "react";
+
+const subscribeToNothing = () => () => {};
 
 export interface CompatSession {
   isLoggedIn: boolean;
@@ -16,7 +19,21 @@ export default function useSession() {
   const router = useRouter();
 
   const queryClient = useQueryClient();
-  const { data, isPending: isLoading, refetch } = authClient.useSession();
+
+  // 서버는 세션을 알 방법이 없다 — 홈이 정적 프리렌더라 요청도 쿠키도 없다.
+  // hydration 첫 렌더까지 서버와 같은 답(「모름」)을 내야 트리가 안 어긋난다.
+  // ⚠️ `isLoading` 가드만으로는 못 막는다. 그 값 자체가 서버(true)와 클라(false)에서
+  //    갈려서, 2026-09-10에 걸어보고 첫 어긋남이 그대로였다.
+  // ⚠️ useEffect+setState 형태는 `react-hooks/set-state-in-effect`에 걸려 검사가 죽는다.
+
+  const isHydrated = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
+
+  const { data, isPending, refetch } = authClient.useSession();
+  const isLoading = !isHydrated || isPending;
 
   const session: CompatSession = {
     isLoggedIn: !!data?.user,

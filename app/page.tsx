@@ -198,30 +198,32 @@ export default function Home() {
               <TimeReadout playerRef={playerRef} currentMax={currentMax} />
             </div>
 
-            {session.isLoggedIn && (
-              <div className="flex w-full items-center gap-2">
-                <input
-                  type="text"
-                  placeholder="클립 이름"
-                  className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm
+            {isLoading
+              ? null
+              : session.isLoggedIn && (
+                  <div className="flex w-full items-center gap-2">
+                    <input
+                      type="text"
+                      placeholder="클립 이름"
+                      className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm
                              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  onInput={(event) => {
-                    nameRef.current = event.currentTarget.value;
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      saveClip(nameRef.current);
-                    }
-                  }}
-                />
-                <Button
-                  className="shrink-0 gap-1"
-                  onClick={() => saveClip(nameRef.current)}
-                >
-                  저장 <Scissors className="w-4" />
-                </Button>
-              </div>
-            )}
+                      onInput={(event) => {
+                        nameRef.current = event.currentTarget.value;
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          saveClip(nameRef.current);
+                        }
+                      }}
+                    />
+                    <Button
+                      className="shrink-0 gap-1"
+                      onClick={() => saveClip(nameRef.current)}
+                    >
+                      저장 <Scissors className="w-4" />
+                    </Button>
+                  </div>
+                )}
           </section>
 
           {/* 세션 `isLoading`이 가장 바깥에 있어야 한다 — 빼면 첫 렌더에
