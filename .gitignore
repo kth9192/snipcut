@@ -45,3 +45,6 @@ next-env.d.ts
 /.agents/
 /.claude/skills/*
 !/.claude/skills/.gitkeep
+
+# pnpm 로컬 콘텐츠 저장소 — 캐시라 재생성된다.
+/.pnpm-store/

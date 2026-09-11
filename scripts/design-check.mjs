@@ -233,6 +233,46 @@ function checkColorLiterals() {
   }
 }
 
+// ── 검사 E — 포커스 링 트랜지션 ─────────────────────────────────────
+// `design.md` § Motion 「포커스 링에 트랜지션 금지」. `ring-*`는 `--tw-ring-shadow`를
+// 거쳐 **`box-shadow`로 나가고**, 맨 `transition`의 transition-property에 `box-shadow`가
+// 들어 있다 — Tailwind 4.3.1을 직접 컴파일해 확인했다(2026-09-11).
+// `--default-transition-duration`을 안 덮었으므로 겹치면 링이 150ms에 걸쳐 번진다.
+//
+// ⚠️ **「`transition`과 `ring-` 공존」으로 잡으면 안 된다.** `transition-colors`·
+// `transition-opacity`에는 `box-shadow`가 없어 오탐 3건이 뜬다(`input.tsx`·`textarea.tsx`·
+// `googleButton.tsx`, 실측 2026-09-11). 판정은 공존이 아니라 **전이 속성에 box-shadow가
+// 들어가는가**다. 이 판정으로 위반 2 · 오탐 0을 확인했다.
+//
+// ⚠️ 범위는 **링에만** 걸린다(합의 2026-09-11). 같은 자리의 `focus-visible:border-ring`이
+// `transition-colors`로 전이되는 건 **허용이고 구멍이 아니다** — 근거는 design.md § Motion.
+//
+// ⚠️ 한 줄 판정이다. 여러 줄로 갈린 className은 못 잡는다 — 실측 2026-09-11 기준 0건이라
+// 지금은 충분하고, 생기면 그때 넓힌다(R15 — 걸릴 데이터가 없는 검사를 미리 키우지 않는다).
+
+const FOCUS_RING = /focus-visible:ring-/;
+const SHADOW_TRANSITION = [
+  // 맨 `transition` — `transition-colors` 같은 파생과 구분하려고 뒤를 경계로 막는다
+  /(?:^|[\s"'`])transition(?=[\s"'`]|$)/,
+  /\btransition-shadow\b/,
+  /\btransition-\[[^\]]*box-shadow[^\]]*\]/,
+];
+
+function checkFocusRingTransition() {
+  for (const file of scope(sources(/\.tsx$/))) {
+    read(file)
+      .split("\n")
+      .forEach((line, i) => {
+        if (!FOCUS_RING.test(line)) return;
+        if (!SHADOW_TRANSITION.some((re) => re.test(line))) return;
+        fail(
+          "E",
+          `${file}:${i + 1} — 포커스 링이 전이된다. box-shadow를 전이 속성에서 뺄 것(design.md § Motion)`,
+        );
+      });
+  }
+}
+
 // ── 훅 배선 ─────────────────────────────────────────────────────────
 
 async function hookInput() {
@@ -272,6 +312,7 @@ checkDeadAlias(); // B
 checkTokenSync(); // C1
 checkHexSync(); // C2
 checkColorLiterals(); // D
+checkFocusRingTransition(); // E
 
 if (violations.length > 0) {
   console.error(

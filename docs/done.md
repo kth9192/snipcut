@@ -84,6 +84,7 @@
 | [디자인 시스템 — 언어를 정했다 (2026-08-26)](done/2026-08.md#design-language) | 스킬 비교·라이트 선택·기각안·대비 실측 |
 | [스킬 설치 — 저장소를 옮겨도 살아남게 (2026-08-26)](done/2026-08.md#skill-install) | skills CLI·갱신 범위·추가 스킬 기각 |
 | [팔레트 전환의 잔여 — 예외 하나가 예외가 아니었다 (2026-08-26)](done/2026-08.md#palette-followup) | react-range 색 보간·OG 동기·mono 무배선 |
+| [지면 무채색 시험 (2026-08-27)](done/2026-08.md#neutral-palette) | 유채색 실측·기각 근거 정정·무채색 확정 이유 |
 | [세션 갱신 — 진단이 두 번 뒤집혔다 (2026-08-27)](done/2026-08.md#session-refresh) | auth 경계 선택·쿠키/await·브라우저 검증 |
 | [색인 가능성 — `robots`·`sitemap` (2026-08-27)](done/2026-08.md#indexability) | disallow/noindex 구분·헤더 선택·실서버 검사 |
 | [`rules.md` 「코드 표면」 열 + `docs-check` 검사 3 (2026-08-27)](done/2026-08.md#rule-surfaces) | 코드 표면 색인·글롭 범위·반증 실행 |
@@ -108,3 +109,4 @@
 | [🏁 홈 2단계 — 배치를 열었다가 닫고 세로 리듬만 줄였다 (2026-09-09)](done/2026-09.md#home-mobile-rhythm) | 기각 셋·세로 예산 실측·추정이 빗나간 두 곳·미검증 둘 |
 | [🏁 홈 hydration — 서버가 세션을 알 수 없는 자리였다 (2026-09-10)](done/2026-09.md#home-hydration) | 정적 12→4 실측·기각 셋·`useSyncExternalStore` 채택·린트가 막은 첫 제안 |
 | [🏁 정렬·필터와 duration 필수화 — 같이 닫았다 (2026-09-09~10)](done/2026-09.md#clip-list-and-duration) | 푸시가 적용한 마이그레이션·201이 duration 증거·기각 넷·`axis` 근거 교체·페어 방식 위반 |
+| [🏁 디자인 문서 정비 — 선언이 코드보다 앞서 있었다 (2026-09-10~11)](done/2026-09.md#design-doc-repair) | Tailwind 컴파일 실측·검사 E 판정 설계·기각 셋·틀렸던 판정 넷 |
