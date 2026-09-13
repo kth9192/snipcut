@@ -17,7 +17,11 @@ const MODE = process.argv[2] ?? "--all";
 
 const violations = [];
 const fail = (rule, message) => violations.push(`[${rule}] ${message}`);
-const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
+// ⛔ CRLF를 걷지 않으면 C1이 영구히 죽는다 — `core.autocrlf=true`에 `.gitattributes`가
+// 없어 작업본은 전부 CRLF인데, 블록·줄 단위 정규식은 `\n`을 기대한다. 2026-09-12에
+// 실측: C1이 「Exports의 css 블록을 못 찾았다」만 내며 대조를 한 번도 못 하고 있었다.
+const read = (rel) =>
+  readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
 
 // node_modules·.next를 거르는 게 아니라 애초에 안 들어간다 — 저장소 전체를 recursive로
 // 훑으면 node_modules를 먼저 다 걷고 버리는 낭비가 된다.
