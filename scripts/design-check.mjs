@@ -197,6 +197,56 @@ function checkHexSync() {
   }
 }
 
+// ── 검사 F — globals.css :root ↔ opengraph-image.tsx ────────────────
+// Satori가 CSS 변수를 못 읽어 **hex를 손으로 옮겨 적는 유일한 자리**다(`research.md`
+// 「예외 3곳」). 손으로 옮기는 값은 썩는다 — 2026-09-12 실측에서 여섯 중 **셋**이 낡은
+// 팔레트였다(무채색 전환이 여기까지 안 왔다). 그 파일에 「팔레트를 바꾸면 여기도 고칠
+// 것」이라고 **산문으로** 적혀 있었고, 그게 못 막은 자리다.
+//
+// ⚠️ **design.md를 거치지 않는다** — 정본은 `globals.css`다. 주석의 토큰 이름을 키로
+// 삼아 oklch를 환산해 대조하므로, 문서가 줄어도·없어져도 이 검사는 산다.
+
+const OG = "app/opengraph-image.tsx";
+const OG_ROW =
+  /^\s*\w+:\s*"(#[0-9a-fA-F]{6})",\s*\/\/\s*(--[\w-]+)\s+oklch\(([^)]+)\)/gm;
+
+function checkOgPalette() {
+  if (TARGET && TARGET !== "app/globals.css" && TARGET !== OG) return;
+
+  const live = declarations(read("app/globals.css").replace(THEME_BLOCK, ""));
+  const rows = [...read(OG).matchAll(OG_ROW)];
+
+  // ⛔ 0행이면 통과가 아니라 실패다 — 주석 형식이 바뀌면 조용히 아무것도 안 보게 된다(R15).
+  if (rows.length === 0) {
+    fail("F", `${OG} — COLOR 표를 못 찾았다(주석 형식이 바뀌었나)`);
+    return;
+  }
+
+  for (const [, hex, token, args] of rows) {
+    const spec = live.get(token);
+    if (!spec) {
+      fail("F", `${OG} ${token} — globals.css :root에 없다`);
+      continue;
+    }
+    const oklch = /oklch\(([^)]+)\)/.exec(spec)?.[1];
+    if (!oklch) {
+      fail("F", `${token} — globals.css 값이 oklch가 아니다: \`${spec}\``);
+      continue;
+    }
+    if (norm(oklch) !== norm(args)) {
+      fail(
+        "F",
+        `${OG} ${token} — 주석은 \`oklch(${args})\`인데 globals.css는 \`oklch(${oklch})\``,
+      );
+    }
+    const [L, C, H] = oklch.split("/")[0].trim().split(/\s+/).map(Number);
+    const want = oklchToHex(L, C, H);
+    if (want !== hex.toLowerCase()) {
+      fail("F", `${OG} ${token} — \`${hex}\`인데 환산값은 \`${want}\``);
+    }
+  }
+}
+
 // ── 검사 D — 색 리터럴 ──────────────────────────────────────────────
 // 토큰 밖의 색. 예외는 `research.md` 「예외 3곳」이 정본이다 — 토큰을 받을 수 없거나
 // (캐스케이드 밖) 받으면 안 되는(외부 브랜드 규격) 지점.
@@ -317,6 +367,7 @@ checkTokenSync(); // C1
 checkHexSync(); // C2
 checkColorLiterals(); // D
 checkFocusRingTransition(); // E
+checkOgPalette(); // F
 
 if (violations.length > 0) {
   console.error(
