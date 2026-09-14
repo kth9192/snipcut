@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef } from "react";
-import { convertIndicatorFormat } from "../utils/time";
+import { convertIndicatorFormat } from "../../utils/time";
 
 interface ClipTimebarProps {
   playerRef: React.RefObject<HTMLVideoElement | null>;

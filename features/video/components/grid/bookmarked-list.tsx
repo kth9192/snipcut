@@ -4,7 +4,7 @@ import EmptyState from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Bookmark, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { useBookmarkedList } from "../api/bookmarked";
+import { useBookmarkedList } from "../../api/bookmarked";
 import ClipCard from "./clip-card";
 import { GridSkeleton } from "./grid-skeleton";
 
@@ -49,7 +49,7 @@ function BookmarkedList() {
     <>
       <ol className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {clips.map((clip) => (
-          <ClipCard key={clip.id} publicClip={clip} />
+          <ClipCard key={clip.id} clip={clip} />
         ))}
       </ol>
       {hasNextPage && (

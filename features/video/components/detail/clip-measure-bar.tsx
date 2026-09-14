@@ -1,4 +1,4 @@
-import { convertSliderFormat } from "../utils/time";
+import { convertSliderFormat } from "../../utils/time";
 
 interface ClipMeasureBarProps {
   duration: number;

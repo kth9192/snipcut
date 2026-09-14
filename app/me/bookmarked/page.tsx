@@ -1,5 +1,5 @@
 /* design.md 준수 · 패밀리: 도구·관리 */
-import BookmarkedList from "@/features/video/components/bookmarked-list";
+import BookmarkedList from "@/features/video/components/grid/bookmarked-list";
 
 function BookmarkPage() {
   return (

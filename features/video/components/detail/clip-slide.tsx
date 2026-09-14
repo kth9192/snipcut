@@ -1,4 +1,4 @@
-import { PublicClip } from "../types/video";
+import { PublicClip } from "../../types/video";
 import ClipActions from "./clip-actions";
 import ClipMeasureBar from "./clip-measure-bar";
 import ClipStage from "./clip-stage";

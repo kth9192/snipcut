@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import ClipList from "@/features/video/components/clip-list";
-import PlayheadMarker from "@/features/video/components/playhead-marker";
-import TimeReadout from "@/features/video/components/time-readout";
-import ShortcutHelpDialog from "@/features/video/components/shortcut-help-dialog";
-import Slider from "@/features/video/components/slider";
+import ClipList from "@/features/video/components/editor/clip-list";
+import PlayheadMarker from "@/features/video/components/editor/playhead-marker";
+import TimeReadout from "@/features/video/components/editor/time-readout";
+import ShortcutHelpDialog from "@/features/video/components/editor/shortcut-help-dialog";
+import Slider from "@/features/video/components/editor/slider";
 import useVideoHotkeys from "@/features/video/hooks/use-video-hotkeys";
 import { useVideoControl } from "@/features/video/hooks/use-video-control";
 import { useVideoStore } from "@/features/video/stores/use-video-store";
@@ -21,7 +21,7 @@ import { CircleQuestionMark, Scissors, Volume2, VolumeX } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import SectionLabel from "@/components/section-label";
-import DemoStrip from "@/features/video/components/demo-strip";
+import DemoStrip from "@/features/video/components/editor/demo-strip";
 
 const Player = dynamic(() => import("@/features/video/components/player"), {
   ssr: false,

@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePublicClipList } from "../api/public-list";
-import { ClipDetail, ExploreQuery } from "../types/video";
+import { usePublicClipList } from "../../api/public-list";
+import { ClipDetail, ExploreQuery } from "../../types/video";
 import ClipSlide from "./clip-slide";
-import { useClipDetail } from "../api/clip-detail";
+import { useClipDetail } from "../../api/clip-detail";
 
 interface ClipFeedProps {
   isLoggedIn: boolean;

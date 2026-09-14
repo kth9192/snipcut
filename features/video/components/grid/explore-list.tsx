@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import { ExploreQuery } from "../types/video";
-import { usePublicClipList } from "../api/public-list";
+import { ExploreQuery } from "../../types/video";
+import { usePublicClipList } from "../../api/public-list";
 import { GridSkeleton } from "./grid-skeleton";
 import EmptyState from "@/components/empty-state";
 import { Clapperboard, SearchX, TriangleAlert } from "lucide-react";
@@ -62,7 +62,7 @@ function ExploreList({ query }: ExploreListProps) {
         <>
           <ol className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {clips.map((video) => (
-              <ClipCard key={video.id} publicClip={video} />
+              <ClipCard key={video.id} clip={video} />
             ))}
           </ol>
           {hasNextPage && (

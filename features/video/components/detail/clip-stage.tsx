@@ -3,10 +3,10 @@
 import CuratorAvatar from "@/components/curator-avatar";
 import Link from "next/link";
 import React, { useRef } from "react";
-import useVideoHotkeys from "../hooks/use-video-hotkeys";
-import { PublicClip } from "../types/video";
+import useVideoHotkeys from "../../hooks/use-video-hotkeys";
+import { PublicClip } from "../../types/video";
 import ClipChrome from "./clip-chrome";
-import Player from "./player";
+import Player from "../player";
 
 type StageClip = Pick<
   PublicClip,

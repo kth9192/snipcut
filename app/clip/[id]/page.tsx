@@ -1,5 +1,5 @@
 /* design.md 준수 · 패밀리: 발견 */
-import ClipFeed from "@/features/video/components/clip-feed";
+import ClipFeed from "@/features/video/components/detail/clip-feed";
 import { convertIndicatorFormat } from "@/features/video/utils/time";
 import { auth } from "@/lib/auth";
 import { BRAND_NAME } from "@/lib/brand";

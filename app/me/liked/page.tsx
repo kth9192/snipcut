@@ -1,5 +1,5 @@
 /* design.md 준수 · 패밀리: 도구·관리 */
-import LikedList from "@/features/video/components/liked-list";
+import LikedList from "@/features/video/components/grid/liked-list";
 import React from "react";
 
 function MyLikedPage() {

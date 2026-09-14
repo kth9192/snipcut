@@ -2,36 +2,42 @@
 "use client";
 
 import ClipsFilter from "@/app/me/clips/clips-filter";
-import ClipList from "@/features/video/components/clip-list";
-import { useVideoControl } from "@/features/video/hooks/use-video-control";
-import { ClipListQuerySchema, Video } from "@/features/video/types/video";
-import { useRouter, useSearchParams } from "next/navigation";
-import React, { Suspense } from "react";
+import { useVideoClipList } from "@/features/video/api/clip-list";
+import MyClipCard from "@/features/video/components/my-clip-card";
+
+import { ClipListQuerySchema } from "@/features/video/types/video";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 
 /**
  * `useSearchParams`를 쓰는 부분은 Suspense 안에 둔다 — 밖에 두면 이 페이지 전체가
  * 정적 렌더에서 빠져나가야 해서 빌드가 막는다. 제목·설명은 쿼리와 무관하므로 밖에 남긴다.
  */
 function ClipsSection() {
-  const router = useRouter();
   const params = useSearchParams();
-  const { loadClip } = useVideoControl();
 
   // 필드마다 catch가 있어 던지지 않는다 — 이상한 파라미터는 기본값으로 떨어진다.
   const query = ClipListQuerySchema.parse(Object.fromEntries(params));
 
-  //TODO: me엔 플레이어가 없다 — 구간을 싣고 홈(워크스페이스)으로 보낸다. or 플레이어를 통한 편집기능을 신설한다.
-  const handleEdit = (video: Video) => {
-    loadClip(video);
-    router.push("/");
-  };
+  const { clips, isLoading } = useVideoClipList(query);
 
   return (
     <>
-      <ClipsFilter query={query} />
-      <div className="mt-6">
-        <ClipList onSelect={handleEdit} query={query} />
-      </div>
+      {isLoading ? (
+        <div>loading...</div>
+      ) : (
+        <>
+          <ClipsFilter query={query} />
+          <div className="mt-6">
+            {/* <ClipList onSelect={handleEdit} query={query} /> */}
+            <ol className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {clips.map((clip) => (
+                <MyClipCard key={clip.id} clip={clip} />
+              ))}
+            </ol>
+          </div>
+        </>
+      )}
     </>
   );
 }

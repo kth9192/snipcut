@@ -5,7 +5,7 @@ import EmptyState from "@/components/empty-state";
 import CustomSpinner from "@/components/spinner";
 import { Button } from "@/components/ui/button";
 import { usePublicClipList } from "@/features/video/api/public-list";
-import ClipCard from "@/features/video/components/clip-card";
+import ClipCard from "@/features/video/components/grid/clip-card";
 import { Clapperboard, Pencil, TriangleAlert } from "lucide-react";
 import { CuratorProfile } from "../types/curator";
 import Link from "next/link";
@@ -79,7 +79,7 @@ function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
         <>
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {clips?.map((clip) => (
-              <ClipCard key={clip.id} publicClip={clip} />
+              <ClipCard key={clip.id} clip={clip} />
             ))}
           </ul>
 

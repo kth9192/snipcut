@@ -4,7 +4,7 @@ import { Volume2, VolumeOff } from "lucide-react";
 import React, { useRef } from "react";
 import ClipTimebar from "./clip-timebar";
 import VolumeSlider from "./volume-slider";
-import { convertIndicatorFormat } from "../utils/time";
+import { convertIndicatorFormat } from "../../utils/time";
 
 interface ClipChromeProps {
   playerRef: React.RefObject<HTMLVideoElement | null>;

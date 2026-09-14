@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { convertIndicatorFormat } from "../utils/time";
+import { convertIndicatorFormat } from "../../utils/time";
 
 interface TimeReadoutProps {
   playerRef: React.RefObject<HTMLVideoElement | null>;

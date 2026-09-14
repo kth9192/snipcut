@@ -2,7 +2,7 @@
 
 import { useVideoClipList } from "@/features/video/api/clip-list";
 import Clip from "./clip";
-import { ClipListQuery, Video } from "../types/video";
+import { ClipListQuery, Video } from "../../types/video";
 import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/empty-state";
 import { SearchX } from "lucide-react";

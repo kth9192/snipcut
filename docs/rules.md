@@ -61,11 +61,12 @@
 | [R21](rules/ui-and-browser.md#r21) | 선언과 배선 | `app/globals.css` `/design.md` | 기술 사례·정정 — 해당 조건에서만 참고 |
 | [R22](rules/data-and-boundaries.md#r22) | auth 경계와 서버 재실행 | `hooks/useSession.ts` | 조건부 결정 — 해당 조건에서만 참고 |
 | [R23](rules/ui-and-browser.md#r23) | 화면에 닿는 선언 | `features/**/*.tsx` `components/**/*.tsx` `app/globals.css` | 기술 사례 — 해당 조건에서만 참고 |
-| [R24](rules/ui-and-browser.md#r24) | 브라우저 실측 | `features/video/components/clip-timebar.tsx` `features/video/components/playhead-marker.tsx` | 관측 사례 — 해당 조건에서만 참고 |
+| [R24](rules/ui-and-browser.md#r24) | 브라우저 실측 | `features/video/components/detail/clip-timebar.tsx` `features/video/components/editor/playhead-marker.tsx` | 관측 사례 — 해당 조건에서만 참고 |
 | [R25](rules/ui-and-browser.md#r25) | 오버레이와 스크롤 | `components/gnb.tsx` `components/gnb-menu.tsx` `components/ui/sheet.tsx` | 조건부 결정 — 해당 조건에서만 참고 |
 | [R26](rules/workflow-and-verification.md#r26) | plan 기록을 승인으로 오인 | — | 철회된 처방·합의 정정 — 목적 해석으로 합의를 변경하지 않음 |
 | [R27](rules/ui-and-browser.md#r27) | 정적 프리렌더와 세션 UI | `hooks/useSession.ts` `app/page.tsx` `app/layout.tsx` | 기술 사례·정정 — 해당 조건에서만 참고 |
 | [R28](rules/workflow-and-verification.md#r28) | squash 머지와 merge-base | — | 기술 관측·조건부 결정 — 해당 조건에서만 참고 |
+| [R29](rules/data-and-boundaries.md#r29) | Prisma `where`의 `undefined` | `app/api/**/route.ts` | 기술 사례·인증 우회 — 세션 스코프 목록에서 확인 |
 
 R2는 2026-08-31 R1에 통합됐다. 기존 참조를 보존하기 위해 번호를 재정렬하지 않는다.
 

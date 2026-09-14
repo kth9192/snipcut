@@ -2,7 +2,7 @@
 
 import EmptyState from "@/components/empty-state";
 import { ThumbsUp, TriangleAlert } from "lucide-react";
-import { useLikedList } from "../api/liked";
+import { useLikedList } from "../../api/liked";
 import ClipCard from "./clip-card";
 import { GridSkeleton } from "./grid-skeleton";
 import { Button } from "@/components/ui/button";
@@ -46,7 +46,7 @@ function LikedList({}: LikedListProps) {
     <>
       <ol className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {clips.map((likedClip) => (
-          <ClipCard key={likedClip.id} publicClip={likedClip} />
+          <ClipCard key={likedClip.id} clip={likedClip} />
         ))}
       </ol>
       {hasNextPage && (

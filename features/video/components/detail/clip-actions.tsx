@@ -2,9 +2,9 @@ import { Button } from "@/components/ui/button";
 import { cn } from "cn";
 import { watchUrl } from "@/lib/youtube";
 import { Bookmark, ClipboardCopy, ExternalLink, ThumbsUp } from "lucide-react";
-import { useToggleBookmark, useToggleLike } from "../api/clip-detail";
-import { useCopyToast } from "../hooks/use-copy-toast";
-import { PublicClip } from "../types/video";
+import { useToggleBookmark, useToggleLike } from "../../api/clip-detail";
+import { useCopyToast } from "../../hooks/use-copy-toast";
+import { PublicClip } from "../../types/video";
 
 interface ClipActionsProps {
   clip: PublicClip;

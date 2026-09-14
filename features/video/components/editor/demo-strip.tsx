@@ -2,10 +2,10 @@
 
 import { thumbnailUrl } from "@/lib/youtube";
 import Image from "next/image";
-import { usePublicClipList } from "../api/public-list";
-import { Video } from "../types/video";
-import ClipThumbnailFallback from "./clip-thumbnail-fallback";
-import { convertIndicatorFormat } from "../utils/time";
+import { usePublicClipList } from "../../api/public-list";
+import { Video } from "../../types/video";
+import ClipThumbnailFallback from "../clip-thumbnail-fallback";
+import { convertIndicatorFormat } from "../../utils/time";
 import SectionLabel from "@/components/section-label";
 
 interface DemoStripProps {
