@@ -82,6 +82,7 @@ R2는 2026-08-31 R1에 통합됐다. 기존 참조를 보존하기 위해 번호
 | 2026-08-19~24 | 응답 호출 타입 인자 채택·parse 확대와 분리 | [R20](rules/data-and-boundaries.md#r20) |
 | 2026-08-25 | 공유 DB 확인·분리 보류 | [R18](rules/data-and-boundaries.md#r18) |
 | 2026-08-27 | 해당 Player의 imperative 제어·세션 후 서버 갱신 | [R4](rules/workflow-and-verification.md#r4), [R22](rules/data-and-boundaries.md#r22) |
+| 2026-09-14 | 깨진 락을 pnpm이 넘긴다·「삭제 0줄」은 안전 신호가 아니다 | [R11](rules/tooling-and-dependencies.md#r11) |
 | 2026-08-31 | R2 통합·자기참조 일괄 삭제 기각 | [R1](rules/tooling-and-dependencies.md#r1), [R21](rules/ui-and-browser.md#r21) |
 | 2026-09-01 | 스키마 검사 범위를 절의 필드 언급에 한정 | [R16](rules/tooling-and-dependencies.md#r16) |
 | 2026-09-07~08 | 시트 링크 이동의 포커스 복원만 제한 | [R25](rules/ui-and-browser.md#r25) |

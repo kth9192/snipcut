@@ -32,6 +32,8 @@ Phase 2(날짜 미기재): Next.js 14보다 TypeScript 6을 먼저 올려 실패
 
 pnpm 11에서 package.json overrides는 --force에도 반영되지 않았고 workspace 설정에서 적용됐다. Already up to date와 lockfile의 overrides 부재가 구별 신호였다. 상위 범위를 넘긴 sharp는 별도 실호출로 검증했다. 현재 설정·재검토 조건은 research 「의존성 선택」, 당시 증거는 [보안 대응](../done/2026-08.md#dependency-audit).
 
+2026-09-14: pnpm 12.4.1은 **깨진 락을 경고 한 줄로 넘긴다.** `0c8a2a5`가 락 문서를 덮지 않고 덧붙여 12.3.4 문서가 통째로 남았는데(`---` 넷), `Ignoring broken lockfile: multiple YAML documents`만 내고 빌드·배포가 통과했다. 여기서도 구별 신호는 에러가 아니라 침묵이었다. **락 diff의 「삭제 0줄」을 안전 신호로 읽지 않는다** — 버전을 올리는 변경에서 삭제가 없으면, 안 바뀐 게 아니라 덮였어야 할 것이 안 덮인 쪽을 먼저 의심한다. 그 커밋은 삭제 0줄을 근거로 안전하다고 적었다. 그리고 두 명령이 서로 다른 락을 쓴다 — `pnpm install`은 `@pnpm/exe`를 빼고 `--frozen-lockfile`은 도로 넣는다(25줄 차이, 둘 다 파싱·검증 통과, 각각 고정점). 배포 경로가 후자라 저장소에는 그쪽을 둔다. 경위는 `60bee20`.
+
 <a id="r12"></a>
 
 ## R12 — 도구 통과의 범위
