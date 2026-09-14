@@ -73,7 +73,7 @@ export default function Home() {
         <div
           className={cn(
             "flex w-full max-w-2xl items-center gap-2 rounded-full border border-border bg-muted px-4 h-12",
-            isFocused && "bg-background ring-2 ring-ring",
+            isFocused && "bg-background border-ring ring-3 ring-ring/50",
           )}
         >
           {/* 모바일 폰트가 16px 미만이면 iOS가 포커스에 자동 줌한다 — `ui/input`과 같은 짝을 쓴다. */}

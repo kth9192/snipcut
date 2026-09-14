@@ -78,8 +78,9 @@
 - `caret-color` — `accent`
 - `text-underline-offset` — `0.28em`. 브라우저 기본 밑줄은 너무 붙는다
 - `font-variant-numeric: tabular-nums` — 숫자 담는 컨테이너
-- 🔴 포커스 링 — 선언은 `accent` **2px · 오프셋 3px**인데 **코드는 `ring-3`·`ring-ring/50`·오프셋
-  없음**이다. 값이 미합의라 못 맞췄다 — `plan.md` #1
+- 포커스 링 — `focus-visible:border-ring` + `ring-3 ring-ring/50`. **정본은 `components/ui`의
+  기본값**이고 선언이 그걸 따라간다(2026-09-14). 예외 하나 — `googleButton`은 브랜드 테두리를
+  인라인 `style`로 칠해 `border-ring`이 안 먹는다. 거기만 `ring-2 ring-offset-2`다
 
 ## Spacing
 
