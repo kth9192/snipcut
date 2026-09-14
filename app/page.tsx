@@ -6,6 +6,7 @@ import { BRAND_DESCRIPTOR } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
 import ClipList from "@/features/video/components/clip-list";
 import PlayheadMarker from "@/features/video/components/playhead-marker";
 import TimeReadout from "@/features/video/components/time-readout";
@@ -203,11 +204,8 @@ export default function Home() {
               ? null
               : session.isLoggedIn && (
                   <div className="flex w-full items-center gap-2">
-                    <input
-                      type="text"
+                    <Input
                       placeholder="클립 이름"
-                      className="h-11 w-full rounded-lg border border-input bg-background px-4 text-base md:text-sm
-                             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       onInput={(event) => {
                         nameRef.current = event.currentTarget.value;
                       }}
