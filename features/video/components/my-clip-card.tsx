@@ -22,13 +22,27 @@ function MyClipCard({ clip }: MyClipProps) {
             (`clip-list.ts`의 `useToggleClipPublic` 주석). 스위치 하나가 공개 여부를
             표시하고 조작한다 — 자물쇠 표식을 따로 두지 않는다(`/design.md` § 금지). */}
         <div className="flex items-center justify-between px-3 py-3 text-sm font-medium tabular-nums text-on-media">
-          <Switch
-            checked={clip.isPublic}
-            onCheckedChange={(isPublic) =>
-              togglePublic({ id: clip.id, isPublic })
-            }
-            aria-label={`${clip.name} 공개`}
-          />
+          <div className="flex items-center gap-2">
+            {/* 라벨은 **대상**을, 스위치는 **상태**를 말한다 — 역할이 안 겹치므로
+                「이진 상태를 기물 둘로」에 걸리지 않는다. 라벨이 「공개/비공개」로
+                변하면 그때는 걸린다. `aria-label`이 접근명을 덮는 건 의도다 —
+                목록에 스위치가 여럿이라 「공개」만으로는 서로 구별되지 않는다
+                (보이는 「공개」를 접근명이 포함하므로 WCAG 2.5.3은 지켜진다). */}
+            <label
+              htmlFor={`clip-public-${clip.id}`}
+              className="cursor-pointer select-none"
+            >
+              공개
+            </label>
+            <Switch
+              id={`clip-public-${clip.id}`}
+              checked={clip.isPublic}
+              onCheckedChange={(isPublic) =>
+                togglePublic({ id: clip.id, isPublic })
+              }
+              aria-label={`${clip.name} 공개`}
+            />
+          </div>
           <span>{convertIndicatorFormat(clip.endAt - clip.startAt)}</span>
         </div>
 
