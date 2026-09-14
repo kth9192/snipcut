@@ -371,6 +371,54 @@ function checkFocusRingShape() {
     fail("G", "포커스 링을 쓰는 줄을 하나도 못 찾았다 — 검사가 죽었다");
 }
 
+// ── H. 페이지 제목의 짝 ──────────────────────────────────────────────
+//
+// `text-2xl`·`font-bold`·`tracking-tight` 셋은 함께 붙어 다닌다(design.md § Typography).
+// 2026-09-14 재감사에서 `curatorProfile`이 `font-bold` 하나만 달고 있었다.
+//
+// ⚠️ **`className`이 같은 줄에 있는 `<h1`만 본다.** 홈은 `<h1>`이 워드마크를 감싸기만 해서
+// className이 없는데, 이 조건이 **그 예외를 스스로 비껴간다**(design.md에 적힌 예외지만
+// 스크립트에 따로 적을 필요가 없다). 여러 줄로 갈린 className은 못 잡는다 — E·G와 같은
+// 한 줄 판정이고, 그 경우 오탐이 아니라 **누락**으로 떨어진다. 실측 2026-09-14 기준 대상 9줄이
+// 전부 한 줄이라 지금은 충분하다(R15).
+
+const H1_LINE = /<h1[\s>]/;
+const H1_TRIPLE = [
+  ["text-2xl", /\btext-2xl\b/],
+  ["font-bold", /\bfont-bold\b/],
+  ["tracking-tight", /\btracking-tight\b/],
+];
+
+// ⚠️ 이 예외는 **페이지 제목이 아니라서가 아니라 보류 중이라서** 든다.
+// 그 파일은 `DialogTitle` 대신 raw `<h1>`을 써서 다이얼로그에 접근성 이름이 없다 —
+// `plan.md` 보류 「단축키 다이얼로그에 접근성 이름이 없다」. 고치면 이 줄도 지운다.
+const H1_EXCEPTIONS = new Set([
+  "features/video/components/shortcut-help-dialog.tsx",
+]);
+
+function checkPageTitle() {
+  let seen = 0;
+  for (const file of scope(sources(/\.tsx$/))) {
+    if (H1_EXCEPTIONS.has(file)) continue;
+    read(file)
+      .split("\n")
+      .forEach((line, i) => {
+        if (!H1_LINE.test(line) || !line.includes("className=")) return;
+        seen += 1;
+        const missing = H1_TRIPLE.filter(([, re]) => !re.test(line)).map(
+          ([name]) => `\`${name}\``,
+        );
+        if (missing.length > 0)
+          fail(
+            "H",
+            `${file}:${i + 1} — 페이지 제목에 ${missing.join("·")}이 없다. 셋은 함께 붙어 다닌다(design.md § Typography)`,
+          );
+      });
+  }
+  if (!TARGET && seen === 0)
+    fail("H", "className이 붙은 `<h1`을 하나도 못 찾았다 — 검사가 죽었다");
+}
+
 // ── 훅 배선 ─────────────────────────────────────────────────────────
 
 async function hookInput() {
@@ -413,6 +461,7 @@ checkColorLiterals(); // D
 checkFocusRingTransition(); // E
 checkOgPalette(); // F
 checkFocusRingShape(); // G
+checkPageTitle(); // H
 
 if (violations.length > 0) {
   console.error(
