@@ -61,8 +61,12 @@
 🔴 **`font-mono`를 화면에 걸지 않는다.** 원하는 건 고정폭 가족이 아니라 고정폭 숫자다.
 빼는 것과 `tabular-nums`를 얹는 것은 **한 동작**이다. 실측·경위는 `done/2026-08.md` 「팔레트」.
 
-⚠️ **타입 스케일이 `globals.css`에 있다** — `--text-xs…2xl`이 Tailwind의 같은 이름을 덮어쓴다.
-`2xl`에서 끊겨 `text-2xl`(39px)이 `text-3xl`(30px)보다 크다. **미해결** — `plan.md` #7.
+⛔ **타입 스케일은 Tailwind 기본 하나다** — `globals.css`에서 `--text-*`를 재정의하지 않는다.
+일부만 덮으면 사다리가 끊긴다(`2xl` 39px > `3xl` 30px였던 이력: `done/2026-09.md` 「타입 스케일」).
+이 규칙엔 **검사가 없다** — 재정의가 생길 자리가 `globals.css` 한 파일이라 눈으로 본다.
+
+- **페이지 제목(h1)** — `text-2xl` · `font-bold` · `tracking-tight`. 셋은 함께 붙어 다닌다.
+  홈만 예외로, `h1`이 워드마크(`@utility display`)를 감싼다
 
 ## 브라우저 표면
 
