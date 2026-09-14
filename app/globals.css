@@ -142,3 +142,18 @@
     text-underline-offset: 0.28em;
   }
 }
+
+/* design.md § Motion — reduce에서는 오퍼시티 150ms만 남긴다.
+   로딩 표시는 예외다(얼면 피드백이 사라진다).
+   animation-duration이 0이 아닌 것은 의도다 — Radix Presence가 animationend로 언마운트한다. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin, .animate-pulse),
+  *::before,
+  *::after {
+    transition-property: opacity !important;
+    transition-duration: 150ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

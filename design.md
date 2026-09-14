@@ -109,7 +109,9 @@
 - **포커스 링에 트랜지션 금지**(검사 E) — 링은 `box-shadow`이고 맨 `transition`이 그걸 포함해
   150ms에 걸쳐 번진다. 판정은 「`transition`과 `ring-` 공존」이 아니라 **전이 속성에
   `box-shadow`가 들어가는가**다. 같은 자리의 `focus-visible:border-ring` 전이는 허용이다
-- 🔴 `prefers-reduced-motion: reduce` → 오퍼시티 150ms 이하. **구현 0건** — `plan.md` #2
+- **`prefers-reduced-motion: reduce`** → 전이는 오퍼시티 150ms만 남기고 애니메이션은 즉시.
+  `globals.css` 전역 블록 하나가 전부고 **로딩 표시(`animate-spin`·`animate-pulse`)는 예외**다.
+  `animation-duration`이 0이 아닌 건 Radix 언마운트 때문이다(2026-09-14 A/B 실측)
 
 프로젝트 공통 이징·지속시간은 두지 않는다(`--ease-out`·`--dur-short`는 호출 0건이라 2026-09-12에 걷었다).
 
