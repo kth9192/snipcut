@@ -37,7 +37,7 @@ function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
           className="size-24 text-2xl"
         />
         <div className="flex flex-col gap-2">
-          <h1 className="font-bold ">{curator.name}</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{curator.name}</h1>
           {curator.description && (
             <p className="font-medium text-muted-foreground">
               {curator.description}
