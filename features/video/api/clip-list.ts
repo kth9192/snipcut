@@ -26,7 +26,7 @@ const clipListFetcher = async (
   query: ClipListQuery,
 ): Promise<ApiResponse<Video[]>> =>
   await instance
-    .get<ApiResponse<Video[]>>("/video", {
+    .get<ApiResponse<Video[]>>("/video/my", {
       params: {
         sort: query.sort,
         order: query.order,
