@@ -75,11 +75,12 @@ export default function Home() {
             isFocused && "bg-background ring-2 ring-ring",
           )}
         >
+          {/* 모바일 폰트가 16px 미만이면 iOS가 포커스에 자동 줌한다 — `ui/input`과 같은 짝을 쓴다. */}
           <input
             ref={searchInput}
             type="text"
             aria-label="주소를 입력해 보세요!"
-            className="w-full bg-transparent border-none focus:outline-none focus:ring-0 text-sm"
+            className="w-full bg-transparent border-none focus:outline-none focus:ring-0 text-base md:text-sm"
             placeholder="유튜브 주소를 붙여넣어 보세요"
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
@@ -205,7 +206,7 @@ export default function Home() {
                     <input
                       type="text"
                       placeholder="클립 이름"
-                      className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm
+                      className="h-11 w-full rounded-lg border border-input bg-background px-4 text-base md:text-sm
                              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       onInput={(event) => {
                         nameRef.current = event.currentTarget.value;

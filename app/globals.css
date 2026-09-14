@@ -87,17 +87,11 @@
   --like: var(--primary);
 }
 
-/* ⚠️ 이 블록은 Tailwind의 텍스트 스케일을 덮어쓴다 — Tailwind가 `:root, :host`에 먼저 깐
-   같은 이름을 뒤에서 덮으므로 명시도 동률·나중이 이긴다. sm이 14px이 아니라 16px로 나간다.
-   재정의가 2xl에서 끊겨 2xl(39px)이 3xl(30px)보다 크다 — docs/plan.md 「디자인 시스템 감사」 #7. */
+/* ⛔ 여기에 `--text-*`를 다시 두지 않는다 — Tailwind의 같은 이름을 뒤에서 덮게 되고,
+   일부만 덮으면 사다리가 끊긴다(2xl이 3xl보다 커졌던 이력: docs/plan.md 「디자인 시스템 감사」 #7).
+   타입 스케일은 Tailwind 기본 하나만 쓴다. */
 :root {
-  --text-xs: 0.8rem;
-  --text-sm: 1rem;
-  --text-md: 1.25rem;
-  --text-lg: 1.563rem;
-  --text-xl: 1.953rem;
-  --text-2xl: 2.441rem;
-
+  /* GNB 높이 — `gnb.tsx`의 `h-(--gnb-h)`와 상세의 `100dvh - var(--gnb-h)`가 함께 읽는다. */
   --gnb-h: 5rem;
 }
 

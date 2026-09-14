@@ -51,7 +51,7 @@ function MyPage() {
           **스포크 셋으로 내려가는 자리**이기도 하다(아래 카드). 드롭다운의
           「프로필 설정」 항목이 여기로 오는 건 그게 이 페이지의 주 용도라서고,
           제목까지 그 이름이면 아래 카드 셋과 말이 안 맞는다. */}
-      <h1 className="text-2xl font-semibold tracking-tight">내 프로필</h1>
+      <h1 className="text-2xl font-bold tracking-tight">내 프로필</h1>
 
       {/* 머리 — 지금의 나. /curator/[id]가 여기서 공개분만 추려간다. */}
       <div className="mt-8 flex items-start gap-4">

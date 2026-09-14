@@ -10,7 +10,7 @@ async function ExplorePage({ searchParams }: PageProps<"/explore">) {
   return (
     <main className="w-full flex-1 max-w-7xl mx-auto px-4 py-16">
       <header className="mb-10">
-        <h1 className="text-3xl font-bold tracking-tight">둘러보기</h1>
+        <h1 className="text-2xl font-bold tracking-tight">둘러보기</h1>
         <p className="mt-2 text-muted-foreground">
           다른 사람들이 잘라낸 순간들을 둘러보세요.
         </p>

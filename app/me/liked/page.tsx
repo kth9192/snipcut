@@ -6,7 +6,7 @@ function MyLikedPage() {
   return (
     <section>
       {/* 레일이 없어졌으므로 제목은 페이지가 말한다(`plan.md` ④). */}
-      <h1 className="text-2xl font-semibold tracking-tight">좋아한 클립</h1>
+      <h1 className="text-2xl font-bold tracking-tight">좋아한 클립</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         내가 좋아요를 누른 클립이에요
       </p>
