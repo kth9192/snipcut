@@ -327,6 +327,50 @@ function checkFocusRingTransition() {
   }
 }
 
+// ── G. 포커스 링의 모양 ───────────────────────────────────────────────
+//
+// 선언은 `border-ring` + `ring-3 ring-ring/50`이다(design.md § 브라우저 표면).
+// 2026-09-14 감사 #1에서 **코드가 세 갈래**였던 걸 하나로 모으고 이 검사를 걸었다.
+//
+// ⚠️ 판정 기준은 `focus-visible:`이 아니라 **`ring-ring` 토큰을 쓰는가**다.
+// `focus-visible:`로 좁히면 `app/page.tsx:75`처럼 **상태로 켜는 링**(`isFocused &&`)을 놓친다.
+// 반대로 `ring-` 전부로 넓히면 `dialog`·`sheet`·`dropdown-menu`의 장식 테두리
+// (`ring-1 ring-foreground/10`)가 딸려 온다 — 그건 포커스 링이 아니다.
+// 링의 정체는 **색 토큰**이 정한다.
+//
+// ⚠️ 예외는 `googleButton` 하나다. 그 버튼은 브랜드 테두리를 인라인 `style`로 칠해서
+// `border-ring`이 클래스로는 안 먹는다(인라인이 이긴다). 포커스 신호가 링뿐이라
+// 오프셋 없이는 브랜드 테두리에 붙어 뭉갠다 — 근거는 `done.md` 「포커스 링과 reduced-motion」.
+//
+// ⚠️ E와 같은 한 줄 판정이다. className이 여러 줄로 갈리면 못 잡는다.
+
+const RING_TOKEN = /\bring-ring\b/;
+const RING_EXCEPTION = "components/googleButton.tsx";
+
+function checkFocusRingShape() {
+  let seen = 0;
+  for (const file of scope(sources(/\.tsx$/))) {
+    if (file === RING_EXCEPTION) continue;
+    read(file)
+      .split("\n")
+      .forEach((line, i) => {
+        if (!RING_TOKEN.test(line)) return;
+        seen += 1;
+        const at = `${file}:${i + 1}`;
+        if (!/\bring-ring\/50\b/.test(line))
+          fail("G", `${at} — 링 색은 \`ring-ring/50\`이다(50% 알파)`);
+        if (!/\bring-3\b/.test(line))
+          fail("G", `${at} — 링 두께는 \`ring-3\`이다`);
+        if (/\bring-offset-/.test(line))
+          fail("G", `${at} — 오프셋은 \`${RING_EXCEPTION}\`만 쓴다`);
+      });
+  }
+  // C1이 CRLF 때문에 대조를 한 번도 못 하고 죽어 있던 전례가 있다(2026-09-12).
+  // 대상이 0이면 통과가 아니라 **검사가 죽은 것**이다(R15).
+  if (!TARGET && seen === 0)
+    fail("G", "포커스 링을 쓰는 줄을 하나도 못 찾았다 — 검사가 죽었다");
+}
+
 // ── 훅 배선 ─────────────────────────────────────────────────────────
 
 async function hookInput() {
@@ -368,6 +412,7 @@ checkHexSync(); // C2
 checkColorLiterals(); // D
 checkFocusRingTransition(); // E
 checkOgPalette(); // F
+checkFocusRingShape(); // G
 
 if (violations.length > 0) {
   console.error(
