@@ -389,17 +389,13 @@ const H1_TRIPLE = [
   ["tracking-tight", /\btracking-tight\b/],
 ];
 
-// ⚠️ 이 예외는 **페이지 제목이 아니라서가 아니라 보류 중이라서** 든다.
-// 그 파일은 `DialogTitle` 대신 raw `<h1>`을 써서 다이얼로그에 접근성 이름이 없다 —
-// `plan.md` 보류 「단축키 다이얼로그에 접근성 이름이 없다」. 고치면 이 줄도 지운다.
-const H1_EXCEPTIONS = new Set([
-  "features/video/components/shortcut-help-dialog.tsx",
-]);
+// ⚠️ **예외가 없다.** 하나 있었는데 2026-09-14에 원인이 닫혀 지웠다 —
+// `shortcut-help-dialog`가 `DialogTitle` 대신 raw `<h1>`을 쓰던 자리다.
+// 다이얼로그 제목은 `DialogTitle`이 `<h2>`를 내므로 애초에 이 검사의 대상이 아니다.
 
 function checkPageTitle() {
   let seen = 0;
   for (const file of scope(sources(/\.tsx$/))) {
-    if (H1_EXCEPTIONS.has(file)) continue;
     read(file)
       .split("\n")
       .forEach((line, i) => {

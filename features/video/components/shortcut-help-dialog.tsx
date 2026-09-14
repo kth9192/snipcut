@@ -2,6 +2,7 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
+  DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import React from "react";
@@ -26,7 +27,7 @@ function ShortcutHelpDialog({
       <DialogContent aria-describedby={undefined}>
         <div className="flex flex-col gap-4">
           <DialogHeader>
-            <h1 className="text-lg font-semibold">단축키 도움말</h1>
+            <DialogTitle>단축키 도움말</DialogTitle>
           </DialogHeader>
           <div className="space-x-2">
             <kbd className="rounded border bg-muted px-1.5 py-0.5 text-xs font-semibold">
