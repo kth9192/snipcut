@@ -7,6 +7,7 @@ import {
 } from "@/features/video/types/video";
 import { ApiErrorBody, ApiResponse } from "@/lib/api";
 import instance, { toastApiError } from "@/lib/axios";
+import { useSystemStore } from "@/stores/systemStore";
 import {
   InfiniteData,
   QueryKey,
@@ -89,8 +90,16 @@ export const useUploadClip = () => {
   const queryClient = useQueryClient();
   return useMutation<AxiosResponse, AxiosError<ApiErrorBody>, VideoRequest>({
     mutationFn: uploadVideoClip,
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: videoKeys.lists() }),
+    onSuccess: (_data, variable) => {
+      const chars = [...variable.name];
+      const processedName =
+        chars.length > 19
+          ? chars.slice(0, 19).join("").concat("…")
+          : variable.name;
+
+      queryClient.invalidateQueries({ queryKey: videoKeys.lists() });
+      useSystemStore.getState().showToast(`「${processedName}」 저장됨`);
+    },
     onError: toastApiError("저장에 실패했습니다. 다시 시도해주세요"),
   });
 };
