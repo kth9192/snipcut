@@ -2,8 +2,7 @@
 "use client";
 
 import ClipsFilter from "@/app/me/clips/clips-filter";
-import { useVideoClipList } from "@/features/video/api/clip-list";
-import MyClipCard from "@/features/video/components/my-clip-card";
+import ClipCardList from "@/features/video/components/grid/clip-card-list";
 
 import { ClipListQuerySchema } from "@/features/video/types/video";
 import { useSearchParams } from "next/navigation";
@@ -19,25 +18,12 @@ function ClipsSection() {
   // 필드마다 catch가 있어 던지지 않는다 — 이상한 파라미터는 기본값으로 떨어진다.
   const query = ClipListQuerySchema.parse(Object.fromEntries(params));
 
-  const { clips, isLoading } = useVideoClipList(query);
-
   return (
     <>
-      {isLoading ? (
-        <div>loading...</div>
-      ) : (
-        <>
-          <ClipsFilter query={query} />
-          <div className="mt-6">
-            {/* <ClipList onSelect={handleEdit} query={query} /> */}
-            <ol className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {clips.map((clip) => (
-                <MyClipCard key={clip.id} clip={clip} />
-              ))}
-            </ol>
-          </div>
-        </>
-      )}
+      <ClipsFilter query={query} />
+      <div className="mt-6">
+        <ClipCardList query={query} />
+      </div>
     </>
   );
 }
