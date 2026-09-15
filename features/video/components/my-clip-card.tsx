@@ -37,6 +37,7 @@ function MyClipCard({ clip }: MyClipProps) {
             <Switch
               id={`clip-public-${clip.id}`}
               checked={clip.isPublic}
+              size="sm"
               onCheckedChange={(isPublic) =>
                 togglePublic({ id: clip.id, isPublic })
               }
