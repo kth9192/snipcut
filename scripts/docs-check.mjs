@@ -42,48 +42,38 @@ function* contentLines(text) {
   }
 }
 
-// ── 검사 1 — plan.md에 닫힌 절이 없다 ───────────────────────────────
-// plan.md는 «활성 작업만» 갖는다(AGENTS.md 문서 규칙). 절의 체크박스가 전부
-// 닫혔다는 건 그 작업이 끝났다는 뜻이고, 끝난 작업의 자리는 여기가 아니다.
+// ── 검사 1 — plan.md 제목에 종료 표식이 없다 ──────────────────────────
+// plan.md는 «활성 작업만» 갖는다(AGENTS.md 문서 규칙). 🏁는 종료를 **명시한**
+// 표기라 해석이 필요 없다 — 제목에 남아 있으면 그 절의 자리가 여기가 아니다.
+//
+// ⚠️ **「체크박스가 전부 [x]면 절이 끝났다」는 추론은 걷었다**(2026-09-16).
+// 둘이 겹쳤다 — ① plan.md가 체크박스 표기를 더는 쓰지 않아 대조 대상이 0이었고
+// ② 대상이 있었어도 추론이 틀렸다. 체크박스 **밖에** 보류·미합의가 남는 절이
+// 있어서 「전부 닫힘」이 「절이 끝났다」를 뜻하지 않는다. 표기 규칙이 아니라
+// 내용 판정이라 기계화하면 오탐으로 죽는다(R16).
+//
+// ⚠️ **여기에 「대상 0건이면 실패」 가드를 달지 않는다.** 체크박스를 안 쓰는
+// plan.md는 **정상**이다. 0건 가드는 *반드시 있어야 할 입력을 파서가 놓쳤을 때*
+// 쓰는 것이고(design-check H의 `<h1` 0개처럼), 금지 패턴이 없는 정상 상태와는
+// 다르다. 검사마다 따로 판단한다.
+//
+// ⚠️ **`✅` 개수로 「닫힌 서사가 쌓였다」를 알리는 안은 기각했다.** 완료를 세 번
+// 적었다는 게 불필요한 서사라는 근거가 없고, `✅` 없이 긴 경위를 적을 수도 있다.
+// 문서의 의미 대신 이모지 개수를 관리하게 된다. 완료 경위의 과도한 누적은
+// 문서 리뷰에서 판단한다.
 
 function checkClosedSections() {
-  let heading = null;
-  let open = 0;
-  let closed = 0;
-
-  const flush = () => {
-    if (!heading) return;
-    if (closed >= 1 && open === 0) {
-      fail(
-        "닫힌 절",
-        `docs/plan.md 「${heading}」 — 체크박스 ${closed}건이 전부 닫혔다.\n` +
-          `      끝난 작업은 plan.md에 남지 않는다: 후속 작업이 밟을 지뢰는 research.md로,\n` +
-          `      경위·기각안은 done.md로 옮기고 이 절은 지운다.\n` +
-          `      ⚠️ 지우기 전에 코드와 대조할 것 — 「낡았다」는 판정 자체를 검증하지 않으면\n` +
-          `      R6가 낡은 게 아니라 맞는 걸 지운다(R10 보강).`,
-      );
-    }
-    if (heading.includes("🏁")) {
-      fail(
-        "종료 절",
-        `docs/plan.md 「${heading}」 — 🏁는 종료 표식이다. plan.md는 활성 작업만 갖는다.`,
-      );
-    }
-  };
-
   for (const line of contentLines(read("docs/plan.md"))) {
-    const h = line.match(/^#{2,}\s+(.*\S)\s*$/);
-    if (h) {
-      flush();
-      heading = h[1];
-      open = 0;
-      closed = 0;
-      continue;
-    }
-    if (/^\s*-\s*\[[xX]\]/.test(line)) closed += 1;
-    else if (/^\s*-\s*\[\s\]/.test(line)) open += 1;
+    const heading = line.match(/^#{2,}\s+(.*\S)\s*$/)?.[1];
+    if (!heading?.includes("🏁")) continue;
+    fail(
+      "종료 절",
+      `docs/plan.md 「${heading}」 — 🏁는 종료 표식이다. plan.md는 활성 작업만 갖는다.\n` +
+        `      후속 작업이 밟을 지뢰는 research.md로, 경위·기각안은 done.md로 옮기고 이 절은 지운다.\n` +
+        `      ⚠️ 지우기 전에 코드와 대조할 것 — 「낡았다」는 판정 자체를 검증하지 않으면\n` +
+        `      R6가 낡은 게 아니라 맞는 걸 지운다(R10 보강).`,
+    );
   }
-  flush();
 }
 
 // ── 검사 2 — 「현재」를 서술하는 문서가 가리키는 파일이 실재한다 ────────
@@ -97,7 +87,7 @@ function checkClosedSections() {
 //   SKIP_REFS로) ② 개명 서술의 옛 이름 ③ 접두어 생략. ②③은 문서를 고치고 넓혔다.
 //
 // **백틱은 「지금 저장소에 있다」는 주장이다.** 개명을 서술하며 옛 경로를 적을 땐
-// 백틱을 빼면 된다 — research.md 「구조 변화」가 그렇게 쓴다.
+// 백틱을 빼면 된다 — 그러면 존재 주장이 아니라 이름 언급이 된다.
 
 /** 현재를 서술하므로 낡으면 **잘못된 확신**이 되는 문서 (AGENTS.md 문서 표) */
 const PRESENT_TENSE_DOCS = [
@@ -244,7 +234,7 @@ function ruleIndex() {
     rows.push({
       id,
       area: cell[2],
-      // `/design.md`는 저장소 루트다
+      // 선행 슬래시가 있는 코드 표면도 저장소 기준 상대 경로로 정규화한다.
       surfaces: [...cell[3].matchAll(/`([^`\n]+)`/g)].map(([, s]) =>
         s.trim().replace(/^\//, ""),
       ),
@@ -317,35 +307,79 @@ function seenStore(sessionId) {
   };
 }
 
+/** research.md 「정본」 줄 = 그 절의 코드 표면이다. **rules.md 색인 3열과 같은 모양**이라
+ *  같은 pull에 태운다(2026-09-16 실측: 9개 절 중 2개가 갖고 있고, 지목한 8개 파일은
+ *  전부 실재한다 — 죽음 0. 존재 여부는 검사 2가 이미 본다).
+ *
+ *  ⚠️ **나머지 일곱 절엔 일부러 안 붙였다.** 「스타일 시스템」의 표면은 사실상 `.tsx`
+ *  전부라 모든 편집에서 울린다. **알림 예산은 R항목 28개와 공유하는 자원**이고, 흔해지면
+ *  rules 쪽 알림까지 같이 죽는다(R12). 표면이 좁은 절에만 태운다 — 절을 늘릴 땐
+ *  「이 표면이 몇 개 파일인가」를 먼저 센다. */
+function researchIndex() {
+  const rows = [];
+  let section = null;
+  for (const line of contentLines(read("docs/research.md"))) {
+    const h = line.match(/^##\s+(.*\S)\s*$/);
+    if (h) {
+      section = h[1];
+      continue;
+    }
+    if (!section || !/\*\*정본\*\*/.test(line)) continue;
+    const surfaces = [...line.matchAll(/`([^`\n]+)`/g)]
+      .map(([, s]) => s.trim())
+      .filter((s) => s.includes("/"));
+    if (surfaces.length) rows.push({ id: `research:${section}`, section, surfaces });
+  }
+  return rows;
+}
+
 function pullNotice(paths) {
   const sessionId = input?.session_id ?? "";
   // 수동 실행(`--all`)엔 세션이 없다. 마커 없이 돌면 매번 뜨므로 아예 안 한다.
   if (!/^[\w-]{1,128}$/.test(sessionId) || paths.length === 0) return;
 
   const store = seenStore(sessionId);
-  const hit = new Map();
-
-  for (const rule of ruleIndex()) {
-    if (store.has(rule.id)) continue;
-    const where = paths.filter((rel) =>
-      rule.surfaces.some((ref) => surfaceMatches(ref, rel)),
-    );
-    if (where.length > 0) hit.set(rule.id, { ...rule, where });
-  }
-  if (hit.size === 0) return;
-
   const clip = (s) => (s.length > 88 ? `${s.slice(0, 87)}…` : s);
-  const lines = [...hit.values()].map(
-    (r) => `      ${r.id} ${r.area} — ${clip(r.gist)}`,
-  );
-  const touched = [...new Set([...hit.values()].flatMap((r) => r.where))];
 
-  notices.push(
-    `[규칙 pull] ${touched.join(" · ")} 는 아래 항목의 코드 표면이다.\n` +
-      `${lines.join("\n")}\n` +
-      `      본문은 docs/rules.md의 색인 링크에서 연다. 세션당 한 번만 알린다.\n`,
-  );
-  store.add([...hit.keys()]);
+  /** 두 출처를 같은 dedup 통에 넣되 **출력은 가른다** — 「규칙을 어겼나」와
+   *  「제약을 아나」는 다른 물음이고, 한 줄로 합치면 계약이 흐려진다. */
+  const collect = (rows) => {
+    const hit = new Map();
+    for (const row of rows) {
+      if (store.has(row.id)) continue;
+      const where = paths.filter((rel) =>
+        row.surfaces.some((ref) => surfaceMatches(ref, rel)),
+      );
+      if (where.length > 0) hit.set(row.id, { ...row, where });
+    }
+    return hit;
+  };
+
+  const rules = collect(ruleIndex());
+  if (rules.size > 0) {
+    const lines = [...rules.values()].map(
+      (r) => `      ${r.id} ${r.area} — ${clip(r.gist)}`,
+    );
+    const touched = [...new Set([...rules.values()].flatMap((r) => r.where))];
+    notices.push(
+      `[규칙 pull] ${touched.join(" · ")} 는 아래 항목의 코드 표면이다.\n` +
+        `${lines.join("\n")}\n` +
+        `      본문은 docs/rules.md의 색인 링크에서 연다. 세션당 한 번만 알린다.\n`,
+    );
+  }
+
+  const research = collect(researchIndex());
+  if (research.size > 0) {
+    const lines = [...research.values()].map((r) => `      「${r.section}」`);
+    const touched = [...new Set([...research.values()].flatMap((r) => r.where))];
+    notices.push(
+      `[제약 pull] ${touched.join(" · ")} 는 아래 절이 정본으로 선언한 파일이다.\n` +
+        `${lines.join("\n")}\n` +
+        `      바꾸기 전에 그 절의 제약을 확인한다(docs/research.md). 세션당 한 번만 알린다.\n`,
+    );
+  }
+
+  store.add([...rules.keys(), ...research.keys()]);
 }
 
 /** `--stop`에서 볼 대상 — 커밋되지 않은 경로. 사용자가 친 코드가 여기 잡힌다. */
@@ -368,6 +402,70 @@ function dirtyPaths() {
   }
 }
 
+// ── 검사 8 — 제품 코드가 `plan.md`를 가리키지 않는다 ──────────────────
+// **plan.md는 todo다. todo는 지워지는 게 성공 조건이다.** 그래서 코드가 거기를
+// 가리키면 둘 중 하나로 끝난다 — 항목이 닫히면 이사하며 사라지고, 안 닫혔으면
+// 아직 아무것도 안 가리킨다. **어느 쪽이든 코드가 기댈 게 없다.** 예외는 없다.
+//
+// 이사할 때 따라가는 건 문서 안의 상호참조뿐이고 **코드 주석은 시야 밖이다** —
+// plan.md를 여는 사람에게 「이걸 가리키는 코드가 있나」를 묻는 경로가 없다.
+//
+// 실측(2026-09-16) — 제품 코드의 문서 참조를 대상별로 갈랐다:
+//   done.md 6건·죽음 0 · product.md 3·0 · rules.md 18·1 · research.md 22·2 ·
+//   **plan.md 12건 중 11건이 죽었다.** 그 11건 중 **9건은 내용이 살아 있고
+//   `done/*.md`에 있다** — 사라진 게 아니라 이사했고 주석만 남은 것이다.
+//   도착지(done.md)는 죽음 0이고 출발지(plan.md)만 썩는다.
+//
+// ⚠️ **좀비가 죽은 참조보다 비싸다.** `globals.css`의 「항목 1」은 색인이
+// 재정렬되며 **엉뚱한 작업으로 조용히 해소된다.** plan.md 자신이 「항목 참조에는
+// 이름만 쓴다」로 막는 규칙인데, 그게 문서에만 걸리고 코드엔 안 걸렸다.
+//
+// 가리킬 것이 있으면 `done.md`(경위)·`research.md`(제약)·`rules.md`(교훈)로 보낸다.
+// 셋 다 실측에서 썩지 않았다 — **지워지도록 설계된 문서가 아니기 때문**이다.
+// 아직 안 닫힌 작업이면 가리킬 곳이 없는 게 맞다. 그때는 **이유를 인라인으로
+// 적는다** — 「왜 이 자리가 비었나」는 항목이 닫혀도 안 낡고, 닫히는 순간
+// 그 주석도 코드와 함께 지워진다.
+//
+// ⚠️ 대상은 **제품 코드**뿐이다. `scripts/*-check.mjs`는 plan.md를 다루는 게
+// 본업이라 제외한다. 해소 여부는 보지 않는다 — 「plan.md를 가리켰나」만 본다.
+// 해소를 파싱하면 좀비(이름은 맞고 내용은 없는 것)를 통과시킨다.
+
+const CODE_DIRS = ["app", "components", "features", "hooks", "lib", "stores"];
+const CODE_EXT = /\.(ts|tsx|css)$/;
+
+function codeFiles() {
+  const out = [];
+  const walk = (rel) => {
+    for (const name of readdirSync(path.join(ROOT, rel), {
+      withFileTypes: true,
+    })) {
+      const child = `${rel}/${name.name}`;
+      if (name.isDirectory()) walk(child);
+      else if (CODE_EXT.test(name.name)) out.push(child);
+    }
+  };
+  for (const dir of CODE_DIRS) if (existsSync(path.join(ROOT, dir))) walk(dir);
+  return out;
+}
+
+function checkPlanPointers(files) {
+  for (const rel of files) {
+    if (!CODE_EXT.test(rel)) continue;
+    read(rel)
+      .split("\n")
+      .forEach((line, i) => {
+        if (!line.includes("plan.md")) return;
+        fail(
+          "plan 포인터",
+          `${rel}:${i + 1} — 코드 주석이 plan.md를 가리킨다.\n` +
+            `      plan.md의 항목은 닫히면 done.md로 이사하고 주석은 따라가지 않는다(실측 11/12 사망).\n` +
+            `      경위는 \`done.md\`, 제약은 \`research.md\`, 교훈은 \`rules.md\`로 겨눈다.\n` +
+            `      아직 안 닫혀 갈 곳이 없으면 **포인터 대신 이유를 인라인으로** 적는다.`,
+        );
+      });
+  }
+}
+
 // ── 훅 진입 ────────────────────────────────────────────────────────
 
 async function hookInput() {
@@ -381,6 +479,39 @@ async function hookInput() {
   } catch {
     return {};
   }
+}
+
+/** 편집된 **저장소 상대경로들**. 하네스마다 입력 모양이 달라 여기서 흡수한다.
+ *
+ *  - Claude Code — `tool_input.file_path` 하나.
+ *  - Codex `apply_patch` — **`file_path`가 없고** `tool_input.command`에 패치 봉투가
+ *    통째로 온다(2026-09-16 규격 확인). 훅 자체는 불린다 — `matcher`는 `tool_name`에
+ *    걸리고 `Edit|Write`가 `apply_patch`의 별칭이다. 그래서 **조용히 건너뛰고 있었다.**
+ *
+ *  봉투 문법은 openai/codex `apply_patch_tool_instructions.md`가 정본이다:
+ *  `*** Add File: `·`*** Delete File: `·`*** Update File: ` 뒤에 경로가 오고,
+ *  개명은 `*** Move to: `로 도착지를 적는다. **경로는 항상 상대경로다.**
+ *  개명에서 출발지·도착지를 둘 다 담는다 — 소비처가 문자열 대조뿐이라 해가 없고,
+ *  출발지를 버리면 「그 파일이 규칙 표면이었다」는 알림(검사 7)이 사라진다. */
+function editedPaths(hook) {
+  const raw = [];
+  const single = hook?.tool_input?.file_path;
+  if (typeof single === "string" && single) raw.push(single);
+
+  const command = hook?.tool_input?.command;
+  if (typeof command === "string") {
+    const ENVELOPE = /^\*\*\* (?:Add File|Delete File|Update File|Move to): (.+)$/gm;
+    for (const [, p] of command.matchAll(ENVELOPE)) raw.push(p.trim());
+  }
+
+  const out = new Set();
+  for (const p of raw) {
+    const rel = path
+      .relative(ROOT, path.resolve(ROOT, p))
+      .replaceAll("\\", "/");
+    if (rel && !rel.startsWith("..")) out.add(rel);
+  }
+  return [...out];
 }
 
 /** ⚠️ **훅 모드에서만 stdin을 읽는다**(2026-09-08). 예전엔 모드와 무관하게 읽었는데,
@@ -412,13 +543,32 @@ const DOC_MIRRORS = ["prisma/schema.prisma"];
 // PostToolUse — 편집한 게 docs/*.md도 거울 파일도 아니면 문서 검사는 건너뛴다(거의
 // 항상 여기서 끝난다). 다만 검사 7은 **코드 파일일 때가 본무대**라 조기 반환 앞에 둔다.
 if (MODE === "--post-edit") {
-  const edited = input?.tool_input?.file_path ?? "";
-  const rel = path
-    .relative(ROOT, path.resolve(ROOT, edited))
-    .replaceAll("\\", "/");
-  if (rel && !rel.startsWith("..")) pullNotice([rel]);
-  const isDoc = rel.startsWith("docs/") && rel.endsWith(".md");
-  if (!isDoc && !DOC_MIRRORS.includes(rel)) finish();
+  const edited = editedPaths(input);
+
+  // ⚠️ 입력이 **왔는데** 경로를 못 뽑은 것과, 입력이 **아예 없는** 것은 다르다.
+  // 앞은 파서가 놓친 것(하네스가 봉투 모양을 바꾸면 여기가 먼저 조용해진다)이고,
+  // 뒤는 손으로 돌린 정상 상태다. 앞만 알린다 — 조용히 건너뛰면 훅이 꺼진 걸 모른다.
+  if (edited.length === 0) {
+    if (Object.keys(input).length > 0) {
+      notices.push(
+        `[훅 입력] 편집 후 모드가 입력에서 경로를 못 찾았다 — 이 편집은 검사를 건너뛴다.\n` +
+          `      tool_name: ${input.tool_name ?? "(없음)"} · tool_input의 키: ` +
+          `${Object.keys(input.tool_input ?? {}).join(" · ") || "(없음)"}\n` +
+          `      봉투 모양이 바뀌었으면 editedPaths를 고친다. 그전까지는 직접 실행 결과만 신뢰할 것.\n`,
+      );
+    }
+    finish();
+  }
+
+  pullNotice(edited);
+  // 검사 8은 **코드 파일일 때가 본무대**라 문서 조기 반환 앞에 둔다(검사 7과 같은 이유).
+  checkPlanPointers(edited);
+  const touchesDocs = edited.some(
+    (rel) =>
+      (rel.startsWith("docs/") && rel.endsWith(".md")) ||
+      DOC_MIRRORS.includes(rel),
+  );
+  if (!touchesDocs) finish();
 }
 
 // Stop — 훅이 부른 continue에서 또 걸리면 무한루프다. 턴당 한 번만 건다.
@@ -431,5 +581,7 @@ checkClosedSections();
 checkFileRefs();
 checkRuleSurfaces();
 checkSchemaMirror();
+// `--post-edit`는 편집한 파일만 위에서 이미 봤다. 여기서 또 돌면 전수 스캔이 된다.
+if (MODE !== "--post-edit") checkPlanPointers(codeFiles());
 
 finish();

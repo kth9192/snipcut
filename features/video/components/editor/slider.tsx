@@ -11,7 +11,7 @@ interface InputRangeProps {
 }
 
 // `getTrackBackground()`가 문자열 보간만 하고 색을 파싱하지 않으므로 CSS 변수를
-// 그대로 넣을 수 있다(실측 2026-08-26). research.md 「예외 4곳」에서 이 항목이 빠진다.
+// 그대로 넣을 수 있다(실측 2026-08-26). research.md 「예외 3곳」에서 이 항목이 빠진다.
 // 선택 구간이 신호를 지고, 바깥 트랙은 장식이라 --border로 충분하다.
 const ACTIVE_COLORS = ["var(--border)", "var(--primary)", "var(--border)"];
 const IDEL_COLORS = [

@@ -58,7 +58,7 @@
 | [R18](rules/data-and-boundaries.md#r18) | 공유 DB와 마이그레이션 | `prisma/migrations/**` | 환경 제약 — 해당 조건에서만 참고 |
 | [R19](rules/tooling-and-dependencies.md#r19) | 잉여 필드·객체 리터럴 | `app/api/**/route.ts` `app/sitemap.ts` `app/clip/[id]/page.tsx` `app/curator/[id]/page.tsx` `scripts/*.ts` `features/video/api/*.ts` | 기술 관측 — 해당 조건에서만 참고 |
 | [R20](rules/data-and-boundaries.md#r20) | 응답 경계 배선 | `app/api/**/route.ts` `lib/api.ts` `features/video/api/*.ts` | 조건부 결정 — 해당 조건에서만 참고 |
-| [R21](rules/ui-and-browser.md#r21) | 선언과 배선 | `app/globals.css` `/design.md` | 기술 사례·정정 — 해당 조건에서만 참고 |
+| [R21](rules/ui-and-browser.md#r21) | 선언과 배선 | `app/globals.css` | 기술 사례·정정 — 해당 조건에서만 참고 |
 | [R22](rules/data-and-boundaries.md#r22) | auth 경계와 서버 재실행 | `hooks/useSession.ts` | 조건부 결정 — 해당 조건에서만 참고 |
 | [R23](rules/ui-and-browser.md#r23) | 화면에 닿는 선언 | `features/**/*.tsx` `components/**/*.tsx` `app/globals.css` | 기술 사례 — 해당 조건에서만 참고 |
 | [R24](rules/ui-and-browser.md#r24) | 브라우저 실측 | `features/video/components/detail/clip-timebar.tsx` `features/video/components/editor/playhead-marker.tsx` | 관측 사례 — 해당 조건에서만 참고 |

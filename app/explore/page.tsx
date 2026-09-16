@@ -1,4 +1,3 @@
-/* design.md 준수 · 패밀리: 발견 */
 import ExploreFilter from "@/app/explore/explore-filter";
 import ExploreList from "@/features/video/components/grid/explore-list";
 import { ExploreQuerySchema } from "@/features/video/types/video";

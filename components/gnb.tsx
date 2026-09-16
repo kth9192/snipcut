@@ -73,7 +73,7 @@ function Gnb() {
       <header className="bg-background border-b border-border">
         <nav className="flex justify-between items-center w-full h-(--gnb-h) px-4 lg:px-8">
           {/* 좌측은 세션을 안 본다 — 「내 클립」·「북마크」가 드롭다운으로 내려가며
-            로그인 조건을 타는 항목이 0개가 됐다(`plan.md` ⑤⑥). 덕분에 「GNB 세션
+            로그인 조건을 타는 항목이 0개가 됐다. 덕분에 「GNB 세션
             깜빡임」(2026-08-25 종료)의 분기가 좌측엔 필요 없다. */}
           <div className="flex items-center gap-1">
             <Button

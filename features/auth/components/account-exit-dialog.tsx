@@ -28,7 +28,7 @@ interface AccountExitDialogProps {
    *
    * 어느 쪽이든 **승격을 여기서 실행하지는 않는다** — 떠나려고 연 창에서 구글
    * 리다이렉트가 시작되면 확인이 해소되지 않은 채 페이지가 떠나고, 구글에서
-   * 취소하고 돌아왔을 때 갈 곳이 없다(`plan.md` B-0 A안).
+   * 취소하고 돌아왔을 때 갈 곳이 없다.
    */
   promoteRef?: React.RefObject<HTMLButtonElement | null>;
 }

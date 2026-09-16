@@ -65,7 +65,7 @@ function MyClipCard({ clip }: MyClipProps) {
       <div className="flex flex-col overflow-hidden rounded-md bg-stage">
         {/* 상단 — 조작. `checked`를 서버 상태에 묶어야 낙관적 갱신이 화면에 보인다
         (`clip-list.ts`의 `useToggleClipPublic` 주석). 스위치 하나가 공개 여부를
-        표시하고 조작한다 — 자물쇠 표식을 따로 두지 않는다(`/design.md` § 금지). */}
+        표시하고 조작한다 — 자물쇠 표식을 따로 두지 않는다(research.md 「시각적 선택과 적용 범위」). */}
         <div className="flex items-center justify-between px-3 py-3 text-sm font-medium tabular-nums text-on-media">
           <div className="flex items-center gap-2">
             {/* 라벨은 **대상**을, 스위치는 **상태**를 말한다 — 역할이 안 겹치므로
@@ -130,11 +130,11 @@ function MyClipCard({ clip }: MyClipProps) {
                 </Button>
               </DropdownMenuTrigger>
               {/* 「편집기에서 열기」는 아직 없다 — `loadClip`이 홈의 store를 채우는
-              함수라 다른 라우트에서 부르려면 이동 방식부터 정해야 한다(`plan.md`
-              2-A 「보류 — 편집 진입」). 정해질 때까지 항목을 두지 않는다. */}
+              함수라 다른 라우트에서 부르려면 이동 방식부터 정해야 한다.
+              정해질 때까지 항목을 두지 않는다. */}
               <DropdownMenuContent align="end">
                 {/* 문구가 **누르기 전에** 공개 전환을 예고한다 — 아이콘엔 이 말을
-                걸 자리가 없어서 공유가 메뉴 안에 있는 것이다(`plan.md` 항목 2 ②). */}
+                걸 자리가 없어서 공유가 메뉴 안에 있는 것이다(`docs/done/2026-09.md` 「공유를 메뉴 안으로」). */}
                 <DropdownMenuItem onSelect={handleShare}>
                   {clip.isPublic ? "링크 복사" : "공개하고 링크 복사"}
                 </DropdownMenuItem>

@@ -18,7 +18,7 @@ import {
   SheetTrigger,
 } from "./ui/sheet";
 
-/** 메뉴 행 — 터치 타깃 44px(`plan.md` 「모바일 GNB」 치수 표). */
+/** 메뉴 행 — 터치 타깃 44px(`research.md` 「조작 크기와 모션」). */
 const MENU_ROW = "h-11 w-full justify-start";
 
 function GnbMenu() {

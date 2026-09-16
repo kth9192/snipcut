@@ -1,4 +1,3 @@
-/* design.md 준수 · 패밀리: 문서 */
 import { BRAND_NAME } from "@/lib/brand";
 import type { Metadata } from "next";
 

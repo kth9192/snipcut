@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 디자인 시스템 검사 — `design.md`를 읽고 코드와 대조한다.
+// 디자인 검사 — 코드의 금지 패턴·별칭·OG 팔레트·공통 UI 규약을 확인한다.
 //
 // 왜 스킬이 아니라 여기 있는가: hallmark를 걷어내자 `hallmark audit`이 같이 나갔다.
 // 스킬에 매달린 검사기는 스킬을 지우는 순간 동반 자살한다. AGENTS.md 「기계로 강제할
@@ -40,13 +40,14 @@ function sources(ext) {
   return out;
 }
 
-/** `--post-edit`에서만 값이 있다. 그 파일 하나만 검사한다는 뜻. */
+/** `--post-edit`에서만 값이 있는 **경로 집합** — 이번 편집이 건드린 것만 본다는 뜻.
+ *  `null`이면 전체 모드다. 한 `apply_patch`가 파일 여럿을 담을 수 있어 Set이다. */
 let TARGET = null;
-const scope = (files) => (TARGET ? files.filter((f) => f === TARGET) : files);
+const scope = (files) => (TARGET ? files.filter((f) => TARGET.has(f)) : files);
 
 // ── 검사 A — 금지 클래스 ────────────────────────────────────────────
 // `transition-all`: 무엇이 전이되는지 안 적으면 레이아웃 속성까지 딸려 간다.
-// `font-heading`: `--font-sans`의 별칭이라 영원히 무효 클래스다(`design.md` § Typography).
+// `font-heading`: `--font-sans`의 별칭이라 영원히 무효 클래스다(공통 타이포 규약).
 //
 // ⚠️ 대상이 .tsx뿐인 건 의도다. .css에는 `@apply transition-all`이 0건이고(실측
 // 2026-08-26), globals.css 주석이 `font-heading`을 *설명*하느라 언급하므로 넣으면 오탐이다.
@@ -88,7 +89,7 @@ function declarations(text) {
 }
 
 function checkDeadAlias() {
-  if (TARGET && TARGET !== "app/globals.css") return;
+  if (TARGET && !TARGET.has("app/globals.css")) return;
 
   const css = read("app/globals.css");
   const theme = THEME_BLOCK.exec(css);
@@ -120,42 +121,8 @@ function checkDeadAlias() {
   });
 }
 
-// ── 검사 C1 — design.md Exports ↔ globals.css :root ─────────────────
-// ⛔ 문자열로 비교하면 오탐 3건이 뜬다: prettier가 후행 0을 깎아 `0.940`→`0.94`,
-// `0.170`→`0.17`, `0.840`→`0.84`가 된다. **같은 값이 다른 문자열**이라 숫자로 정규화한다.
-
+// OG 색상의 숫자 표기를 정규화한다(0.940과 0.94는 같다).
 const norm = (v) => v.replace(/[\d.]+/g, (n) => String(Number(n)));
-
-function checkTokenSync() {
-  if (TARGET && TARGET !== "app/globals.css" && TARGET !== "design.md") return;
-
-  const block = /## Exports[\s\S]*?```css\n([\s\S]*?)```/.exec(
-    read("design.md"),
-  );
-  if (!block) {
-    fail("C1", "design.md — ## Exports의 css 블록을 못 찾았다");
-    return;
-  }
-
-  const spec = declarations(block[1]);
-  const live = declarations(read("app/globals.css").replace(THEME_BLOCK, ""));
-
-  for (const [token, want] of spec) {
-    if (!live.has(token)) {
-      fail("C1", `${token} — design.md에 있는데 globals.css :root에 없다`);
-    } else if (norm(live.get(token)) !== norm(want)) {
-      fail(
-        "C1",
-        `${token} — design.md \`${want}\` ↔ globals.css \`${live.get(token)}\``,
-      );
-    }
-  }
-}
-
-// ── 검사 C2 — design.md 표의 oklch ↔ 같은 행 hex ────────────────────
-// 표 안에서 자가당착이 나는 자리다. hex는 사람이 손으로 옮겨 적은 파생값이라 썩는다.
-// `app/opengraph-image.tsx`가 이 값을 그대로 쓰므로(Satori가 CSS 변수를 못 읽는다 —
-// `research.md` 「예외 3곳」) 틀리면 OG 이미지 색이 실제로 갈린다.
 
 function oklchToHex(L, C, H) {
   const h = (H * Math.PI) / 180;
@@ -179,31 +146,13 @@ function oklchToHex(L, C, H) {
   return `#${lin.map(channel).join("")}`;
 }
 
-function checkHexSync() {
-  if (TARGET && TARGET !== "design.md") return;
-
-  const rows = read("design.md").matchAll(
-    /^\|\s*`([\w-]+)`\s*\|\s*`oklch\(([^)]+)\)`\s*\|\s*`(#[0-9a-fA-F]{6})`/gm,
-  );
-  for (const [, role, args, hex] of rows) {
-    const [L, C, H] = args.split("/")[0].trim().split(/\s+/).map(Number);
-    const want = oklchToHex(L, C, H);
-    if (want !== hex.toLowerCase()) {
-      fail(
-        "C2",
-        `design.md § Theme \`${role}\` — hex \`${hex}\`인데 oklch 환산값은 \`${want}\``,
-      );
-    }
-  }
-}
-
 // ── 검사 F — globals.css :root ↔ opengraph-image.tsx ────────────────
 // Satori가 CSS 변수를 못 읽어 **hex를 손으로 옮겨 적는 유일한 자리**다(`research.md`
 // 「예외 3곳」). 손으로 옮기는 값은 썩는다 — 2026-09-12 실측에서 여섯 중 **셋**이 낡은
 // 팔레트였다(무채색 전환이 여기까지 안 왔다). 그 파일에 「팔레트를 바꾸면 여기도 고칠
 // 것」이라고 **산문으로** 적혀 있었고, 그게 못 막은 자리다.
 //
-// ⚠️ **design.md를 거치지 않는다** — 정본은 `globals.css`다. 주석의 토큰 이름을 키로
+// ⚠️ **문서 복사본을 거치지 않는다** — 정본은 `globals.css`다. 주석의 토큰 이름을 키로
 // 삼아 oklch를 환산해 대조하므로, 문서가 줄어도·없어져도 이 검사는 산다.
 
 const OG = "app/opengraph-image.tsx";
@@ -211,7 +160,7 @@ const OG_ROW =
   /^\s*\w+:\s*"(#[0-9a-fA-F]{6})",\s*\/\/\s*(--[\w-]+)\s+oklch\(([^)]+)\)/gm;
 
 function checkOgPalette() {
-  if (TARGET && TARGET !== "app/globals.css" && TARGET !== OG) return;
+  if (TARGET && !TARGET.has("app/globals.css") && !TARGET.has(OG)) return;
 
   const live = declarations(read("app/globals.css").replace(THEME_BLOCK, ""));
   const rows = [...read(OG).matchAll(OG_ROW)];
@@ -288,7 +237,7 @@ function checkColorLiterals() {
 }
 
 // ── 검사 E — 포커스 링 트랜지션 ─────────────────────────────────────
-// `design.md` § Motion 「포커스 링에 트랜지션 금지」. `ring-*`는 `--tw-ring-shadow`를
+// `research.md` 「조작 크기와 모션」 「포커스 링에 트랜지션 금지」. `ring-*`는 `--tw-ring-shadow`를
 // 거쳐 **`box-shadow`로 나가고**, 맨 `transition`의 transition-property에 `box-shadow`가
 // 들어 있다 — Tailwind 4.3.1을 직접 컴파일해 확인했다(2026-09-11).
 // `--default-transition-duration`을 안 덮었으므로 겹치면 링이 150ms에 걸쳐 번진다.
@@ -299,7 +248,7 @@ function checkColorLiterals() {
 // 들어가는가**다. 이 판정으로 위반 2 · 오탐 0을 확인했다.
 //
 // ⚠️ 범위는 **링에만** 걸린다(합의 2026-09-11). 같은 자리의 `focus-visible:border-ring`이
-// `transition-colors`로 전이되는 건 **허용이고 구멍이 아니다** — 근거는 design.md § Motion.
+// `transition-colors`로 전이되는 건 **허용이고 구멍이 아니다** — 근거는 research.md 「조작 크기와 모션」.
 //
 // ⚠️ 한 줄 판정이다. 여러 줄로 갈린 className은 못 잡는다 — 실측 2026-09-11 기준 0건이라
 // 지금은 충분하고, 생기면 그때 넓힌다(R15 — 걸릴 데이터가 없는 검사를 미리 키우지 않는다).
@@ -321,7 +270,7 @@ function checkFocusRingTransition() {
         if (!SHADOW_TRANSITION.some((re) => re.test(line))) return;
         fail(
           "E",
-          `${file}:${i + 1} — 포커스 링이 전이된다. box-shadow를 전이 속성에서 뺄 것(design.md § Motion)`,
+          `${file}:${i + 1} — 포커스 링이 전이된다. box-shadow를 전이 속성에서 뺄 것(research.md 「조작 크기와 모션」)`,
         );
       });
   }
@@ -329,7 +278,7 @@ function checkFocusRingTransition() {
 
 // ── G. 포커스 링의 모양 ───────────────────────────────────────────────
 //
-// 선언은 `border-ring` + `ring-3 ring-ring/50`이다(design.md § 브라우저 표면).
+// 선언은 `border-ring` + `ring-3 ring-ring/50`이다(components/ui 기본값).
 // 2026-09-14 감사 #1에서 **코드가 세 갈래**였던 걸 하나로 모으고 이 검사를 걸었다.
 //
 // ⚠️ 판정 기준은 `focus-visible:`이 아니라 **`ring-ring` 토큰을 쓰는가**다.
@@ -373,11 +322,11 @@ function checkFocusRingShape() {
 
 // ── H. 페이지 제목의 짝 ──────────────────────────────────────────────
 //
-// `text-2xl`·`font-bold`·`tracking-tight` 셋은 함께 붙어 다닌다(design.md § Typography).
+// `text-2xl`·`font-bold`·`tracking-tight` 셋은 함께 붙어 다닌다(공통 타이포 규약).
 // 2026-09-14 재감사에서 `curatorProfile`이 `font-bold` 하나만 달고 있었다.
 //
 // ⚠️ **`className`이 같은 줄에 있는 `<h1`만 본다.** 홈은 `<h1>`이 워드마크를 감싸기만 해서
-// className이 없는데, 이 조건이 **그 예외를 스스로 비껴간다**(design.md에 적힌 예외지만
+// className이 없는데, 이 조건이 **그 예외를 스스로 비껴간다**(홈 워드마크 예외지만
 // 스크립트에 따로 적을 필요가 없다). 여러 줄로 갈린 className은 못 잡는다 — E·G와 같은
 // 한 줄 판정이고, 그 경우 오탐이 아니라 **누락**으로 떨어진다. 실측 2026-09-14 기준 대상 9줄이
 // 전부 한 줄이라 지금은 충분하다(R15).
@@ -407,7 +356,7 @@ function checkPageTitle() {
         if (missing.length > 0)
           fail(
             "H",
-            `${file}:${i + 1} — 페이지 제목에 ${missing.join("·")}이 없다. 셋은 함께 붙어 다닌다(design.md § Typography)`,
+            `${file}:${i + 1} — 페이지 제목에 ${missing.join("·")}이 없다. 셋은 함께 붙어 다닌다(공통 타이포 규약)`,
           );
       });
   }
@@ -430,20 +379,44 @@ async function hookInput() {
   }
 }
 
+/** 편집된 **저장소 상대경로들** — 경위·봉투 문법은 `docs-check.mjs`의 같은 자리.
+ *  Claude Code는 `tool_input.file_path` 하나, Codex `apply_patch`는 `tool_input.command`에
+ *  패치 봉투를 통째로 준다. 두 스크립트가 각자 갖는 건 `hookInput`과 같은 이유다 —
+ *  공유 모듈 없이 단독 실행되는 물건이라 얕은 중복이 배선보다 싸다. */
+function editedPaths(hook) {
+  const raw = [];
+  const single = hook?.tool_input?.file_path;
+  if (typeof single === "string" && single) raw.push(single);
+
+  const command = hook?.tool_input?.command;
+  if (typeof command === "string") {
+    const ENVELOPE = /^\*\*\* (?:Add File|Delete File|Update File|Move to): (.+)$/gm;
+    for (const [, p] of command.matchAll(ENVELOPE)) raw.push(p.trim());
+  }
+
+  const out = new Set();
+  for (const p of raw) {
+    const rel = path
+      .relative(ROOT, path.resolve(ROOT, p))
+      .replaceAll("\\", "/");
+    if (rel && !rel.startsWith("..")) out.add(rel);
+  }
+  return [...out];
+}
+
 /** ⚠️ **훅 모드에서만 stdin을 읽는다** — 경위는 `docs-check.mjs`의 같은 자리. */
 const input =
   MODE === "--post-edit" || MODE === "--stop" ? await hookInput() : {};
 
-// PostToolUse — 편집한 게 .tsx·.css·design.md가 아니면 아무 일도 하지 않는다.
-// ⚠️ 그리고 **그 파일 하나만** 본다(TARGET). 전체를 훑으면 내가 안 건드린 위반이
+// PostToolUse — 편집한 게 .tsx·.css가 아니면 아무 일도 하지 않는다.
+// ⚠️ 그리고 **방금 편집한 것만** 본다(TARGET). 전체를 훑으면 내가 안 건드린 위반이
 // 매 편집마다 딸려 나와 정작 방금 만든 위반이 묻힌다.
+// ⚠️ 한 `apply_patch`가 파일 **여럿**을 건드리므로 TARGET은 집합이다. 그래도 범위는
+// 「이번 편집」이라 위 원칙은 그대로다 — dirty 트리로 넓히는 것과는 다르다.
 if (MODE === "--post-edit") {
-  const edited = input?.tool_input?.file_path ?? "";
-  const rel = path
-    .relative(ROOT, path.resolve(ROOT, edited))
-    .replaceAll("\\", "/");
-  if (!/\.(tsx|css)$/.test(rel) && rel !== "design.md") process.exit(0);
-  TARGET = rel;
+  const edited = editedPaths(input).filter((rel) => /\.(tsx|css)$/.test(rel));
+  if (edited.length === 0) process.exit(0);
+  TARGET = new Set(edited);
 }
 
 // Stop — 훅이 부른 continue에서 또 걸리면 무한루프다. 턴당 한 번만 건다.
@@ -451,8 +424,6 @@ if (MODE === "--stop" && input?.stop_hook_active) process.exit(0);
 
 checkBannedClasses(); // A
 checkDeadAlias(); // B
-checkTokenSync(); // C1
-checkHexSync(); // C2
 checkColorLiterals(); // D
 checkFocusRingTransition(); // E
 checkOgPalette(); // F
@@ -461,7 +432,7 @@ checkPageTitle(); // H
 
 if (violations.length > 0) {
   console.error(
-    `디자인 검사 실패 — ${violations.length}건 (design.md § 준수 검사)\n`,
+    `디자인 검사 실패 — ${violations.length}건 (scripts/design-check.mjs)\n`,
   );
   for (const v of violations) console.error(`  ${v}\n`);
   process.exit(2);

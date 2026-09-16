@@ -35,7 +35,7 @@ function ClipMeasureBar({ duration, startAt, endAt }: ClipMeasureBarProps) {
         {/* 구간 = 앵커 레드. `product.md`가 「대담함을 여기 하나에만 쓴다 — 화면에서
             유일하게 목소리를 내는 게 차별점 그 자체가 되도록」이라 정한 자리다.
             ⚠️ `bg-accent`가 아니다 — CSS의 `--accent`는 중성 0.942고 앵커는 `--primary`다.
-            design.md가 이 역할을 `accent`로 부르는 것과 클래스 이름이 어긋난다. */}
+            레드 액센트라는 역할과 CSS의 accent 토큰을 혼동하지 않는다. */}
         <div
           className="absolute inset-y-0"
           style={{
