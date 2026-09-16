@@ -20,11 +20,19 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node scripts/docs-check.mjs --stop"
-          },
+            "timeout": 180,
+            "command": "node scripts/doc-review-check.mjs --stop"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
           {
             "type": "command",
-            "command": "node scripts/design-check.mjs --stop"
+            "command": "node scripts/doc-review-check.mjs --start",
+            "timeout": 30
           }
         ]
       }
