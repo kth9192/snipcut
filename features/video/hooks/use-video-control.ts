@@ -1,6 +1,6 @@
 import { useUploadClip } from "@/features/video/api/clip-list";
 import { useVideoStore } from "@/features/video/stores/use-video-store";
-import { Video, VideoRequestSchema } from "@/features/video/types/video";
+import { VideoRequestSchema } from "@/features/video/types/video";
 import { useSystemStore } from "@/stores/systemStore";
 
 export function useVideoControl() {
@@ -13,8 +13,6 @@ export function useVideoControl() {
     clipId: videoId,
     fullLeng,
     setVideoUrl,
-    setClipId: setVideoId,
-    setVideoTitle,
     setCurrentMin,
     setCurrentMax,
     setFullLeng,
@@ -46,14 +44,6 @@ export function useVideoControl() {
       setCurrentMin(currentMin);
       setCurrentMax(currentMax > 0 ? currentMax : duration);
     }
-  };
-
-  const loadClip = (clip: Video) => {
-    setVideoUrl(clip.videoUrl);
-    setCurrentMin(clip.startAt);
-    setCurrentMax(clip.endAt);
-    setVideoId(clip.id);
-    setVideoTitle(clip.name);
   };
 
   const saveClip = (name: string) => {
@@ -95,5 +85,5 @@ export function useVideoControl() {
     uploadClip(parsed.data);
   };
 
-  return { setVideo, handleDuration, loadClip, saveClip };
+  return { setVideo, handleDuration, saveClip };
 }

@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Wordmark } from "@/components/wordmark";
-import DemoStrip from "@/features/video/components/editor/demo-strip";
 import PlayheadMarker from "@/features/video/components/editor/playhead-marker";
 import ShortcutHelpDialog from "@/features/video/components/editor/shortcut-help-dialog";
 import Slider from "@/features/video/components/editor/slider";
@@ -37,7 +36,7 @@ export default function Home() {
   const [loopEnabled, setLoopEnabled] = useState(true);
   const [isMute, setIsMute] = useState(true);
 
-  const { setVideo, handleDuration, saveClip, loadClip } = useVideoControl();
+  const { setVideo, handleDuration, saveClip } = useVideoControl();
   useVideoHotkeys({
     ref: playerRef,
     editable: true,
@@ -101,9 +100,10 @@ export default function Home() {
           </Button>
         </div>
 
-        {/* 워크스페이스: 좌 작업 / 우 내 클립 */}
-        <div className="flex w-full flex-col items-center gap-8 lg:flex-row lg:items-start lg:justify-center">
-          {/* 좌: 작업 패널 */}
+        {/* 워크스페이스 — 작업 패널 하나다. 옆 칼럼(내 클립 · 시연 목록)이 차례로
+            빠지면서 `lg:flex-row`가 의미를 잃었다(`done.md` 「홈 목록 철거」·「시연 목록
+            철거」). 로그인 여부와 무관하게 한 칼럼이다. */}
+        <div className="flex w-full flex-col items-center">
           <section className="flex w-full max-w-xl flex-col items-center gap-6 rounded-2xl border border-border/70 bg-card p-8">
             <div className="flex items-center gap-2">
               <h2
@@ -223,14 +223,6 @@ export default function Home() {
                 )}
           </section>
 
-          {/* 세션 `isLoading`이 앞에 있어야 한다 — 빼면 첫 렌더에 `isLoggedIn`이
-              거짓이라 **로그인 사용자에게 시연 목록(남의 공개 클립)이 떴다 사라진다.**
-              내 클립 목록이 이 자리에 있던 동안에는 같은 가드가 반대 방향을 막고
-              있었다(`done.md` 「홈 목록 철거」). 라벨도 `aside`도 `DemoStrip`이
-              들고 있어서, 보여줄 게 없으면 통째로 사라진다. */}
-          {!isLoading && !session.isLoggedIn && (
-            <DemoStrip onSelect={loadClip} />
-          )}
         </div>
       </div>
     </main>
