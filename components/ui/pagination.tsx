@@ -58,7 +58,13 @@ function PaginationLink({
       asChild
       variant={isActive ? "outline" : "ghost"}
       size={size}
-      className={cn(className)}
+      // 링크에는 `disabled`가 없어서 `Button`의 `disabled:` 유틸이 안 걸린다
+      // (`:disabled`는 폼 요소 전용이다). 양 끝 비활성은 호출부가 `aria-disabled`로
+      // 말하고, 그 모양·클릭 차단은 여기서 한 번만 정의한다.
+      className={cn(
+        "aria-disabled:pointer-events-none aria-disabled:opacity-50",
+        className,
+      )}
     >
       <Link
         aria-current={isActive ? "page" : undefined}

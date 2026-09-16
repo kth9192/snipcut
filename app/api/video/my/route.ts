@@ -3,11 +3,11 @@ import {
   ClipListQuerySchema,
   Video,
 } from "@/features/video/types/video";
-import { Prisma } from "@prisma/client";
 import { ApiError, ApiResponse } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import client from "@/lib/db";
-import { cursorArgs, paginate, readCursor } from "@/lib/pagination";
+import { PAGE_SIZE } from "@/lib/pagination";
+import { Prisma } from "@prisma/client";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -41,24 +41,31 @@ export async function GET(req: NextRequest) {
   };
 
   try {
-    const videoList = await client.video.findMany({
-      where: {
-        // truthy가 아니라 `!== undefined`다 — 「비공개만」의 false가 falsy라
-        // truthy로 보면 필터가 통째로 빠져 전체가 나온다.
-        userId: session.user.id,
-        ...(q.isPublic !== undefined ? { isPublic: q.isPublic } : {}),
-      },
-      // 끝의 `{ id: "desc" }`는 tie-break다. 없으면 동률 구간에서 커서 페이징이
-      // 행을 흘린다(2026-09-09 실측: 21행 중 1건 누락).
-      orderBy: [axis[q.sort], { id: "desc" }],
-      ...cursorArgs(readCursor(req.nextUrl.searchParams)),
-    });
+    // truthy가 아니라 `!== undefined`다 — 「비공개만」의 false가 falsy라
+    // truthy로 보면 필터가 통째로 빠져 전체가 나온다.
+    const where = {
+      userId: session.user.id,
+      ...(q.isPublic !== undefined ? { isPublic: q.isPublic } : {}),
+    };
 
-    const { page, nextCursor } = paginate(videoList);
+    // 목록과 총 개수를 **한 트랜잭션에서** 읽는다. 따로 읽으면 그 사이의 삭제가
+    // 끼어들어 「총 3페이지인데 3페이지가 비었다」가 된다 — 화면만 보고는 원인을
+    // 못 찾는 종류다. 같은 이유로 `where`는 변수로 공유한다(둘이 어긋나면 안 된다).
+    const [videoList, total] = await client.$transaction([
+      client.video.findMany({
+        where,
+        // 끝의 `{ id: "desc" }`는 tie-break다. 정렬이 불안정하면 `skip`/`take`에서
+        // 같은 행이 두 페이지에 나오거나 빠진다(2026-09-09 실측: 동률 21행에서 1건 누락).
+        orderBy: [axis[q.sort], { id: "desc" }],
+        skip: (q.page - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
+      }),
+      client.video.count({ where }),
+    ]);
 
-    return NextResponse.json<ApiResponse<Video[]>>({
-      result: page,
-      meta: { nextCursor },
+    return NextResponse.json<ApiResponse<Video[], { total: number }>>({
+      result: videoList,
+      meta: { total },
     });
   } catch (error) {
     console.error(error);

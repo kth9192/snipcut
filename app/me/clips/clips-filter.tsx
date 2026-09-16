@@ -62,9 +62,14 @@ function ClipsFilter({ query }: ClipsFilterProps) {
     VISIBILITY_OPTIONS.find((o) => o.value === visibilityValue)?.label ?? "전체";
 
   // 기본값과 같은 파라미터는 지운다 — 안 그러면 한 번만 눌러도 주소가 기본 상태까지
-  // 다 적힌 모양이 된다. `cursor`는 URL에 안 실리므로 여기서 다룰 것이 없다.
+  // 다 적힌 모양이 된다.
   const push = (next: Record<string, string | null>) => {
     const sp = new URLSearchParams(params);
+
+    // 조건이 바뀌면 **항상 1페이지로 돌아간다.** 결과 집합이 달라져서 「3페이지」가
+    // 가리킬 대상이 없어지기 때문이다 — 안 지우면 비공개 12개짜리 목록의 3페이지처럼
+    // 빈 화면이 뜬다. 지우면 스키마 기본값 1로 떨어진다.
+    sp.delete("page");
 
     for (const [key, value] of Object.entries(next)) {
       if (value === null) sp.delete(key);

@@ -103,6 +103,7 @@ export const VideoBookmarkRequestSchema = z.object({
 });
 
 export const ClipListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1).catch(1),
   sort: z
     .enum(["createAt", "name", "duration", "likeCount"])
     .default("createAt")

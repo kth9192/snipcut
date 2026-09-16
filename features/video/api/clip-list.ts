@@ -6,13 +6,14 @@ import {
   VideoRequest,
 } from "@/features/video/types/video";
 import { ApiErrorBody, ApiResponse } from "@/lib/api";
+import { PAGE_SIZE } from "@/lib/pagination";
 import instance, { toastApiError } from "@/lib/axios";
 import { useSystemStore } from "@/stores/systemStore";
 import {
-  InfiniteData,
+  keepPreviousData,
   QueryKey,
-  useInfiniteQuery,
   useMutation,
+  useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { AxiosError, AxiosResponse } from "axios";
@@ -20,15 +21,16 @@ import { AxiosError, AxiosResponse } from "axios";
 // ── 전송 계층 (axios, 모듈 비공개) ──
 // 타입 인자는 반환 타입이 아니라 **axios 호출에** 붙인다 — 근거는 `rules.md` R12.
 
-export type ClipListCache = InfiniteData<ApiResponse<Video[]>>;
+export type MyClipListResponse = ApiResponse<Video[], { total: number }>;
+export type ClipListCache = MyClipListResponse;
 
 const clipListFetcher = async (
-  cursor: number | null,
   query: ClipListQuery,
-): Promise<ApiResponse<Video[]>> =>
+): Promise<MyClipListResponse> =>
   await instance
-    .get<ApiResponse<Video[]>>("/video/my", {
+    .get<MyClipListResponse>("/video/my", {
       params: {
+        page: query.page,
         sort: query.sort,
         order: query.order,
         // 「전체」는 파라미터를 안 보내는 것으로 표현한다 — 서버도 `undefined`면
@@ -36,7 +38,6 @@ const clipListFetcher = async (
         ...(query.isPublic !== undefined
           ? { isPublic: query.isPublic }
           : undefined),
-        ...(cursor != null ? { cursor } : undefined),
       },
     })
     .then((res) => res.data);
@@ -61,28 +62,24 @@ const toggleClipPublic = async (
 export const useVideoClipList = (
   query: ClipListQuery = DEFAULT_CLIP_LIST_QUERY,
 ) => {
-  const {
-    data,
-    error,
-    isLoading,
-    hasNextPage,
-    fetchNextPage,
-    isFetchingNextPage,
-  } = useInfiniteQuery({
+  const { data, error, isLoading, isPlaceholderData } = useQuery({
     queryKey: videoKeys.list(query),
-    queryFn: ({ pageParam }) => clipListFetcher(pageParam, query),
-    initialPageParam: null as number | null,
-    getNextPageParam: (last) => last.meta?.nextCursor ?? undefined,
+    queryFn: () => clipListFetcher(query),
+    placeholderData: keepPreviousData,
     retry: false,
   });
 
+  const total = data?.meta?.total;
+
   return {
-    clips: data?.pages.flatMap((p) => p.result) ?? [],
+    clips: data?.result ?? [],
+    total,
+    // 페이지 수를 여기서 계산해 내보낸다 — `PAGE_SIZE`를 아는 곳이 서버와 이 훅
+    // 둘로 끝나고, 목록 컴포넌트는 페이지 크기를 몰라도 된다.
+    totalPages: Math.ceil((total ?? 0) / PAGE_SIZE),
+    isPlaceholderData,
     error,
     isLoading,
-    hasNextPage,
-    fetchNextPage,
-    isFetchingNextPage,
   };
 };
 
@@ -145,12 +142,9 @@ export const useToggleClipPublic = () => {
         (old) =>
           old && {
             ...old,
-            pages: old.pages.map((page) => ({
-              ...page,
-              result: page.result.map((video) =>
-                video.id === id ? { ...video, isPublic } : video,
-              ),
-            })),
+            result: old.result.map((video) =>
+              video.id === id ? { ...video, isPublic } : video,
+            ),
           },
       );
 
