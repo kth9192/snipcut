@@ -1,27 +1,25 @@
 /* design.md 준수 · 패밀리: 도구·관리 */
 "use client";
 
-import { Wordmark } from "@/components/wordmark";
-import { BRAND_DESCRIPTOR } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Input } from "@/components/ui/input";
-import ClipList from "@/features/video/components/editor/clip-list";
+import { Wordmark } from "@/components/wordmark";
+import DemoStrip from "@/features/video/components/editor/demo-strip";
 import PlayheadMarker from "@/features/video/components/editor/playhead-marker";
-import TimeReadout from "@/features/video/components/editor/time-readout";
 import ShortcutHelpDialog from "@/features/video/components/editor/shortcut-help-dialog";
 import Slider from "@/features/video/components/editor/slider";
-import useVideoHotkeys from "@/features/video/hooks/use-video-hotkeys";
+import TimeReadout from "@/features/video/components/editor/time-readout";
 import { useVideoControl } from "@/features/video/hooks/use-video-control";
+import useVideoHotkeys from "@/features/video/hooks/use-video-hotkeys";
 import { useVideoStore } from "@/features/video/stores/use-video-store";
 import useSession from "@/hooks/useSession";
+import { BRAND_DESCRIPTOR } from "@/lib/brand";
 import { cn } from "cn";
 import { CircleQuestionMark, Scissors, Volume2, VolumeX } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
-import SectionLabel from "@/components/section-label";
-import DemoStrip from "@/features/video/components/editor/demo-strip";
 
 const Player = dynamic(() => import("@/features/video/components/player"), {
   ssr: false,
@@ -225,21 +223,12 @@ export default function Home() {
                 )}
           </section>
 
-          {/* 세션 `isLoading`이 가장 바깥에 있어야 한다 — 빼면 첫 렌더에
-              `isLoggedIn`이 거짓이라 로그인 사용자가 새로고침할 때마다 남의 클립이
-              떴다 사라진다. 예전 `session.isLoggedIn &&` 형태는 반대 방향(로그인일
-              때 나타남)이라 이 문제를 안 겪었다.
-              비로그인 분기에 `!videoUrl`을 걸지 않는 것도 의도다 — 걸면 첫 클릭에
-              `videoUrl`이 서면서 목록이 자기 손으로 사라져 두 번째를 못 고른다. */}
-          {isLoading ? null : session.isLoggedIn ? (
-            <aside className="relative flex w-full max-w-sm flex-col gap-4">
-              <SectionLabel>내 클립</SectionLabel>
-
-              <ClipList onSelect={loadClip} />
-            </aside>
-          ) : (
-            // 라벨도 `aside`도 `DemoStrip`이 든다 — 보여줄 게 없으면 통째로 사라져야
-            // 한다. 위 「내 클립」 쪽과 비대칭인 이유는 그 파일의 주석에 적었다.
+          {/* 세션 `isLoading`이 앞에 있어야 한다 — 빼면 첫 렌더에 `isLoggedIn`이
+              거짓이라 **로그인 사용자에게 시연 목록(남의 공개 클립)이 떴다 사라진다.**
+              내 클립 목록이 이 자리에 있던 동안에는 같은 가드가 반대 방향을 막고
+              있었다(`done.md` 「홈 목록 철거」). 라벨도 `aside`도 `DemoStrip`이
+              들고 있어서, 보여줄 게 없으면 통째로 사라진다. */}
+          {!isLoading && !session.isLoggedIn && (
             <DemoStrip onSelect={loadClip} />
           )}
         </div>
