@@ -4,14 +4,13 @@ import CuratorAvatar from "@/components/curator-avatar";
 import Link from "next/link";
 import React, { useRef } from "react";
 import useVideoHotkeys from "../../hooks/use-video-hotkeys";
-import { PublicClip } from "../../types/video";
-import ClipChrome from "./clip-chrome";
 import Player from "../player";
+import ClipChrome from "./clip-chrome";
+import { ClipAuthor, Video } from "../../types/video";
 
-type StageClip = Pick<
-  PublicClip,
-  "videoUrl" | "startAt" | "endAt" | "name" | "user"
->;
+type StageClip = Pick<Video, "videoUrl" | "startAt" | "endAt" | "name"> & {
+  user: ClipAuthor;
+};
 
 interface ClipStageProps {
   clip: StageClip;

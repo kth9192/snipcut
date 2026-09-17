@@ -1,20 +1,5 @@
 "use client";
 
-import { convertIndicatorFormat } from "@/features/video/utils/time";
-import { thumbnailUrl } from "@/lib/youtube";
-import { MoreHorizontalIcon, ThumbsUp } from "lucide-react";
-import Image from "next/image";
-import { Switch } from "@/components/ui/switch";
-import { useRemoveClip, useToggleClipPublic } from "../../api/clip-list";
-import { Video } from "../../types/video";
-import ClipThumbnailFallback from "../clip-thumbnail-fallback";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,8 +10,24 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useCopyToast } from "../../hooks/use-copy-toast";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Switch } from "@/components/ui/switch";
+import { convertIndicatorFormat } from "@/features/video/utils/time";
+import { thumbnailUrl } from "@/lib/youtube";
+import { MoreHorizontalIcon, ThumbsUp } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
+import { useRemoveClip, useToggleClipPublic } from "../../api/clip-list";
+import { useCopyToast } from "../../hooks/use-copy-toast";
+import { Video } from "../../types/video";
+import ClipThumbnailFallback from "../clip-thumbnail-fallback";
 
 interface MyClipProps {
   clip: Video;
@@ -67,6 +68,8 @@ function MyClipCard({ clip }: MyClipProps) {
         (`clip-list.ts`의 `useToggleClipPublic` 주석). 스위치 하나가 공개 여부를
         표시하고 조작한다 — 자물쇠 표식을 따로 두지 않는다(research.md 「시각적 선택과 적용 범위」). */}
         <div className="flex items-center justify-between px-3 py-3 text-sm font-medium tabular-nums text-on-media">
+          <span>{convertIndicatorFormat(clip.endAt - clip.startAt)}</span>
+
           <div className="flex items-center gap-2">
             {/* 라벨은 **대상**을, 스위치는 **상태**를 말한다 — 역할이 안 겹치므로
             「이진 상태를 기물 둘로」에 걸리지 않는다. 라벨이 「공개/비공개」로
@@ -89,30 +92,40 @@ function MyClipCard({ clip }: MyClipProps) {
               aria-label={`${clip.name} 공개`}
             />
           </div>
-          <span>{convertIndicatorFormat(clip.endAt - clip.startAt)}</span>
         </div>
 
-        <div className="relative aspect-video w-full">
-          {thumbnail ? (
-            <Image
-              src={thumbnail}
-              alt={clip.name}
-              fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              className="object-cover transition-transform duration-300 group-hover:scale-105"
-            />
-          ) : (
-            <ClipThumbnailFallback />
-          )}
-        </div>
+        <Link
+          href={`/me/clips/${String(clip.id)}`}
+          className="block size-full"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          <div className="relative aspect-video w-full">
+            {thumbnail ? (
+              <Image
+                src={thumbnail}
+                alt={clip.name}
+                fill
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                className="object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+            ) : (
+              <ClipThumbnailFallback />
+            )}
+          </div>
+        </Link>
 
         {/* 하단 — 정보. 썸네일 **위**가 아니라 옆이라 `scrim` 그라디언트를 쓰지 않는다.
-        제목의 `min-w-0`은 truncate가 실제로 먹게 한다 — 없으면 flex 항목이 내용
-        너비 아래로 안 줄어들어 긴 제목이 좋아요 수를 밀어낸다. */}
+        이 줄의 flex 항목은 제목이 아니라 **제목 링크**라 `min-w-0`·`truncate`도 링크에 둔다 —
+        `min-w-0`이 없으면 링크가 내용 너비 아래로 안 줄어들어 긴 제목이 좋아요 수와 `⋯`를
+        카드 밖으로 밀어내고, 카드가 `overflow-hidden`이라 메뉴가 사라진다. */}
         <div className="flex items-center justify-between gap-2 px-3 py-3 text-on-media">
-          <span className="min-w-0 truncate text-sm font-medium">
-            {clip.name}
-          </span>
+          <Link
+            href={`/me/clips/${String(clip.id)}`}
+            className="min-w-0 flex-1 truncate"
+          >
+            <span className="text-sm font-medium">{clip.name}</span>
+          </Link>
 
           <div className="flex items-center gap-1">
             <div className="flex shrink-0 items-center gap-1 text-sm tabular-nums">
@@ -129,9 +142,8 @@ function MyClipCard({ clip }: MyClipProps) {
                   <MoreHorizontalIcon />
                 </Button>
               </DropdownMenuTrigger>
-              {/* 「편집기에서 열기」는 아직 없다 — `loadClip`이 홈의 store를 채우는
-              함수라 다른 라우트에서 부르려면 이동 방식부터 정해야 한다.
-              정해질 때까지 항목을 두지 않는다. */}
+              {/* 「편집」 항목은 두지 않는다 — 카드를 누르면 편집기가 아니라 미리보기로
+              가고, 편집 진입은 그 화면 안에 모으기로 했다(2026-09-16). */}
               <DropdownMenuContent align="end">
                 {/* 문구가 **누르기 전에** 공개 전환을 예고한다 — 아이콘엔 이 말을
                 걸 자리가 없어서 공유가 메뉴 안에 있는 것이다(`docs/done/2026-09.md` 「공유를 메뉴 안으로」). */}
