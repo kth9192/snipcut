@@ -66,7 +66,7 @@
 | [R26](rules/workflow-and-verification.md#r26) | plan 기록을 승인으로 오인 | — | 철회된 처방·합의 정정 — 목적 해석으로 합의를 변경하지 않음 |
 | [R27](rules/ui-and-browser.md#r27) | 정적 프리렌더와 세션 UI | `hooks/useSession.ts` `app/page.tsx` `app/layout.tsx` | 기술 사례·정정 — 해당 조건에서만 참고 |
 | [R28](rules/workflow-and-verification.md#r28) | squash 머지와 merge-base | — | 기술 관측·조건부 결정 — 해당 조건에서만 참고 |
-| [R29](rules/data-and-boundaries.md#r29) | Prisma `where`의 `undefined` | `app/api/**/route.ts` | 기술 사례·인증 우회 — 세션 스코프 목록에서 확인 |
+| [R29](rules/data-and-boundaries.md#r29) | Prisma `where`의 `undefined` | `app/api/**/route.ts` `app/**/page.tsx` | 기술 사례·인증 우회 — 세션 스코프 조회(라우트·서버 페이지)에서 확인 |
 
 R2는 2026-08-31 R1에 통합됐다. 기존 참조를 보존하기 위해 번호를 재정렬하지 않는다.
 
