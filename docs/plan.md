@@ -20,7 +20,8 @@
 
 | 순위 | 항목 | 상태·착수 조건 |
 |---|---|---|
-| 2-A | 내 클립 카드 — 나가는 길이 없다 | 카드는 섰다(2026-09-15). 미리보기도 섰다(2026-09-17). 잔여 — 편집 진입(보류) |
+| 2-A | 내 클립 카드 — 나가는 길이 없다 | 카드는 섰다(2026-09-15). 미리보기도 섰다(2026-09-17). 잔여 — 새로 자르기(착수 가능) |
+| — | 저장 주소 정규화 | 착수 가능. 새로 자르기와 독립 |
 | 관찰 | 홈 목록의 자리 | ✅ **둘 다 철거했다**(2026-09-16). 변화를 보는 중 · 「첫 화면이 비어 있다」 재개방 판정이 남았다 |
 | 3 | 시드 콘텐츠 — 잔여 | K-pop 후보 선정 대기. DB 반영은 별도 승인 |
 | 5 | 응답 계층 — 구속력 | 타입 인자·`meta` 필수화 끝(2026-09-18). B·C·D는 각자 재개 조건 |
@@ -35,11 +36,9 @@
 
 **잔여.**
 
-- **보류 — 편집 진입** — **라우트 이동 갈림이 먼저 있다.** 「홈 store를 채우고 `push("/")`」냐 「`/?clipId=`로 딥링크」냐가 갈리고, 딥링크 쪽은 홈이 클립을 직접 부르게 되므로 홈 배선이 바뀐다.
-  ⚠️ **싣는 함수가 지금은 없다 (2026-09-16).** 시연 목록 철거로 `loadClip`이 호출자 0이 되어 같이 지웠다. 착수하면 **형태를 정하면서 새로 만든다** — 스토어의 `clipId`는 그때 다시 쓰라고 남겨뒀다(`reset`이 지우도록 2026-09-18에 고쳤다).
-  **미리보기 안의 버튼으로 수렴한다 (2026-09-16 합의)** — 갈림은 그때 푼다. 착수하면 미리보기의 공개 상태를 로컬 state에서 react-query 캐시로 옮길지도 소유자 단건 API와 함께 다시 본다.
+- **새로 자르기** — 착수 가능(2026-09-18). 범위는 `product.md` 「재편집은 열지 않는다」, 기각·실측은 `done.md` 「새로 자르기」.
 
-**감시 경로** — `app/me/clips/page.tsx` · `app/me/clips/[id]/page.tsx` · `features/video/components/detail/clip-preview.tsx` · `features/video/components/grid/clip-card-list.tsx` · `features/video/components/grid/clip-card.tsx` · `features/video/components/grid/my-clip-card.tsx`
+**감시 경로** — `app/page.tsx` · `app/me/clips/page.tsx` · `app/me/clips/[id]/page.tsx` · `features/video/components/detail/clip-preview.tsx` · `features/video/components/grid/clip-card-list.tsx` · `features/video/components/grid/clip-card.tsx` · `features/video/components/grid/my-clip-card.tsx`
 
 ## 홈 목록의 자리
 
@@ -51,9 +50,19 @@
 - **비로그인 첫 화면이 얼마나 비는가.** 헤더 + URL 줄 + **회색 프레임과 0초 슬라이더**가 됐다. 2026-09-08에 닫은 「홈 — 첫 화면이 비어 있다」를 **다시 열지**가 여기서 갈린다 — 다만 그때와 달리 URL 줄과 안내 문구가 위에 있다.
 - **저장한 클립을 보러 `/me/clips`로 가는가.** 안 간다면 토스트가 그 일까지 하고 있다는 뜻이다.
 
-⚠️ **스토어 필드 둘에 쓰는 쪽이 없어졌다** — `loadClip`이 사라지며 `clipId`·`videoTitle`의 호출자가 0이다. 정리할지는 미정이고, **편집 진입을 열면 둘 다 다시 쓴다.** 파급은 `done.md` 「시연 목록 철거」.
+⚠️ **스토어 필드 둘에 쓰는 쪽이 없어졌다** — `loadClip`이 사라지며 `clipId`·`videoTitle`의 호출자가 0이다. 정리할지는 미정이고, **새로 자르기를 열면 둘 다 다시 쓴다.** 파급은 `done.md` 「시연 목록 철거」.
 
 **감시 경로** — `app/page.tsx` · `features/video/hooks/use-video-control.ts`
+
+## 저장 주소 정규화
+
+**열린 것** — 홈 저장이 붙여넣은 주소를 그대로 `videoUrl`에 넣는다. `t=`가 붙으면 `startAt`과 다른 시작점이 한 행에 남는다. 시드는 이미 `youtubeId`로 만든 정규 주소를 쓴다.
+
+**실측 (2026-09-18)** — 21행 중 `t`·`start`·`end` 0. 쓰기 경로상 `youtubeId`는 null이 될 수 없다.
+
+**착수 조건** — 바로.
+
+**감시 경로** — `app/api/video/route.ts`
 
 ## 시드 콘텐츠 — 잔여
 
