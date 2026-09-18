@@ -199,6 +199,8 @@ duration은 **생성 시 플레이어에서 얻어 저장한 보조 정보**다.
 
 youtubeId의 nullable은 옛 행 호환을 위한 것이다. 새 저장은 단일 영상 식별자가 있어야 한다. 영상 식별자 없는 플레이리스트를 허용하면 같은 구간이 다른 영상에 적용돼 재현할 수 없다.
 
+**저장 요청은 주소가 아니라 11자 `youtubeId`를 싣는다(2026-09-18).** 주소 해석은 클라이언트의 `extractYoutubeId`가 하고, 서버는 형식만 본다. `videoUrl`은 서버가 ID로 만든 `https://www.youtube.com/watch?v=<id>`라 **파생값**이다 — 시드와 같은 형태다. 붙여넣은 주소를 그대로 저장하던 때는 `t=`가 `startAt`과 다른 시작점으로 한 행에 남을 수 있었다(당시 21행 중 0건). 이 규칙 이전의 행은 원문 주소를 가질 수 있다.
+
 ## 조회·응답·캐시 경계
 
 **정본** — `features/video/types/video.ts` · `lib/api.ts` · `lib/pagination.ts` · `features/video/api/video.keys.ts`.

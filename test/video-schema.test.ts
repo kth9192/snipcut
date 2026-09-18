@@ -5,77 +5,66 @@ import { YOUTUBE_MAX_UPLOAD_SEC } from "../lib/youtube";
 const ID = "dQw4w9WgXcQ";
 const base = { name: "테스트 클립", startAt: 10, endAt: 40 };
 
-// URL 검사는 duration을 채워 넣고 본다 — 안 그러면 필수가 된 duration에서 먼저 걸려
+// ID 검사는 duration을 채워 넣고 본다 — 안 그러면 필수가 된 duration에서 먼저 걸려
 // 무엇 때문에 실패했는지가 흐려진다. `base`는 duration 없이 둬서 `withoutDuration`이
 // 이름 그대로 남는다.
 const VALID_DURATION = 300;
 
-const parse = (videoUrl: string) =>
-  VideoRequestSchema.safeParse({ ...base, videoUrl, duration: VALID_DURATION });
-
-const VALID_URL = `https://www.youtube.com/watch?v=${ID}`;
+const parse = (youtubeId: unknown) =>
+  VideoRequestSchema.safeParse({
+    ...base,
+    youtubeId,
+    duration: VALID_DURATION,
+  });
 
 /**
- * 클립은 "단일 영상의 start~end 구간"이다. `videoId`를 못 뽑는 주소는
+ * 클립은 "단일 영상의 start~end 구간"이다. 영상 하나를 못 가리키면
  * **구간이 가리킬 대상이 없으므로** 저장을 거부한다(2026-08-03 결정).
  *
- * 회귀 방지 — 이 파일의 존재 이유:
+ * 회귀 방지 — 이 블록의 존재 이유:
  * 거부 전엔 플레이리스트 페이지 주소가 `videoId: null`로 저장됐다. 플레이어가
  * `list`를 폴백으로 잡아 재생은 되므로 저장 직후엔 정상으로 보였지만, 저장된
  * 구간이 "지금 재생 중인 영상"에 붙어 나중에 다른 장면을 가리켰다.
+ *
+ * 요청은 주소가 아니라 11자 ID를 싣는다(2026-09-18). 주소 해석(어떤 주소가 영상
+ * 하나를 가리키나)은 `extractYoutubeId`와 `youtube.test.ts`가 맡고, 여기선 추출에
+ * 실패해 들어오는 값과 계약 위반만 막는다.
  */
-describe("videoRequestSchema — videoUrl", () => {
-  it("영상을 지정하는 유튜브 주소는 통과한다", () => {
-    expect(parse(`https://www.youtube.com/watch?v=${ID}`).success).toBe(true);
-    expect(parse(`https://youtu.be/${ID}`).success).toBe(true);
-    expect(parse(`https://www.youtube.com/shorts/${ID}`).success).toBe(true);
+describe("videoRequestSchema — youtubeId", () => {
+  it("11자 ID는 통과한다", () => {
+    expect(parse(ID).success).toBe(true);
   });
 
-  it("플레이리스트 안의 영상 주소는 통과한다 (v가 있으므로)", () => {
-    expect(
-      parse(`https://www.youtube.com/watch?v=${ID}&list=PLabc123`).success,
-    ).toBe(true);
-  });
-
-  it("플레이리스트 페이지 주소는 거부한다", () => {
-    const result = parse("https://www.youtube.com/playlist?list=PLabc123");
+  it("빈 문자열은 거부한다 — 클라가 ID를 못 뽑으면 이 값이 온다", () => {
+    const result = parse("");
 
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues[0].path).toEqual(["videoUrl"]);
+      expect(result.error.issues[0].path).toEqual(["youtubeId"]);
     }
   });
 
-  it("유튜브가 아닌 주소도 거부한다", () => {
-    expect(parse("https://vimeo.com/123456789").success).toBe(false);
-    expect(parse("https://example.com/video").success).toBe(false);
+  it("null·누락도 거부한다", () => {
+    expect(parse(null).success).toBe(false);
+    expect(parse(undefined).success).toBe(false);
   });
 
-  it("URL 형식이 아니면 거부한다", () => {
-    expect(parse("").success).toBe(false);
-    expect(parse("not a url").success).toBe(false);
+  it("주소를 그대로 보내면 거부한다 — 계약은 ID다", () => {
+    expect(parse(`https://www.youtube.com/watch?v=${ID}`).success).toBe(false);
   });
 
-  /** 빈 주소와 형식 오류는 안내 문구가 달라야 하므로 메시지가 갈리는지 확인한다 */
-  it("빈 주소와 '영상 미지정'은 서로 다른 메시지를 낸다", () => {
-    const empty = parse("");
-    const playlist = parse("https://www.youtube.com/playlist?list=PLabc123");
-
-    expect(empty.success).toBe(false);
-    expect(playlist.success).toBe(false);
-    if (!empty.success && !playlist.success) {
-      expect(empty.error.issues[0].message).not.toBe(
-        playlist.error.issues[0].message,
-      );
-    }
+  it("길이·문자가 11자 ID 형식이 아니면 거부한다", () => {
+    expect(parse(ID.slice(0, 10)).success).toBe(false);
+    expect(parse(`${ID}x`).success).toBe(false);
+    expect(parse("dQw4w9WgXc!").success).toBe(false);
   });
 });
 
 const withDuration = (duration: unknown) =>
-  VideoRequestSchema.safeParse({ ...base, videoUrl: VALID_URL, duration });
+  VideoRequestSchema.safeParse({ ...base, youtubeId: ID, duration });
 
 const withoutDuration = () =>
-  VideoRequestSchema.safeParse({ ...base, videoUrl: VALID_URL });
+  VideoRequestSchema.safeParse({ ...base, youtubeId: ID });
 
 /**
  * `duration`은 계측 주석(「55분 29초에서 30초」)의 **분모**다. 값이 없으면 주석이

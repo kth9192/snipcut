@@ -5,7 +5,7 @@
  * 들어와도 동일한 ID로 수렴시켜 집계(Direction M) 키로 쓸 수 있게 한다.
  * `t` / `list` / `si` 등 부가 파라미터는 무시한다. 매칭 실패 시 null.
  */
-const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+export const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 
 export function extractYoutubeId(input: string): string | null {
   if (!input) return null;
