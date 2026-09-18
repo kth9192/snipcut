@@ -20,7 +20,7 @@
 
 | 순위 | 항목 | 상태·착수 조건 |
 |---|---|---|
-| 2-A | 내 클립 카드 — 나가는 길이 없다 | 카드는 섰다(2026-09-15). 미리보기도 섰다(2026-09-17). 잔여 — 새로 자르기(착수 가능) |
+| 2-A | 내 클립 카드 — 나가는 길이 없다 | 카드는 섰다(2026-09-15). 미리보기도 섰다(2026-09-17). 잔여 — 새로 자르기(진행 중) |
 | 관찰 | 홈 목록의 자리 | ✅ **둘 다 철거했다**(2026-09-16). 변화를 보는 중 · 「첫 화면이 비어 있다」 재개방 판정이 남았다 |
 | 3 | 시드 콘텐츠 — 잔여 | K-pop 후보 선정 대기. DB 반영은 별도 승인 |
 | 5 | 응답 계층 — 구속력 | 타입 인자·`meta` 필수화 끝(2026-09-18). B·C·D는 각자 재개 조건 |
@@ -35,7 +35,7 @@
 
 **잔여.**
 
-- **새로 자르기** — 착수 가능(2026-09-18). 범위는 `product.md` 「재편집은 열지 않는다」, 기각·실측은 `done.md` 「새로 자르기」.
+- **새로 자르기** — 진행 중. 편집기를 `ClipCutter`로 뽑아 홈이 쓴다(2026-09-18) — recut 라우트·미리보기 입구가 남았다. 범위는 `product.md` 「재편집은 열지 않는다」, 기각·실측은 `done.md` 「새로 자르기」.
 
 **감시 경로** — `app/page.tsx` · `app/me/clips/page.tsx` · `app/me/clips/[id]/page.tsx` · `features/video/components/detail/clip-preview.tsx` · `features/video/components/grid/clip-card-list.tsx` · `features/video/components/grid/clip-card.tsx` · `features/video/components/grid/my-clip-card.tsx`
 
