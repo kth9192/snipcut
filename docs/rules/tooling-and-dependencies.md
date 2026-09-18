@@ -76,5 +76,6 @@ pnpm 11에서 package.json overrides는 --force에도 반영되지 않았고 wor
 | 2026-08-31 생성물 | 루트 .prisma/client는 05-29 잔재였고 실제 import는 pnpm 내부. DB migrate 성공 뒤에도 duration 없는 생성물·서버 메모리가 남음 |
 | 2026-09-01 응답 | duration 값 21/21은 맞았지만 스키마에 없어 parse 도입 시 제거될 상태였음 |
 | 2026-09-09 계산된 키 | `{ [k]: v }`는 잉여 속성 검사를 건너뜀. 같은 자리에 직접 쓴 `{ bananaField: "asc" }`는 TS2353으로 잡혔다. Prisma `orderBy`를 쿼리 값으로 조립하려다 확인했고, 값의 유효성은 타입이 아니라 zod enum이 지키고 있었다 |
+| 2026-09-18 타입 없는 변수 | 스토어 `initialVideoState`(표기 없는 변수)에 개명 전 키 `videoId`가 남아 `set()`에 넘겨도 통과했다. 잉여 속성 검사는 갓 만든 리터럴에만 걸린다. 08-12 `videoId`→`clipId` 개명 때 이 키만 빠져 `reset()`이 `clipId`를 못 지웠다. 선언에 `: VideoState`를 붙이자 같은 키가 TS2353으로 잡혔다 |
 
 include 실패는 소비처의 never로 드러나기도 했지만 where는 후속 오류도 없었다. sitemap의 updateAt 오타와 올바른 duration이 각각 잘못된 키·낡은 생성물 때문에 런타임에서 실패했다. 08-31 당시 경로 색인은 Prisma 호출 13곳 중 8곳만 덮었다. **타입 통과나 경로 알림을 전수 검증으로 읽지 않는 근거**다.

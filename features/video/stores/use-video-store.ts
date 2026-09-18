@@ -19,8 +19,8 @@ interface VideoAction {
   reset: () => void;
 }
 
-const initialVideoState = {
-  videoId: undefined,
+const initialVideoState: VideoState = {
+  clipId: undefined,
   currentMin: 0,
   currentMax: 0,
   fullLeng: 0,
