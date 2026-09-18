@@ -290,7 +290,14 @@ Google 버튼은 당시 가이드의 light 테마를 선택했다. neutral은 �
 
 SessionStart는 `node scripts/doc-review-check.mjs --start`로 최초 기준을 초기화한다. 기존 기준은 덮어쓰지 않으며, 훅이 로드되지 않은 환경에서는 편집·커밋 전에 직접 실행한다. 이후에는 마지막 검증 커밋을 기준으로 보므로, 완료 전에 커밋해도 변경이 사라진 것으로 취급하지 않는다. 로컬 기준·검토·실행 기록은 `.doc-review/`에 두며 삭제하면 재초기화가 필요하다.
 
-편집 후 검사기는 Claude의 file_path와 Codex의 command 패치 입력을 처리한다. [공식 규격](https://learn.chatgpt.com/docs/hooks)상 매처가 일치하는 것과 실제 앱에서 호출되는 것은 다르다. Stop 직접 호출과 격리 저장소 시험은 수행했지만, 새 설정이 현재 앱 세션에 자동 로드됐는지는 미확인이다. `.doc-review/last-stop.json`의 세션·턴 정보로 실제 호출을 확인한다. 수동 시험도 기록을 남기므로 기록 존재만으로 자동 실행이라고 판정하지 않는다.
+편집 후 검사기는 Claude의 file_path와 Codex의 command 패치 입력을 처리한다. [공식 규격](https://learn.chatgpt.com/docs/hooks)상 매처가 일치하는 것과 실제 앱에서 호출되는 것은 다르다.
+
+⚠️ **훅은 node가 사용자 PATH에 있어야 돈다.** 훅 셸은 `~/.bashrc`를 읽지 않아 fnm의 `fnm env`가 걸리지 않는다. 그래서 2026-09-04~09-18에 이 저장소의 훅 호출이 **전부** `node: command not found`(127)로 끝났다 — 세션 기록상 성공 0건. Claude 앱은 **종료 코드 2만 막고** 나머지는 `hook_non_blocking_error`로 흘려보내서, 편집 후 검사와 Stop 게이트가 두 주 가까이 조용히 꺼져 있었다. 대응 둘:
+
+- 사용자 `Path`에 fnm 기본 별칭 `%APPDATA%\fnm\aliases\default`를 둔다. 앱은 뜰 때 환경을 물려받으므로 **트레이까지 완전히 종료**해야 반영된다(창만 닫으면 본체가 남는다 — 실측).
+- 훅 명령을 `… || exit 2`로 감싼다. 스크립트는 0·2로만 끝나므로 바뀌는 건 node 부재(127)·중도 사망(1)뿐이고, 이제 그 경우 막으면서 드러난다. 대가: **node가 없으면 Stop이 매 턴 막혀 루프가 된다**(2026-09-18 실제 발생).
+
+실제 호출은 **세션 기록의 `hook_success`**와 `.doc-review/last-stop.json`의 `session`으로 확인한다(2026-09-18 첫 성공). Claude 앱은 `turn_id`를 넘기지 않아 `turn`은 `null`이다. 수동 시험은 `session`이 `null`로 남으므로 자동 실행과 구분된다.
 
 ## 색인 경계
 
