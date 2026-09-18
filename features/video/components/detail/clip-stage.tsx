@@ -40,7 +40,7 @@ function ClipStage({
   return (
     <div
       className={
-        "grid grid-rows-[1fr_auto_1fr] flex-1 mx-auto w-full max-w-120 overflow-hidden rounded-xl bg-stage"
+        "grid grid-cols-1 grid-rows-[1fr_auto_1fr] flex-1 mx-auto w-full max-w-120 overflow-hidden rounded-xl bg-stage"
       }
     >
       {/* 상단 레터박스 */}
