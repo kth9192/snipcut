@@ -62,7 +62,7 @@
 
 2026-08-19 axios: 반환 타입만으로는 res.data 추출 누락·없는 키 접근이 통과했고 호출의 타입 인자는 TS2741·TS2339를 냈다. 같은 날 한 라우트에서 where·include·관계·parse 인자 오류가 네 번 tsc를 통과했다.
 
-2026-08-24 서버: 타입 인자 있는 bookmarked/liked와 없는 video를 비교해 meta 모양 검출 차이를 확인했다. 호출에 ApiResponse<T>를 붙이는 배선을 채택했다. **`ApiResponse`로는 `meta`가 통째로 빠지는 걸 못 잡는다** — `meta?:` 옵셔널이라서다(2026-09-18 프로브: 키 이름 오류는 TS2353, 제거는 통과). 그래서 목록은 `meta`가 필수인 `ApiListResponse`를 쓴다 — 같은 날 목록 라우트 넷 모두 제거가 TS2345로 막혔다.
+2026-08-24 서버: 타입 인자 있는 bookmarked/liked와 없는 video를 비교해 meta 모양 검출 차이를 확인했다. 호출에 ApiResponse<T>를 붙이는 배선을 채택했다. **`ApiResponse`로는 `meta`가 통째로 빠지는 걸 못 잡는다** — `meta?:` 옵셔널이라서다(2026-09-18 프로브: 키 이름 오류는 TS2353, 제거는 통과). 그래서 목록은 `meta`가 필수인 `ApiListResponse`를 쓴다 — 같은 날 목록 라우트 넷 모두 제거가 TS2345로 막혔다. `ApiResponse`에선 `meta` 자리를 지웠다 — 목록을 잘못 실으면 서버 TS2353·클라 TS2339로 막힌다.
 
 당시 zod 4.4.3 객체 parse는 잉여 키를 제거했다. typed 중간 객체→parse는 누락 컴파일 신호를 유지하려는 선택이었다. 모든 parser의 동작으로 일반화하지 않는다. **전 라우트 parse 도입은 이 기록으로 승인되지 않으며** plan 「응답 계층 — 구속력」을 따른다.
 
