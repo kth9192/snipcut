@@ -35,13 +35,9 @@ export const PublicClipSchema = VideoSchema.extend({
 
 export type PublicClip = z.infer<typeof PublicClipSchema>;
 
-// 상세 조회에만 실리는 필드 — 진입 표면이 `/clip/[id]` 전용이라 목록은 이 값을
-// 만들지 않는다. PublicClip에 optional로 얹으면 공용 타입이 못 지킬 약속을 한다.
-export const ClipDetailSchema = PublicClipSchema.extend({
-  isBookmarked: z.boolean(),
-});
-
-export type ClipDetail = z.infer<typeof ClipDetailSchema>;
+// 상세 응답은 공개 목록 항목과 같은 모양이다. 상세에만 실리는 필드가 생기면
+// 여기서 PublicClipSchema를 extend한 스키마로 되돌린다.
+export type ClipDetail = PublicClip;
 
 // 클립 생성 요청 — API 경계 런타임 검증 + 타입 추론(단일 소스)
 export const VideoRequestSchema = z
