@@ -30,7 +30,7 @@ export default function Home() {
 
   const searchInput = useRef<HTMLInputElement>(null);
   const [isFocused, setIsFocused] = useState(false);
-  const nameRef = useRef<string>("");
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const [loopEnabled, setLoopEnabled] = useState(true);
   const [isMute, setIsMute] = useState(true);
@@ -41,6 +41,12 @@ export default function Home() {
     editable: true,
     onOpenShortcutHelp: () => setIsShortcutHelpOpen((prev) => !prev),
   });
+
+  const save = (name: string) => {
+    saveClip(name, () => {
+      if (inputRef.current) inputRef.current.value = "";
+    });
+  };
 
   const {
     fullLeng,
@@ -202,26 +208,25 @@ export default function Home() {
               : session.isLoggedIn && (
                   <div className="flex w-full items-center gap-2">
                     <Input
+                      ref={inputRef}
                       placeholder="클립 이름"
-                      onInput={(event) => {
-                        nameRef.current = event.currentTarget.value;
-                      }}
                       onKeyDown={(event) => {
                         if (event.key === "Enter") {
-                          saveClip(nameRef.current);
+                          save(event.currentTarget.value);
                         }
                       }}
                     />
                     <Button
                       className="shrink-0 gap-1"
-                      onClick={() => saveClip(nameRef.current)}
+                      onClick={() => {
+                        if (inputRef.current) save(inputRef.current.value);
+                      }}
                     >
                       저장 <Scissors className="w-4" />
                     </Button>
                   </div>
                 )}
           </section>
-
         </div>
       </div>
     </main>

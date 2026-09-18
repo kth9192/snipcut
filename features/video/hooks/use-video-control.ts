@@ -46,7 +46,7 @@ export function useVideoControl() {
     }
   };
 
-  const saveClip = (name: string) => {
+  const saveClip = (name: string, onSave?: () => void) => {
     // 순서가 동작이다 — 정렬하지 말 것. 인과 사슬의 바깥부터 고른다(영상 → 길이 → 이름 → 구간).
     // 길이를 못 읽으면 endAt도 같이 0이라, issues[0]은 뿌리가 아니라 사슬 끝을 준다.
     const CAUSE_PRIORITY = ["videoUrl", "duration", "name", "startAt", "endAt"];
@@ -82,7 +82,7 @@ export function useVideoControl() {
     }
 
     // 서버 검증 실패(중복·경합 등)는 useUploadClip onError가 담당
-    uploadClip(parsed.data);
+    uploadClip(parsed.data, { onSuccess: onSave });
   };
 
   return { setVideo, handleDuration, saveClip };
