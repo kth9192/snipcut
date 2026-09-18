@@ -13,7 +13,7 @@ import {
 
 const publicClipFetcher = async (
   cursor: number | null,
-  query?: ExploreQuery,
+  query?: Partial<ExploreQuery>,
 ): Promise<ApiResponse<PublicClip[]>> =>
   await instance
     .get<ApiResponse<PublicClip[]>>("/video/public", {
@@ -24,7 +24,7 @@ const publicClipFetcher = async (
     })
     .then((res) => res.data);
 
-export const usePublicClipList = (query: ExploreQuery = {}) => {
+export const usePublicClipList = (query: Partial<ExploreQuery> = {}) => {
   const {
     data,
     error,

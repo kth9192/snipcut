@@ -7,7 +7,7 @@ export const videoKeys = {
   // 「이름순으로 보던 캐시」가 안 지워진다.
   lists: () => [...videoKeys.all, "list"] as const,
   list: (query: ClipListQuery) => [...videoKeys.lists(), query] as const,
-  publicList: (query: ExploreQuery = {}) =>
+  publicList: (query: Partial<ExploreQuery> = {}) =>
     [...videoKeys.all, "public", query] as const,
   detail: (id: number) => [...videoKeys.all, "detail", id] as const,
   bookmarked: () => [...videoKeys.all, "bookmarked"] as const,

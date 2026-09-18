@@ -40,7 +40,7 @@ function ExploreList({ query }: ExploreListProps) {
         <EmptyState
           icon={<SearchX className="size-10" />}
           title={"조건에 맞는 클립이 없어요"}
-          description="다른 검색어나 큐레이터로 찾아보세요"
+          description="다른 검색조건을 사용해보세요"
           action={
             <Button asChild variant="outline">
               <Link href="/explore">필터 해제</Link>

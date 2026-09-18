@@ -79,8 +79,12 @@ export type VideoRequest = z.infer<typeof VideoRequestSchema>;
 export const VideoPatchSchema = z.object({ isPublic: z.boolean() });
 
 export const ExploreQuerySchema = z.object({
-  curatorId: z.string().optional(),
-  title: z.string().trim().min(1).max(100).optional(),
+  curatorId: z.string().optional().catch(undefined),
+  title: z.string().trim().min(1).max(100).optional().catch(undefined),
+  sort: z
+    .enum(["latest", "oldest", "popular"])
+    .default("latest")
+    .catch("latest"),
 });
 
 export type ExploreQuery = z.infer<typeof ExploreQuerySchema>;

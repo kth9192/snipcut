@@ -1,10 +1,9 @@
-import ExploreFilter from "@/app/explore/explore-filter";
+import ClipListFilter from "@/features/video/components/grid/clip-list-filter";
 import ExploreList from "@/features/video/components/grid/explore-list";
 import { ExploreQuerySchema } from "@/features/video/types/video";
 
 async function ExplorePage({ searchParams }: PageProps<"/explore">) {
-  const parsed = ExploreQuerySchema.safeParse(await searchParams);
-  const query = parsed.success ? parsed.data : {};
+  const parsed = ExploreQuerySchema.parse(await searchParams);
 
   return (
     <main className="w-full flex-1 max-w-7xl mx-auto px-4 py-16">
@@ -15,8 +14,8 @@ async function ExplorePage({ searchParams }: PageProps<"/explore">) {
         </p>
       </header>
       <section className="w-full">
-        <ExploreFilter query={query} />
-        <ExploreList query={query} />
+        <ClipListFilter query={parsed} />
+        <ExploreList query={parsed} />
       </section>
     </main>
   );

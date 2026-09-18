@@ -6,17 +6,24 @@ import CustomSpinner from "@/components/spinner";
 import { Button } from "@/components/ui/button";
 import { usePublicClipList } from "@/features/video/api/public-list";
 import ClipCard from "@/features/video/components/grid/clip-card";
-import { Clapperboard, Pencil, TriangleAlert } from "lucide-react";
-import { CuratorProfile } from "../types/curator";
-import Link from "next/link";
+import ClipListFilter from "@/features/video/components/grid/clip-list-filter";
+import { ExploreQuery } from "@/features/video/types/video";
 import useSession from "@/hooks/useSession";
+import { Clapperboard, Pencil, SearchXIcon, TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { CuratorProfile } from "../types/curator";
 
 interface CuratorProfileProps {
   curator: CuratorProfile;
   clipCount: number;
+  query: Partial<ExploreQuery>;
 }
 
-function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
+function CuratorProfileView({
+  curator,
+  clipCount,
+  query,
+}: CuratorProfileProps) {
   const {
     clips,
     isLoading,
@@ -24,7 +31,7 @@ function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
     hasNextPage,
     isFetchingNextPage,
     error,
-  } = usePublicClipList({ curatorId: curator.id });
+  } = usePublicClipList({ ...query, curatorId: curator.id });
   const { session } = useSession();
   const isMine = session.isLoggedIn && session.userId === curator.id;
 
@@ -61,6 +68,8 @@ function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
         )}
       </header>
 
+      {clipCount > 0 && <ClipListFilter query={query} />}
+
       {clipCount === 0 ? (
         <EmptyState
           icon={<Clapperboard className="size-10" />}
@@ -75,8 +84,19 @@ function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
           title={"클립을 불러오지 못했어요"}
           description="잠시 후 다시 시도해주세요"
         />
+      ) : clips.length === 0 ? (
+        <EmptyState
+          icon={<SearchXIcon className="size-10" />}
+          title={"조건에 맞는 클립이 없어요"}
+          description="다른 검색조건을 사용해보세요"
+          action={
+            <Button asChild variant={"outline"}>
+              <Link href={`/curator/${curator.id}`}>필터 해제</Link>
+            </Button>
+          }
+        />
       ) : (
-        <>
+        <div className="flex flex-col gap-2">
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {clips?.map((clip) => (
               <ClipCard key={clip.id} clip={clip} />
@@ -95,7 +115,7 @@ function CuratorProfileView({ curator, clipCount }: CuratorProfileProps) {
               </Button>
             </div>
           )}
-        </>
+        </div>
       )}
     </>
   );

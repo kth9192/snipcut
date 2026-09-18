@@ -1,20 +1,32 @@
 import client from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError } from "@/lib/api";
-import { ExploreQuerySchema } from "@/features/video/types/video";
+import { ExploreQuery, ExploreQuerySchema } from "@/features/video/types/video";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { cursorArgs, paginate, readCursor } from "@/lib/pagination";
+import { Prisma } from "@prisma/client";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
 
-  // 필터는 경계에서 검증 — 어긋나면 전체 목록으로 폴백(주소창 장난에 500을 주지 않는다)
-  const parsed = ExploreQuerySchema.safeParse(Object.fromEntries(searchParams));
-  const { curatorId, title } = parsed.success ? parsed.data : {};
+  // 스키마의 필드마다 catch가 있어 던지지 않는다 — 어긋난 필드만 기본값으로 떨어진다
+  // (주소창 장난이나 빈 검색어 `?title=`에 500을 주지 않고, curatorId도 풀리지 않는다)
+  const { curatorId, title, sort } = ExploreQuerySchema.parse(
+    Object.fromEntries(searchParams),
+  );
 
   const sessionInfo = await auth.api.getSession({ headers: await headers() });
   const viewerId = sessionInfo?.user.id;
+
+  const axis: Record<
+    ExploreQuery["sort"],
+    Prisma.VideoOrderByWithRelationInput
+  > = {
+    latest: { createAt: "desc" },
+    oldest: { createAt: "asc" },
+    popular: { likeCount: "desc" },
+  };
 
   try {
     const videos = await client.video.findMany({
@@ -23,9 +35,12 @@ export async function GET(req: NextRequest) {
         ...(curatorId ? { userId: curatorId } : {}),
         ...(title ? { name: { contains: title, mode: "insensitive" } } : {}),
       },
-      orderBy: {
-        id: "desc",
-      },
+      orderBy: [
+        axis[sort],
+        {
+          id: "desc",
+        },
+      ],
 
       include: {
         user: { select: { id: true, name: true } },

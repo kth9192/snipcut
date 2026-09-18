@@ -20,7 +20,6 @@
 
 | 순위 | 항목 | 상태·착수 조건 |
 |---|---|---|
-| 1 | 큐레이터 공개 클립 — 검색·정렬 | 범위 합의. 사용자 구현·에이전트 검증 대기 |
 | 2-A | 내 클립 카드 — 나가는 길이 없다 | 카드는 섰다(2026-09-15). 미리보기도 섰다(2026-09-17). 잔여 — 편집 진입(보류) |
 | 결함 | 저장 후 이름 칸이 안 비워진다 | 진단 확정(2026-09-16) · 처방 미합의 |
 | 결함 | `ClipDetailSchema`가 `PublicClipSchema`와 같아졌다 | 진단 확정(2026-09-16) · 그 파일 편집 시 함께 정리 |
@@ -30,14 +29,6 @@
 | 4 | 디자인 시스템 감사 | 장식 blur·조작 요소 경계의 렌더 판정, 검사 훅의 **실제 세션 실행 검증**이 남았다(입력 수리는 2026-09-16에 닫혔다) |
 | 5 | 응답 계층 — 구속력 | 보류. 세 작업을 묶을지부터 재검토 |
 | 6 | 아바타 변경 | 요구 확인 대기 |
-
-## 큐레이터 공개 클립 — 검색·정렬
-
-**합의한 범위 (2026-09-14)** — `/curator/[id]`의 공개 클립에 제목 검색과 정렬(최신순·오래된 순·인기순·짧은 순·긴 순)을 GET 폼으로 제공한다. `/explore`는 이번 범위에 넣지 않는다. 기존 공개 목록 API를 활용하고, 그 API를 쓰는 다른 화면의 기본 순서는 유지한다. 구현 코드는 사용자가 작성하고 에이전트가 리뷰·검증한다(AGENTS.md).
-
-**현재 배선** — 큐레이터 프로필은 `curatorId`를 고정해 `usePublicClipList`를 호출한다. 제목 조건은 공개 목록 API에 이미 있고, 정렬 조건은 아직 없다. `/me/clips`의 커서 정렬은 2026-09-09 실측으로 가능해졌지만 동률에서는 `id` tie-break가 필요하다(`research.md` 「공개 응답과 페이지네이션」).
-
-**검증 범위** — 제목 검색과 정렬 각각·조합, 「더 보기」의 조건 유지, 검색 결과 0건과 공개 클립 자체가 0건인 경우, `/explore` 등 다른 공개 목록의 기본 순서를 확인한다.
 
 ## 내 클립 카드 — 나가는 길이 없다
 
@@ -168,6 +159,6 @@
 | 커스텀 도메인 | 변경 요구가 나오면. `metadataBase` 자동 도출이라 시급하지 않다 |
 | 스피너 통합 · `(public)` 라우트 그룹 · 슬라이더 썸 포커스와 방향키 동시발화 | — |
 | `convertSliderFormat` zero-pad — 1분 이상과 미만이 다르다 | 변경 시 계측 주석·슬라이더 라벨·`test/time.test.ts` 기대값을 함께 본다 |
-| kebab 이관 3차 | 대상은 `components/googleButton.tsx` · `components/Toast.tsx` · `features/curator/components/curatorProfile.tsx` · `hooks/useSession.ts` · `lib/appUrl.ts` · `lib/authClient.ts`. `stores/systemStore.ts`는 유지 합의. Windows 대소문자 개명은 git 추적 확인(선례 `5600127`·`fb166e6`) |
+| kebab 이관 3차 | 대상은 `components/googleButton.tsx` · `components/Toast.tsx` · `hooks/useSession.ts` · `lib/appUrl.ts` · `lib/authClient.ts`. `stores/systemStore.ts`는 유지 합의. Windows 대소문자 개명은 git 추적 확인(선례 `5600127`·`fb166e6`) |
 | eslint 9 → 10 | 상류 peer가 풀렸는지 설치된 버전으로 재확인(R12) |
 | `font-mono` 재발 감시 | 금지 클래스 검사가 이걸 안 본다 — 재발하면 수동 확인 |
