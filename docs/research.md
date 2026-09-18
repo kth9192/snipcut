@@ -207,7 +207,7 @@ youtubeId의 nullable은 옛 행 호환을 위한 것이다. 새 저장은 단�
 
 - 공개 조회는 isPublic 조건을 유지한다. 좋아요·북마크 목록도 비공개로 바뀐 클립을 제외한다. 공개 작성자 정보에 email을 섞지 않는다.
 - **isBookmarked는 현재 공개 목록에도 포함된다.** “상세에만 존재”라는 옛 설명은 폐기한다.
-- 성공 봉투는 result와 선택적 meta, 에러는 HTTP status와 message다. better-auth와 내부 cron은 별도 계약이다. 타입 선언과 런타임 응답 검증을 동일시하지 않는다(R20).
+- 성공 봉투는 result, 목록은 여기에 **필수** meta가 붙는다(`ApiListResponse`). 에러는 HTTP status와 message다. better-auth와 내부 cron은 별도 계약이다. 타입 선언과 런타임 응답 검증을 동일시하지 않는다(R20).
 - 좋아요 응답 카운터는 변경 후 서버 값이다. 시작 시점 값을 보내면 클라이언트가 낙관적 값을 낡은 수로 되돌린다. 중복 요청은 실제 행 변경이 있었을 때만 집계에 반영한다.
 - **페이징 방식이 표면마다 다르다** — `/api/video/my`(`/me/clips`)만 offset이고(`skip`·`take`에 `count`를 한 트랜잭션에서 읽어 `meta.total`을 돌려준다), `public`·`liked`·`bookmarked` 셋은 id 커서다. 넷 다 `lib/pagination.ts`를 쓰지만 `my`가 가져가는 건 `PAGE_SIZE`뿐이다. 갈린 경위는 `done.md` 「내 클립 페이지 — 커서를 떼고 페이지네이션으로」. **바로 아래 「id 커서」 항목은 커서 셋에만 걸린다** — tie-break는 양쪽 다 필요하다.
 - **id 커서는 정렬 축을 바꿔도 견딘다**(2026-09-09 실측). 「id 커서와 정렬은 함께 설계된 계약이라 정렬만 인기순·길이순으로 바꾸지 않는다」는 옛 판단은 폐기한다 — 시드 21개에 페이지 3으로 7페이지를 돌려 `cursor: { id }`·`skip: 1` 규약 그대로 중복 0·누락 0·순서 일치였고 `lib/pagination.ts`는 안 건드렸다.

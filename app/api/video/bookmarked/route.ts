@@ -1,5 +1,5 @@
 import { PublicClip, PublicClipSchema } from "@/features/video/types/video";
-import { ApiError, ApiResponse } from "@/lib/api";
+import { ApiError, ApiListResponse } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import client from "@/lib/db";
 import { cursorArgs, paginate, readCursor } from "@/lib/pagination";
@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
       return PublicClipSchema.parse(clip);
     });
 
-    return NextResponse.json<ApiResponse<PublicClip[]>>(
+    return NextResponse.json<ApiListResponse<PublicClip[]>>(
       { result, meta: { nextCursor } },
       { status: 200 },
     );

@@ -1,5 +1,5 @@
 import { PublicClip, PublicClipSchema } from "@/features/video/types/video";
-import { ApiError, ApiResponse } from "@/lib/api";
+import { ApiError, ApiListResponse } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import client from "@/lib/db";
 import { cursorArgs, paginate, readCursor } from "@/lib/pagination";
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
     // **중간 변수에 타입을 붙이고 그다음 `parse`.** 만든 객체를 바로 넘기면
     // `parse(data: unknown)`가 인자 자리의 컴파일 검사를 통째로 흡수해, 필드를
     // 빠뜨려도 `tsc`가 침묵하고 런타임 500으로 알게 된다. 이렇게 두면 컴파일이
-    // 빠뜨림을, `parse`가 스프레드로 새어든 잉여를 맡는다 — `rules.md` R12.
+    // 빠뜨림을, `parse`가 스프레드로 새어든 잉여를 맡는다 — `rules.md` R20.
     const result = page.map((like) => {
       const clip: PublicClip = {
         ...like.video,
@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
       return PublicClipSchema.parse(clip);
     });
 
-    return NextResponse.json<ApiResponse<PublicClip[]>>(
+    return NextResponse.json<ApiListResponse<PublicClip[]>>(
       { result, meta: { nextCursor } },
       { status: 200 },
     );

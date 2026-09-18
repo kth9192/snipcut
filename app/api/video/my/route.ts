@@ -3,7 +3,7 @@ import {
   ClipListQuerySchema,
   Video,
 } from "@/features/video/types/video";
-import { ApiError, ApiResponse } from "@/lib/api";
+import { ApiError, ApiListResponse } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import client from "@/lib/db";
 import { PAGE_SIZE } from "@/lib/pagination";
@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
       client.video.count({ where }),
     ]);
 
-    return NextResponse.json<ApiResponse<Video[], { total: number }>>({
+    return NextResponse.json<ApiListResponse<Video[], { total: number }>>({
       result: videoList,
       meta: { total },
     });

@@ -1,11 +1,15 @@
-import client from "@/lib/db";
-import { NextRequest, NextResponse } from "next/server";
-import { ApiError } from "@/lib/api";
-import { ExploreQuery, ExploreQuerySchema } from "@/features/video/types/video";
+import {
+  ExploreQuery,
+  ExploreQuerySchema,
+  PublicClip,
+} from "@/features/video/types/video";
+import { ApiError, ApiListResponse } from "@/lib/api";
 import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import client from "@/lib/db";
 import { cursorArgs, paginate, readCursor } from "@/lib/pagination";
 import { Prisma } from "@prisma/client";
+import { headers } from "next/headers";
+import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
@@ -66,7 +70,10 @@ export async function GET(req: NextRequest) {
       isBookmarked: Boolean(bookmarks?.length),
     }));
 
-    return NextResponse.json({ result, meta: { nextCursor } });
+    return NextResponse.json<ApiListResponse<PublicClip[]>>({
+      result,
+      meta: { nextCursor },
+    });
   } catch (error) {
     console.error(error);
 

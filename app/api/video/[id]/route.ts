@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { VideoPatchSchema } from "@/features/video/types/video";
+import { ClipDetail, VideoPatchSchema } from "@/features/video/types/video";
 import client from "@/lib/db";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { ApiError } from "@/lib/api";
+import { ApiError, ApiResponse } from "@/lib/api";
 
 export async function GET(
   _req: NextRequest,
@@ -39,7 +39,7 @@ export async function GET(
 
     const { likes, bookmarks, ...rest } = clip;
 
-    return NextResponse.json(
+    return NextResponse.json<ApiResponse<ClipDetail>>(
       {
         result: {
           ...rest,

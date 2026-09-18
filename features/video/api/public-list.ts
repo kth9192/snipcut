@@ -1,6 +1,6 @@
 import { videoKeys } from "@/features/video/api/video.keys";
 import { ExploreQuery, PublicClip } from "@/features/video/types/video";
-import { ApiResponse } from "@/lib/api";
+import { ApiListResponse } from "@/lib/api";
 import instance from "@/lib/axios";
 import {
   InfiniteData,
@@ -9,14 +9,14 @@ import {
 } from "@tanstack/react-query";
 
 // ── 전송 계층 (axios, 모듈 비공개) ──
-// 타입 인자는 반환 타입이 아니라 **axios 호출에** 붙인다 — 근거는 `rules.md` R12.
+// 타입 인자는 반환 타입이 아니라 **axios 호출에** 붙인다 — 근거는 `rules.md` R20.
 
 const publicClipFetcher = async (
   cursor: number | null,
   query?: Partial<ExploreQuery>,
-): Promise<ApiResponse<PublicClip[]>> =>
+): Promise<ApiListResponse<PublicClip[]>> =>
   await instance
-    .get<ApiResponse<PublicClip[]>>("/video/public", {
+    .get<ApiListResponse<PublicClip[]>>("/video/public", {
       params: {
         ...(cursor != null ? { cursor } : undefined),
         ...query,
@@ -36,7 +36,7 @@ export const usePublicClipList = (query: Partial<ExploreQuery> = {}) => {
     queryKey: videoKeys.publicList(query),
     queryFn: ({ pageParam }) => publicClipFetcher(pageParam, query),
     initialPageParam: null as number | null,
-    getNextPageParam: (last) => last.meta?.nextCursor ?? undefined,
+    getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
     retry: false,
   });
 
@@ -51,7 +51,7 @@ export const usePublicClipList = (query: Partial<ExploreQuery> = {}) => {
   };
 };
 
-export type PublicListCache = InfiniteData<ApiResponse<PublicClip[]>>;
+export type PublicListCache = InfiniteData<ApiListResponse<PublicClip[]>>;
 
 /**
  * explore 목록 캐시는 필터(`ExploreQuery`)마다 키가 갈려서 같은 클립이 여러 캐시에

@@ -5,9 +5,9 @@ import {
   Video,
   VideoRequest,
 } from "@/features/video/types/video";
-import { ApiErrorBody, ApiResponse } from "@/lib/api";
-import { PAGE_SIZE } from "@/lib/pagination";
+import { ApiErrorBody, ApiListResponse } from "@/lib/api";
 import instance, { toastApiError } from "@/lib/axios";
+import { PAGE_SIZE } from "@/lib/pagination";
 import { useSystemStore } from "@/stores/systemStore";
 import {
   keepPreviousData,
@@ -19,9 +19,9 @@ import {
 import { AxiosError, AxiosResponse } from "axios";
 
 // ── 전송 계층 (axios, 모듈 비공개) ──
-// 타입 인자는 반환 타입이 아니라 **axios 호출에** 붙인다 — 근거는 `rules.md` R12.
+// 타입 인자는 반환 타입이 아니라 **axios 호출에** 붙인다 — 근거는 `rules.md` R20.
 
-export type MyClipListResponse = ApiResponse<Video[], { total: number }>;
+export type MyClipListResponse = ApiListResponse<Video[], { total: number }>;
 export type ClipListCache = MyClipListResponse;
 
 const clipListFetcher = async (
@@ -69,7 +69,7 @@ export const useVideoClipList = (
     retry: false,
   });
 
-  const total = data?.meta?.total;
+  const total = data?.meta.total;
 
   return {
     clips: data?.result ?? [],

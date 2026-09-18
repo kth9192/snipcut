@@ -1,5 +1,5 @@
 import { VideoBookmarkRequestSchema } from "@/features/video/types/video";
-import { ApiError } from "@/lib/api";
+import { ApiError, ApiResponse } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import client from "@/lib/db";
 import { headers } from "next/headers";
@@ -52,7 +52,10 @@ export async function PATCH(
       });
     }
 
-    return NextResponse.json({ result: true }, { status: 200 });
+    return NextResponse.json<ApiResponse<boolean>>(
+      { result: true },
+      { status: 200 },
+    );
   } catch (error) {
     console.error(error);
 
