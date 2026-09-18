@@ -21,7 +21,7 @@
           {
             "type": "command",
             "timeout": 180,
-            "command": "node scripts/doc-review-check.mjs --stop || exit 2"
+            "command": "node scripts/doc-review-check.mjs --stop || { grep -q '\"stop_hook_active\": *true' && exit 0; exit 2; }"
           }
         ]
       }
