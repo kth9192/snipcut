@@ -37,7 +37,15 @@
 
 - **새로 자르기** — 진행 중. 편집기를 `ClipCutter`로 뽑아 홈이 쓴다(2026-09-18) — recut 라우트·미리보기 입구가 남았다. 범위는 `product.md` 「재편집은 열지 않는다」, 기각·실측은 `done.md` 「새로 자르기」.
 
-**감시 경로** — `app/page.tsx` · `app/me/clips/page.tsx` · `app/me/clips/[id]/page.tsx` · `features/video/components/detail/clip-preview.tsx` · `features/video/components/grid/clip-card-list.tsx` · `features/video/components/grid/clip-card.tsx` · `features/video/components/grid/my-clip-card.tsx`
+  **착수 메모 — 다른 PC에서 이어가기 위한 합의 사항(2026-09-18). 두 단계가 끝나면 지운다.**
+  - **2. recut 라우트** — 새 파일 app/me/clips/[id]/recut/page.tsx(서버). `/me/clips/[id]`의 `getPreviewClip`처럼 `id`+`userId`로 읽고 없으면 `notFound()`. `ClipCutter`에 `source`(`videoUrl`·`startAt`·`endAt`·`name`)를 넘기고 로그인은 `/me` 레이아웃이 지키므로 `isLoggedIn` true.
+    `ClipCutter`는 `source`가 있으면 마운트 때 store를 채우고 언마운트 때 `reset`한다 — 없으면(홈) 아무것도 안 해 홈의 「다녀와도 남는」 동작이 유지된다.
+    저장 뒤엔 `/me/clips`로 간다(`POST`가 id를 안 준다). ⚠️ 서버 페이지는 함수 prop을 클라 컴포넌트에 못 넘기므로 `onSaved` 함수 대신 **경로 문자열 prop**(예: 저장 뒤 갈 곳)이나 얇은 클라 래퍼를 쓴다.
+    제목 줄은 출발점을 말한다(「○○에서 새로 자르기」 식, 문구는 구현 때).
+  - **3. 미리보기 입구** — `clip-preview.tsx` 소유자 줄(공개 스위치 · 링크 복사 사이)에 `./recut` 링크 「새로 자르기」. 같은 커밋에서 `my-clip-card.tsx` 146행 주석(「편집 진입은 그 화면 안에 모으기로 했다(2026-09-16)」)을 고친다 — 날짜와 이름이 틀렸다.
+  - **검증** — recut을 열면 핸들이 클립 구간에, 슬라이더 끝이 원본 전체 길이에 놓인다 · 저장하면 새 클립이 생기고 `/me/clips`로 간다(원본 클립은 그대로) · recut에서 나가 홈에 가면 편집기가 비어 있다 · 남의 클립 id는 404 · 1단계 시나리오(홈)가 그대로다.
+
+**감시 경로** — `app/page.tsx` · `features/video/components/editor/clip-cutter.tsx` · `app/me/clips/page.tsx` · `app/me/clips/[id]/page.tsx` · `features/video/components/detail/clip-preview.tsx` · `features/video/components/grid/clip-card-list.tsx` · `features/video/components/grid/clip-card.tsx` · `features/video/components/grid/my-clip-card.tsx`
 
 ## 홈 목록의 자리
 
@@ -104,6 +112,7 @@
 | M → N (집계 히트맵 → 시맨틱 검색) | 클립 축적이 선행한다. 재평가 기준은 `product.md` |
 | 커스텀 도메인 | 변경 요구가 나오면. `metadataBase` 자동 도출이라 시급하지 않다 |
 | 스피너 통합 · `(public)` 라우트 그룹 · 슬라이더 썸 포커스와 방향키 동시발화 | — |
+| 홈 — `t=` 주소면 다녀올 때 끝 핸들이 영상 끝으로 돌아간다 | 플레이어가 다시 마운트되며 `handleDuration`의 `t` 분기가 `setCurrentMax(duration)`을 또 부른다(2026-09-18 관측, 기존 동작). 사용자 불편이 나오면 |
 | `convertSliderFormat` zero-pad — 1분 이상과 미만이 다르다 | 변경 시 계측 주석·슬라이더 라벨·`test/time.test.ts` 기대값을 함께 본다 |
 | kebab 이관 3차 | 대상은 `components/googleButton.tsx` · `components/Toast.tsx` · `hooks/useSession.ts` · `lib/appUrl.ts` · `lib/authClient.ts`. `stores/systemStore.ts`는 유지 합의. Windows 대소문자 개명은 git 추적 확인(선례 `5600127`·`fb166e6`) |
 | eslint 9 → 10 | 상류 peer가 풀렸는지 설치된 버전으로 재확인(R12) |
