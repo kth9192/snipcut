@@ -25,7 +25,7 @@
 
 | 대상 | 정본 | 유지할 이유·확인 조건 |
 |---|---|---|
-| 앱 절대주소 | `lib/appUrl.ts` | auth 서버가 같은 앱에 있으므로 인증 baseURL과 metadataBase를 일치시킨다. Vercel 도메인 값에는 코드에서 스킴을 붙인다 |
+| 앱 절대주소 | `lib/app-url.ts` | auth 서버가 같은 앱에 있으므로 인증 baseURL과 metadataBase를 일치시킨다. Vercel 도메인 값에는 코드에서 스킴을 붙인다 |
 | DB 연결 | `prisma.config.ts` · `lib/db.ts` | CLI와 런타임이 같은 DATABASE_URL을 쓴다. 개발 DB는 배포본과 공유한다(R18). 연결값을 출력해 확인하지 않는다 |
 | 빌드 | `package.json` | **문서·UI 검증용으로 build를 실행하면 DB 마이그레이션이 실행된다.** `design-check`는 빌드에 연결돼 있지만 `docs-check`는 아니다. 두 검사는 각각 `node scripts/design-check.mjs`·`node scripts/docs-check.mjs`로 직접 실행한다. 훅의 범위와 한계는 「검증 경로」 참고 |
 | pnpm overrides·빌드 허용 | `pnpm-workspace.yaml` | 2026-08-03 관측에서 pnpm 11의 package.json 쪽 설정이 적용되지 않았다. 설치 버전 변경 시 실제 해석 결과로 확인한다 |
@@ -72,7 +72,7 @@ SessionStart는 `node scripts/doc-review-check.mjs --start`로 최초 기준을 
 
 ## 인증·세션 전략
 
-**정본** — `lib/auth.ts` · `hooks/useSession.ts` · `lib/axios.ts` · `app/api/cron/cleanup/route.ts`.
+**정본** — `lib/auth.ts` · `hooks/use-session.ts` · `lib/axios.ts` · `app/api/cron/cleanup/route.ts`.
 
 ### 정체성과 보존은 별개다
 
@@ -290,7 +290,7 @@ outline은 **라벨 색도 스스로 정한다** — 채움만 정하고 글자�
 |---|---|---|
 | `components/curator-avatar.tsx` | 사용자 식별을 위한 생성 색 | 테마에 맞춰 바꾸지 않는다 |
 | `app/opengraph-image.tsx` | 현재 Satori 렌더 경로에 앱 CSS 토큰이 전달되지 않는다 | 대응 색을 함께 동기화한다 |
-| `components/googleButton.tsx` | 외부 브랜드 규격을 따르는 버튼 | 앱 팔레트로 바꾸지 않는다 |
+| `components/google-button.tsx` | 외부 브랜드 규격을 따르는 버튼 | 앱 팔레트로 바꾸지 않는다 |
 
 Google 버튼은 당시 가이드의 light 테마를 선택했다. neutral은 밝은 앱 배경에 묻혀 기각했고, Pretendard 사용은 서체 의존성 추가 비용 때문에 선택한 이탈이다. **이탈을 가이드 준수로 선언하지 않는다.** 색·stroke·패딩·문구·서체를 바꾸거나 브랜드 심사를 준비할 때 공식 가이드를 재확인한다. 2026-08-06에 읽은 규격값은 [기술 관측 기록](done/2026-09.md#research-evidence-history)에 있다.
 

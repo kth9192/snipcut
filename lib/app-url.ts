@@ -1,7 +1,7 @@
 /**
  * 이 앱이 서비스되는 절대 주소. `metadataBase`(og:image 절대주소)와 better-auth
  * `baseURL`이 **같은 값**을 써야 하므로 여기 한 곳에서만 정한다 — auth 서버가
- * 같은 앱 안에 있기 때문이다(`lib/authClient.ts`).
+ * 같은 앱 안에 있기 때문이다(`lib/auth-client.ts`).
  *
  * 우선순위:
  * 1. `NEXT_PUBLIC_APP_URL` — 커스텀 도메인을 붙였을 때의 명시적 오버라이드.

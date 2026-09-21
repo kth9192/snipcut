@@ -1,10 +1,10 @@
 "use client";
 
 import CuratorAvatar from "@/components/curator-avatar";
-import GoogleButton from "@/components/googleButton";
+import GoogleButton from "@/components/google-button";
 import { Button } from "@/components/ui/button";
 import { Wordmark } from "@/components/wordmark";
-import useSession from "@/hooks/useSession";
+import useSession from "@/hooks/use-session";
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -192,7 +192,7 @@ function Gnb() {
           ) : (
             <div className="hidden md:flex items-center gap-2">
               {/* 익명 진입이 primary — 가입을 강제하지 않는다는 결정이 위계로 드러나야 한다.
-                구글 버튼은 브랜드 규격이라 우리 variant 체계 밖이다(`googleButton.tsx`). */}
+                구글 버튼은 브랜드 규격이라 우리 variant 체계 밖이다(`google-button.tsx`). */}
               <Button
                 onClick={handleLoginAnonymous}
                 disabled={isPending}

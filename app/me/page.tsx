@@ -3,11 +3,11 @@
 import { useRouter } from "next/navigation";
 
 import CuratorAvatar from "@/components/curator-avatar";
-import GoogleButton from "@/components/googleButton";
+import GoogleButton from "@/components/google-button";
 import SectionLabel from "@/components/section-label";
 import AccountExit from "@/features/auth/components/account-exit";
 import ProfileForm from "@/features/auth/components/profile-form";
-import useSession from "@/hooks/useSession";
+import useSession from "@/hooks/use-session";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useRef, useTransition } from "react";
@@ -141,7 +141,7 @@ function MyPage() {
                   이어볼 수 있습니다.
                 </p>
                 {/* 문구는 가이드 허용값만 쓴다 — "연결하기" 같은 임의 문구는 위반이라
-                        맥락은 위 제목·설명이 전달한다(`googleButton.tsx`). */}
+                        맥락은 위 제목·설명이 전달한다(`google-button.tsx`). */}
                 <GoogleButton
                   ref={promoteRef}
                   label="Google 계정으로 계속하기"

@@ -12,7 +12,7 @@
 
  */
 
-import { APP_URL } from "@/lib/appUrl";
+import { APP_URL } from "@/lib/app-url";
 import client from "@/lib/db";
 import { MetadataRoute } from "next";
 

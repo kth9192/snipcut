@@ -207,7 +207,7 @@ function checkOgPalette() {
 const LITERAL_EXCEPTIONS = new Set([
   "components/curator-avatar.tsx", // 시드 해시로 만든 생성된 정체성 색 — 테마 토큰이 아니다
   "app/opengraph-image.tsx", // Satori가 CSS 변수를 해석 못 함 — 팔레트와 손으로 동기
-  "components/googleButton.tsx", // 구글 브랜딩 가이드가 정확한 값을 못박는다
+  "components/google-button.tsx", // 구글 브랜딩 가이드가 정확한 값을 못박는다
 ]);
 
 const PALETTE =
@@ -244,7 +244,7 @@ function checkColorLiterals() {
 //
 // ⚠️ **「`transition`과 `ring-` 공존」으로 잡으면 안 된다.** `transition-colors`·
 // `transition-opacity`에는 `box-shadow`가 없어 오탐 3건이 뜬다(`input.tsx`·`textarea.tsx`·
-// `googleButton.tsx`, 실측 2026-09-11). 판정은 공존이 아니라 **전이 속성에 box-shadow가
+// `google-button.tsx`, 실측 2026-09-11). 판정은 공존이 아니라 **전이 속성에 box-shadow가
 // 들어가는가**다. 이 판정으로 위반 2 · 오탐 0을 확인했다.
 //
 // ⚠️ 범위는 **링에만** 걸린다(합의 2026-09-11). 같은 자리의 `focus-visible:border-ring`이
@@ -287,14 +287,14 @@ function checkFocusRingTransition() {
 // (`ring-1 ring-foreground/10`)가 딸려 온다 — 그건 포커스 링이 아니다.
 // 링의 정체는 **색 토큰**이 정한다.
 //
-// ⚠️ 예외는 `googleButton` 하나다. 그 버튼은 브랜드 테두리를 인라인 `style`로 칠해서
+// ⚠️ 예외는 `google-button` 하나다. 그 버튼은 브랜드 테두리를 인라인 `style`로 칠해서
 // `border-ring`이 클래스로는 안 먹는다(인라인이 이긴다). 포커스 신호가 링뿐이라
 // 오프셋 없이는 브랜드 테두리에 붙어 뭉갠다 — 근거는 `done.md` 「포커스 링과 reduced-motion」.
 //
 // ⚠️ E와 같은 한 줄 판정이다. className이 여러 줄로 갈리면 못 잡는다.
 
 const RING_TOKEN = /\bring-ring\b/;
-const RING_EXCEPTION = "components/googleButton.tsx";
+const RING_EXCEPTION = "components/google-button.tsx";
 
 function checkFocusRingShape() {
   let seen = 0;

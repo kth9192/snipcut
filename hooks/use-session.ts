@@ -1,5 +1,5 @@
 import { deleteTmpUserData } from "@/features/auth/api/user";
-import { authClient } from "@/lib/authClient";
+import { authClient } from "@/lib/auth-client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useSyncExternalStore } from "react";

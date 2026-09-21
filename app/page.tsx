@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Wordmark } from "@/components/wordmark";
 import ClipCutter from "@/features/video/components/editor/clip-cutter";
 import { useVideoControl } from "@/features/video/hooks/use-video-control";
-import useSession from "@/hooks/useSession";
+import useSession from "@/hooks/use-session";
 import { BRAND_DESCRIPTOR } from "@/lib/brand";
 import { cn } from "cn";
 import { useRef, useState } from "react";

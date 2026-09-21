@@ -2,7 +2,7 @@
 
 import EmptyState from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
-import useSession from "@/hooks/useSession";
+import useSession from "@/hooks/use-session";
 import { UserRound } from "lucide-react";
 import Link from "next/link";
 import React from "react";

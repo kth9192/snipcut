@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import Toast from "./Toast";
+import Toast from "./toast";
 import { useSystemStore } from "@/stores/systemStore";
 
 const AUTO_DISMISS_MS = 1500;

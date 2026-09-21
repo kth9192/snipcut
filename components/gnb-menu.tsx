@@ -1,12 +1,12 @@
 "use client";
 
-import useSession from "@/hooks/useSession";
+import useSession from "@/hooks/use-session";
 import { MY_CONTENT_LINKS, PROFILE_LINK, ACCOUNT_LINK } from "@/lib/gnb-navs";
 import { LogOut, Menu } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import CuratorAvatar from "./curator-avatar";
-import GoogleButton from "./googleButton";
+import GoogleButton from "./google-button";
 import CustomSpinner from "./spinner";
 import { Button } from "./ui/button";
 import {

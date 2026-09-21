@@ -1,6 +1,6 @@
 import { useSystemStore } from "@/stores/systemStore";
 import axios, { AxiosError } from "axios";
-import { authClient } from "./authClient";
+import { authClient } from "./auth-client";
 import type { ApiErrorBody } from "./api";
 
 export const instance = axios.create({

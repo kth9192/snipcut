@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CircleCheck } from "lucide-react";
-import { authClient } from "@/lib/authClient";
+import { authClient } from "@/lib/auth-client";
 import { useSystemStore } from "@/stores/systemStore";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";

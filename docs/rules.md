@@ -50,7 +50,7 @@
 | [R10](rules/workflow-and-verification.md#r10) | 바깥 시스템 | — | 원칙의 사례 — 해당 조건에서만 참고 |
 | [R11](rules/tooling-and-dependencies.md#r11) | 취약점 대응 | `package.json` `pnpm-lock.yaml` | 조건부 결정 — 해당 조건에서만 참고 |
 | [R12](rules/tooling-and-dependencies.md#r12) | 도구 출력 읽기 | — | 원칙의 사례 — 해당 조건에서만 참고 |
-| [R13](rules/data-and-boundaries.md#r13) | 캐시·사용자 경계 | `features/video/api/*` `hooks/useSession.ts` | 조건부 결정 — 해당 조건에서만 참고 |
+| [R13](rules/data-and-boundaries.md#r13) | 캐시·사용자 경계 | `features/video/api/*` `hooks/use-session.ts` | 조건부 결정 — 해당 조건에서만 참고 |
 | [R14](rules/workflow-and-verification.md#r14) | 비용 판단 | — | 사례 — 해당 조건에서만 참고 |
 | [R15](rules/workflow-and-verification.md#r15) | 세는 검사·0건 | `scripts/*-check.mjs` | 원칙의 사례 — 해당 조건에서만 참고 |
 | [R16](rules/tooling-and-dependencies.md#r16) | 문서 규칙의 기계화 | `scripts/docs-check.mjs` | 조건부 결정·정정 — 해당 조건에서만 참고 |
@@ -59,12 +59,12 @@
 | [R19](rules/tooling-and-dependencies.md#r19) | 잉여 필드·객체 리터럴 | `app/api/**/route.ts` `app/sitemap.ts` `app/clip/[id]/page.tsx` `app/curator/[id]/page.tsx` `scripts/*.ts` `features/video/api/*.ts` | 기술 관측 — 해당 조건에서만 참고 |
 | [R20](rules/data-and-boundaries.md#r20) | 응답 경계 배선 | `app/api/**/route.ts` `lib/api.ts` `features/video/api/*.ts` | 조건부 결정 — 해당 조건에서만 참고 |
 | [R21](rules/ui-and-browser.md#r21) | 선언과 배선 | `app/globals.css` | 기술 사례·정정 — 해당 조건에서만 참고 |
-| [R22](rules/data-and-boundaries.md#r22) | auth 경계와 서버 재실행 | `hooks/useSession.ts` | 조건부 결정 — 해당 조건에서만 참고 |
+| [R22](rules/data-and-boundaries.md#r22) | auth 경계와 서버 재실행 | `hooks/use-session.ts` | 조건부 결정 — 해당 조건에서만 참고 |
 | [R23](rules/ui-and-browser.md#r23) | 화면에 닿는 선언 | `features/**/*.tsx` `components/**/*.tsx` `app/globals.css` | 기술 사례 — 해당 조건에서만 참고 |
 | [R24](rules/ui-and-browser.md#r24) | 브라우저 실측 | `features/video/components/detail/clip-timebar.tsx` `features/video/components/editor/playhead-marker.tsx` | 관측 사례 — 해당 조건에서만 참고 |
 | [R25](rules/ui-and-browser.md#r25) | 오버레이와 스크롤 | `components/gnb.tsx` `components/gnb-menu.tsx` `components/ui/sheet.tsx` | 조건부 결정 — 해당 조건에서만 참고 |
 | [R26](rules/workflow-and-verification.md#r26) | plan 기록을 승인으로 오인 | — | 철회된 처방·합의 정정 — 목적 해석으로 합의를 변경하지 않음 |
-| [R27](rules/ui-and-browser.md#r27) | 정적 프리렌더와 세션 UI | `hooks/useSession.ts` `app/page.tsx` `app/layout.tsx` | 기술 사례·정정 — 해당 조건에서만 참고 |
+| [R27](rules/ui-and-browser.md#r27) | 정적 프리렌더와 세션 UI | `hooks/use-session.ts` `app/page.tsx` `app/layout.tsx` | 기술 사례·정정 — 해당 조건에서만 참고 |
 | [R28](rules/workflow-and-verification.md#r28) | squash 머지와 merge-base | — | 기술 관측·조건부 결정 — 해당 조건에서만 참고 |
 | [R29](rules/data-and-boundaries.md#r29) | Prisma `where`의 `undefined` | `app/api/**/route.ts` `app/**/page.tsx` | 기술 사례·인증 우회 — 세션 스코프 조회(라우트·서버 페이지)에서 확인 |
 | [R30](rules/workflow-and-verification.md#r30) | 빌드에 거는 검사의 자료 | `scripts/*-check.mjs` `package.json` | 기술 관측·조건부 결정 — 해당 조건에서만 참고 |

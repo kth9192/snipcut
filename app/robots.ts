@@ -1,4 +1,4 @@
-import { APP_URL } from "@/lib/appUrl";
+import { APP_URL } from "@/lib/app-url";
 import type { MetadataRoute } from "next";
 
 /**

@@ -8,7 +8,7 @@ import { usePublicClipList } from "@/features/video/api/public-list";
 import ClipCard from "@/features/video/components/grid/clip-card";
 import ClipListFilter from "@/features/video/components/grid/clip-list-filter";
 import { ExploreQuery } from "@/features/video/types/video";
-import useSession from "@/hooks/useSession";
+import useSession from "@/hooks/use-session";
 import { Clapperboard, Pencil, SearchXIcon, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { CuratorProfile } from "../types/curator";
