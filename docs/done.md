@@ -131,3 +131,4 @@
 | [새로 자르기 — 고치기가 아니라 만들기 (2026-09-18)](done/2026-09.md#recut) | 「09-16 합의」 정정·기각 아홉(수명주기·홈 경유·딥링크·모드·모달·복사·카드 입구·`videoUrl` 제거·`clipId` 가드)·`t` 0/21 실측 |
 | [🏁 저장 주소 정규화 — 요청을 `youtubeId`로 (2026-09-18)](done/2026-09.md#save-url-normalize) | 스키마 둘 기각(과대평가 정정)·문구 하나로 합침·`tsc`가 못 잡은 필드 누락·`t=90` 저장 실측 |
 | [스킬을 경로로 읽기로 했다 — 자동 발견을 포기한 대가 (2026-09-21)](done/2026-09.md#skill-location) | 08-26 `--copy` 처방을 뒤집은 이유·11일간 죽어 있던 실측·`shadcn` `allowed-tools` 사문화·검사 I의 위치 기각과 R15 반증 둘 |
+| [아바타 — 구글 프로필 사진을 기각했다 (2026-09-21)](done/2026-09.md#avatar-google-picture-rejected) | 교차 추적이 기각 사유·저장소/마이그레이션 불필요였던 비용 정정·`profile` 한 단어면 자동 저장·`updateUserInfoOnLink` 닉네임 재굴림 함정·「가져오되 저장 안 함」 기각·`picture` never guaranteed·URL 수명 미확정 |
