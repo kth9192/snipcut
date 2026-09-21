@@ -42,7 +42,6 @@ function ClipCutter({
     currentMin,
     currentMax,
     videoUrl,
-    title,
     setCurrentMin,
     setCurrentMax,
   } = useVideoStore((state) => state);
@@ -61,8 +60,6 @@ function ClipCutter({
     editable: true,
     onOpenShortcutHelp: () => setIsShortcutHelpOpen((prev) => !prev),
   });
-
-  const headline = heading || title;
 
   const save = (name: string) => {
     saveClip(name, () => {
@@ -95,12 +92,12 @@ function ClipCutter({
         <h2
           className={cn(
             "min-w-0 flex-1 truncate text-center",
-            headline
+            heading
               ? "display text-xl text-foreground"
               : "text-base font-medium text-muted-foreground",
           )}
         >
-          {headline || "원하는 구간을 지정하고 저장해 보세요"}
+          {heading || "원하는 구간을 지정하고 저장해 보세요"}
         </h2>
         <ShortcutHelpDialog
           isOpen={isShortcutHelpOpen}

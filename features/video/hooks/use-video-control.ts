@@ -11,7 +11,6 @@ export function useVideoControl() {
     currentMin,
     currentMax,
     videoUrl,
-    clipId,
     fullLeng,
     setVideoUrl,
     setCurrentMin,
@@ -37,7 +36,7 @@ export function useVideoControl() {
 
     if (searchParams.get("t")) {
       setCurrentMin(parseInt(searchParams.get("t")!));
-      if (!clipId) setCurrentMax(duration);
+      setCurrentMax(duration);
     } else if (searchParams.get("start") || searchParams.get("end")) {
       setCurrentMin(min);
       setCurrentMax(max);

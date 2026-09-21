@@ -12,7 +12,6 @@ const getCurator = cache(async (id: string) =>
     select: {
       id: true,
       name: true,
-      image: true,
       description: true,
       _count: { select: { videos: { where: { isPublic: true } } } },
     },
