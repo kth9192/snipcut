@@ -379,6 +379,14 @@ const LOCK = "skills-lock.json";
 
 function checkSkillFiles() {
   if (TARGET) return;
+  // ⚠️ CI에서는 안 돈다 — 실물은 gitignore 대상이라 clone엔 애초에 없다(`.gitignore`
+  // 「설치된 스킬」). 「작업본에 살아 있나」는 개발 PC의 불변식인데 이 검사가 build에
+  // 걸려 있어 배포가 100% 실패했다(2026-09-21 Vercel 실측 — 등재된 셋 전부 없음으로
+  // exit 2). 건너뛴 사실은 로그에 남긴다 — 조용한 통과는 검사가 죽은 것과 같다(R15).
+  if (process.env.CI) {
+    console.log("검사 I 건너뜀 — CI에는 스킬 실물이 없다(설계상)");
+    return;
+  }
   let names;
   try {
     names = Object.keys(JSON.parse(read(LOCK))?.skills ?? {});
