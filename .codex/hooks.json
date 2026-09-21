@@ -6,6 +6,10 @@
         "hooks": [
           {
             "type": "command",
+            "command": "node scripts/doc-review-check.mjs --touch"
+          },
+          {
+            "type": "command",
             "command": "node scripts/docs-check.mjs --post-edit"
           },
           {
