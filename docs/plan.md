@@ -80,6 +80,6 @@
 | 스피너 통합 · `(public)` 라우트 그룹 · 슬라이더 썸 포커스와 방향키 동시발화 | — |
 | 홈 — `t=` 주소면 다녀올 때 끝 핸들이 영상 끝으로 돌아간다 | 플레이어가 다시 마운트되며 `handleDuration`의 `t` 분기가 `setCurrentMax(duration)`을 또 부른다(2026-09-18 관측, 기존 동작). 사용자 불편이 나오면. `clipId` 가드는 2026-09-21 스토어 정리에서 제거했다(쓰는 쪽이 0이라 항상 참이었다). 재개하면 억제 수단을 새로 만든다 |
 | `convertSliderFormat` zero-pad — 1분 이상과 미만이 다르다 | 변경 시 계측 주석·슬라이더 라벨·`test/time.test.ts` 기대값을 함께 본다 |
-| audit 잔여 22건 — 런타임 도달 여부로 나눈다 | 런타임 경로에 닿는 게 확인되거나 critical이 뜨면. 2026-09-21 기준 high 11 · moderate 11이며 전부 전이 의존이다(`fast-uri` 4 · `ip-address` 3 · `hono` 3 · `qs` 2 · `mysql2` 2 · `browserslist` 2 · 그 외 6). `vitest` 계열은 테스트 전용, `hono`는 `@prisma/client → prisma → @prisma/dev` 경유다. **개수를 위험도로 읽지 않는다** |
+| override 바닥값 재점검 | `pnpm audit`이 **이미 override가 있는 패키지**를 다시 들고 올 때. 그건 새 취약점이 아니라 바닥값이 낡았다는 신호다(2026-09-21에 `hono`·`fast-uri`·`js-yaml` 셋이 그랬다). 상위가 해소선을 넘어선 줄은 지워 부채를 턴다 |
 | eslint 9 → 10 | `eslint-plugin-react`가 eslint 10을 지원하거나 `eslint-config-next`가 그 의존을 뗄 때. 2026-09-21 실측: 직접 peer 셋(`next`·`react-hooks`·`typescript-eslint`)은 이미 10을 허용하지만, 전이 의존인 `eslint-plugin-react` **최신(7.37.5)이 peer `^9.7`**이고 제거된 `context.getFilename()`을 불러 10.11.0에서 즉시 터진다. **직접 peer만 보면 오답이 나온다** |
 | `font-mono` 재발 감시 | 금지 클래스 검사가 이걸 안 본다 — 재발하면 수동 확인 |
