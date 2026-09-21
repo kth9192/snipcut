@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "cn";
 import { CircleQuestionMark, Scissors, Volume2, VolumeX } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useVideoControl } from "../../hooks/use-video-control";
 import useVideoHotkeys from "../../hooks/use-video-hotkeys";
 import { useVideoStore } from "../../stores/use-video-store";
@@ -15,6 +15,8 @@ import PlayheadMarker from "./playhead-marker";
 import ShortcutHelpDialog from "./shortcut-help-dialog";
 import Slider from "./slider";
 import TimeReadout from "./time-readout";
+import { useRouter } from "next/navigation";
+import { Route } from "next";
 
 const Player = dynamic(() => import("@/features/video/components/player"), {
   ssr: false,
@@ -23,9 +25,18 @@ const Player = dynamic(() => import("@/features/video/components/player"), {
 interface ClipCutterProps {
   isLoggedIn: boolean;
   isLoading: boolean;
+  heading?: string;
+  source?: { videoUrl: string; startAt: number; endAt: number };
+  savedHref?: Route;
 }
 
-function ClipCutter({ isLoggedIn, isLoading }: ClipCutterProps) {
+function ClipCutter({
+  isLoggedIn,
+  isLoading,
+  heading,
+  source,
+  savedHref,
+}: ClipCutterProps) {
   const {
     fullLeng,
     currentMin,
@@ -36,6 +47,7 @@ function ClipCutter({ isLoggedIn, isLoading }: ClipCutterProps) {
     setCurrentMax,
   } = useVideoStore((state) => state);
 
+  const router = useRouter();
   const [isShortcutHelpOpen, setIsShortcutHelpOpen] = useState(false);
   const playerRef = useRef<HTMLVideoElement | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -50,24 +62,45 @@ function ClipCutter({ isLoggedIn, isLoading }: ClipCutterProps) {
     onOpenShortcutHelp: () => setIsShortcutHelpOpen((prev) => !prev),
   });
 
+  const headline = heading || title;
+
   const save = (name: string) => {
     saveClip(name, () => {
+      if (savedHref) return router.push(savedHref);
       if (inputRef.current) inputRef.current.value = "";
     });
   };
 
+  useEffect(() => {
+    const src = source?.videoUrl;
+    const from = source?.startAt;
+    const to = source?.endAt;
+
+    if (src === undefined || from === undefined || to === undefined) return;
+
+    const { reset, setVideoUrl, setCurrentMin, setCurrentMax } =
+      useVideoStore.getState();
+
+    reset();
+    setVideoUrl(src);
+    setCurrentMin(from);
+    setCurrentMax(to);
+
+    return () => reset();
+  }, [source?.videoUrl, source?.startAt, source?.endAt]);
+
   return (
     <section className="flex w-full max-w-xl flex-col items-center gap-6 rounded-2xl border border-border/70 bg-card p-8">
-      <div className="flex items-center gap-2">
+      <div className="flex w-full min-w-0 items-center gap-2">
         <h2
           className={cn(
-            "w-full truncate text-center",
-            title
+            "min-w-0 flex-1 truncate text-center",
+            headline
               ? "display text-xl text-foreground"
               : "text-base font-medium text-muted-foreground",
           )}
         >
-          {title || "원하는 구간을 지정하고 저장해 보세요"}
+          {headline || "원하는 구간을 지정하고 저장해 보세요"}
         </h2>
         <ShortcutHelpDialog
           isOpen={isShortcutHelpOpen}
