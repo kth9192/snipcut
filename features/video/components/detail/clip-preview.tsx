@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { ClipboardIcon } from "lucide-react";
+import { ClipboardIcon, Scissors } from "lucide-react";
 import { useState } from "react";
 import { useToggleClipPublic } from "../../api/clip-list";
 import { useCopyToast } from "../../hooks/use-copy-toast";
@@ -9,6 +9,7 @@ import { ClipAuthor, Video } from "../../types/video";
 import ClipMeasureBar from "./clip-measure-bar";
 import ClipStage from "./clip-stage";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 interface ClipPreviewProps {
   clip: Video & { user: ClipAuthor };
@@ -108,9 +109,17 @@ function ClipPreview({ clip }: ClipPreviewProps) {
           />
         </div>
 
-        <Button variant={"ghost"} size="sm" onClick={handleShare}>
-          <ClipboardIcon /> {isPublic ? "링크 복사" : "공개하고 링크 복사"}
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button variant={"ghost"} size="sm" asChild>
+            <Link href={`/me/clips/${String(clip.id)}/recut`}>
+              <Scissors />
+              새로 자르기
+            </Link>
+          </Button>
+          <Button variant={"ghost"} size="sm" onClick={handleShare}>
+            <ClipboardIcon /> {isPublic ? "링크 복사" : "공개하고 링크 복사"}
+          </Button>
+        </div>
       </div>
     </div>
   );

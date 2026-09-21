@@ -2,7 +2,6 @@ import { VideoRequestSchema } from "@/features/video/types/video";
 import { ApiError } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import client from "@/lib/db";
-import { extractYoutubeId } from "@/lib/youtube";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -28,16 +27,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { name, startAt, endAt, videoUrl, duration } = parsed.data;
+    const { name, startAt, endAt, youtubeId, duration } = parsed.data;
 
     await client.video.create({
       data: {
         name,
         startAt,
         endAt,
-        videoUrl,
+        videoUrl: `https://www.youtube.com/watch?v=${youtubeId}`,
         duration,
-        youtubeId: extractYoutubeId(videoUrl),
+        youtubeId,
         user: {
           connect: { id: session.user.id },
         },

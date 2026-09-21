@@ -142,8 +142,9 @@ function MyClipCard({ clip }: MyClipProps) {
                   <MoreHorizontalIcon />
                 </Button>
               </DropdownMenuTrigger>
-              {/* 「편집」 항목은 두지 않는다 — 카드를 누르면 편집기가 아니라 미리보기로
-              가고, 편집 진입은 그 화면 안에 모으기로 했다(2026-09-16). */}
+              {/* 「편집」 항목은 두지 않는다 — 카드를 누르면 편집기가 아니라 미리보기로 가고,
+            「새로 자르기」 진입은 그 화면 안에 모은다(2026-09-17). 범위는 `product.md`
+            「재편집은 열지 않는다」. */}
               <DropdownMenuContent align="end">
                 {/* 문구가 **누르기 전에** 공개 전환을 예고한다 — 아이콘엔 이 말을
                 걸 자리가 없어서 공유가 메뉴 안에 있는 것이다(`docs/done/2026-09.md` 「공유를 메뉴 안으로」). */}

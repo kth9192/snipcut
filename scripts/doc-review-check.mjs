@@ -2,7 +2,7 @@
 // 완료 게이트. 내용 검토는 스킬이 맡고, 이 도구는 현재 파일과 검증 기록의 일치를 확인한다.
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync, existsSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,6 +11,7 @@ const mode = process.argv[2] ?? "--snapshot";
 const local = path.join(ROOT, ".doc-review");
 const reportFile = path.join(local, "review.json");
 const receiptFile = path.join(local, "receipt.json");
+const touchFile = path.join(local, "touched.json");
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const split = (value) => value.split("\0").filter(Boolean);
 const relevant = (file) => !file.startsWith(".doc-review/") &&
@@ -61,6 +62,13 @@ function checkReport(state) {
   return hash(raw);
 }
 
+// 현재 내용이 이미 검증된 상태인지만 본다. 없거나 어긋나면 false, 판단은 호출부가 한다.
+function verified(state) {
+  if (!existsSync(receiptFile) || !existsSync(reportFile)) return false;
+  const receipt = JSON.parse(readFileSync(receiptFile, "utf8"));
+  return receipt.fingerprint === state.fingerprint && receipt.reportHash === hash(readFileSync(reportFile));
+}
+
 function checks() {
   for (const script of ["scripts/docs-check.mjs", "scripts/design-check.mjs"]) {
     const result = spawnSync(process.execPath, [path.join(ROOT, script), "--all"], {
@@ -71,7 +79,14 @@ function checks() {
 }
 
 async function main() {
-  if (!["--snapshot", "--verify", "--stop", "--start"].includes(mode)) throw new Error("사용법: node scripts/doc-review-check.mjs --snapshot|--verify|--stop|--start");
+  if (!["--snapshot", "--verify", "--stop", "--start", "--touch"].includes(mode)) throw new Error("사용법: node scripts/doc-review-check.mjs --snapshot|--verify|--stop|--start|--touch");
+  if (mode === "--touch") {
+    // 편집 훅이 남기는 표식. 이 표식이 있어야 Stop이 완료 게이트를 건다.
+    mkdirSync(local, { recursive: true });
+    writeFileSync(touchFile, JSON.stringify({ at: new Date().toISOString() }));
+    console.log("{}");
+    return;
+  }
   if (mode === "--start") {
     snapshot(true); // 최초 기준 HEAD를 편집 전에 보존한다. 다른 세션의 기준을 덮지 않는다.
     console.log("{}");
@@ -98,18 +113,29 @@ async function main() {
     console.log("{}");
     return;
   }
+  if (mode === "--stop" && !existsSync(touchFile)) {
+    // 이번 턴에 편집 훅이 돌지 않았다. 남이 작업 중인 변경으로 턴을 막지 않고 알리기만 한다.
+    if (verified(state)) {
+      console.log("{}");
+      return;
+    }
+    const notice = `[문서 완료 게이트] 이번 턴 편집 없음. 미검증 변경 ${state.changed.length}건: ${state.changed.join(", ")}`;
+    console.error(notice);
+    console.log(JSON.stringify({ systemMessage: notice }));
+    return;
+  }
   // Stop도 직접 실행한다. 수동 실행을 잊어도 검사 실패는 완료를 막는다.
   checks();
-  const reportHash = mode === "--verify" ? checkReport(state) : hash(readFileSync(reportFile));
+  const reportHash = mode === "--verify" ? checkReport(state) : null;
   if (snapshot().fingerprint !== state.fingerprint) throw new Error("검사 도중 파일이 바뀌었습니다. 다시 검토하세요.");
   if (mode === "--verify") {
     mkdirSync(local, { recursive: true });
     writeFileSync(receiptFile, JSON.stringify({ fingerprint: state.fingerprint, head: state.head, reportHash, at: new Date().toISOString() }, null, 2));
+    if (existsSync(touchFile)) rmSync(touchFile); // 검증했으므로 다음 편집 전까지 게이트를 내린다.
     console.log("문서 검토 기록과 정적 검사 통과. 이후 수정하면 재검증이 필요합니다.");
     return;
   }
-  const receipt = JSON.parse(readFileSync(receiptFile, "utf8"));
-  if (receipt.fingerprint !== state.fingerprint || receipt.reportHash !== reportHash) throw new Error("현재 변경에 대한 검증 기록이 없습니다. --verify를 실행하세요.");
+  if (!verified(state)) throw new Error("현재 변경에 대한 검증 기록이 없습니다. --verify를 실행하세요.");
   console.log("{}");
 }
 

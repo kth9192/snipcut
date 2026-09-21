@@ -1,6 +1,7 @@
 import { useUploadClip } from "@/features/video/api/clip-list";
 import { useVideoStore } from "@/features/video/stores/use-video-store";
 import { VideoRequestSchema } from "@/features/video/types/video";
+import { extractYoutubeId } from "@/lib/youtube";
 import { useSystemStore } from "@/stores/systemStore";
 
 export function useVideoControl() {
@@ -49,14 +50,20 @@ export function useVideoControl() {
   const saveClip = (name: string, onSave?: () => void) => {
     // 순서가 동작이다 — 정렬하지 말 것. 인과 사슬의 바깥부터 고른다(영상 → 길이 → 이름 → 구간).
     // 길이를 못 읽으면 endAt도 같이 0이라, issues[0]은 뿌리가 아니라 사슬 끝을 준다.
-    const CAUSE_PRIORITY = ["videoUrl", "duration", "name", "startAt", "endAt"];
+    const CAUSE_PRIORITY = [
+      "youtubeId",
+      "duration",
+      "name",
+      "startAt",
+      "endAt",
+    ];
 
     // 네트워크 전 선검증 — 흔한 케이스(빈 이름 등)는 왕복 없이 즉시 피드백
     const parsed = VideoRequestSchema.safeParse({
       name,
       startAt: currentMin,
       endAt: currentMax,
-      videoUrl,
+      youtubeId: extractYoutubeId(videoUrl) ?? "",
       // 조건 없이 보낸다 — 못 읽었으면 0이 가서 스키마가 막고 이유를 말한다. 예전처럼
       // 필드를 빼면 검증을 통과해버려 상한도 같이 우회됐다.
       duration: Math.round(fullLeng),

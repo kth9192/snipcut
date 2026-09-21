@@ -20,25 +20,10 @@
 
 | 순위 | 항목 | 상태·착수 조건 |
 |---|---|---|
-| 2-A | 내 클립 카드 — 나가는 길이 없다 | 카드는 섰다(2026-09-15). 미리보기도 섰다(2026-09-17). 잔여 — 새로 자르기(착수 가능) |
-| — | 저장 주소 정규화 | 착수 가능. 새로 자르기와 독립 |
 | 관찰 | 홈 목록의 자리 | ✅ **둘 다 철거했다**(2026-09-16). 변화를 보는 중 · 「첫 화면이 비어 있다」 재개방 판정이 남았다 |
 | 3 | 시드 콘텐츠 — 잔여 | K-pop 후보 선정 대기. DB 반영은 별도 승인 |
 | 5 | 응답 계층 — 구속력 | 타입 인자·`meta` 필수화 끝(2026-09-18). B·C·D는 각자 재개 조건 |
 | 6 | 아바타 변경 | 요구 확인 대기 |
-
-## 내 클립 카드 — 나가는 길이 없다
-
-**합의한 범위 (2026-09-14)** — `/me/clips`는 **그리드로 가고 관리 기능을 카드에 올린다.** `/me` 전용 카드를 새로 만들어 공개 토글·공유·삭제·편집 진입을 담고, 탐색용 카드는 `/explore` 전용으로 남긴다. 구현은 사용자, 조사·설계·검증은 에이전트(AGENTS.md).
-
-**진행** — 카드는 `MyClipCard`로 섰다. 공개 토글(스위치 하나)·공유·삭제가 `⋯` 메뉴에 들어갔고, 좋아요는 받은 수를 `ThumbsUp`으로 그린다. 기각 여섯·아이콘 축 판정·`<Link>` 중첩 실측은 `done.md` 「내 클립 카드 — 형태를 정하며 기각한 여섯」, 메뉴 경위는 「공유를 메뉴 안으로」.
-카드의 썸네일·제목에서 소유자 미리보기 `/me/clips/[id]`로 간다(2026-09-17). 카드 클릭의 답은 「보기」다. 기각·실측은 `done.md` 「내 클립 미리보기」.
-
-**잔여.**
-
-- **새로 자르기** — 착수 가능(2026-09-18). 범위는 `product.md` 「재편집은 열지 않는다」, 기각·실측은 `done.md` 「새로 자르기」.
-
-**감시 경로** — `app/page.tsx` · `app/me/clips/page.tsx` · `app/me/clips/[id]/page.tsx` · `features/video/components/detail/clip-preview.tsx` · `features/video/components/grid/clip-card-list.tsx` · `features/video/components/grid/clip-card.tsx` · `features/video/components/grid/my-clip-card.tsx`
 
 ## 홈 목록의 자리
 
@@ -50,19 +35,9 @@
 - **비로그인 첫 화면이 얼마나 비는가.** 헤더 + URL 줄 + **회색 프레임과 0초 슬라이더**가 됐다. 2026-09-08에 닫은 「홈 — 첫 화면이 비어 있다」를 **다시 열지**가 여기서 갈린다 — 다만 그때와 달리 URL 줄과 안내 문구가 위에 있다.
 - **저장한 클립을 보러 `/me/clips`로 가는가.** 안 간다면 토스트가 그 일까지 하고 있다는 뜻이다.
 
-⚠️ **스토어 필드 둘에 쓰는 쪽이 없어졌다** — `loadClip`이 사라지며 `clipId`·`videoTitle`의 호출자가 0이다. 정리할지는 미정이고, **새로 자르기를 열면 둘 다 다시 쓴다.** 파급은 `done.md` 「시연 목록 철거」.
+⚠️ **스토어 필드 둘에 쓰는 쪽이 없다** — `loadClip`이 사라지며 `clipId`·`title`의 호출자가 0이 됐고, **새로 자르기를 열고도 그대로다**(2026-09-21 확인). `title`은 recut 제목 줄을 `heading` prop으로 받아 안 썼다 — `Video`에 원본 영상 제목 열이 없어 채울 값이 없다. `clipId`는 `handleDuration`의 `t=` 분기에서만 쓰이는데 저장된 주소가 정규형이라 그 분기를 안 탄다. 정리할지는 미정이다. 파급은 `done.md` 「시연 목록 철거」.
 
 **감시 경로** — `app/page.tsx` · `features/video/hooks/use-video-control.ts`
-
-## 저장 주소 정규화
-
-**열린 것** — 홈 저장이 붙여넣은 주소를 그대로 `videoUrl`에 넣는다. `t=`가 붙으면 `startAt`과 다른 시작점이 한 행에 남는다. 시드는 이미 `youtubeId`로 만든 정규 주소를 쓴다.
-
-**실측 (2026-09-18)** — 21행 중 `t`·`start`·`end` 0. 쓰기 경로상 `youtubeId`는 null이 될 수 없다.
-
-**착수 조건** — 바로.
-
-**감시 경로** — `app/api/video/route.ts`
 
 ## 시드 콘텐츠 — 잔여
 
@@ -115,6 +90,7 @@
 | M → N (집계 히트맵 → 시맨틱 검색) | 클립 축적이 선행한다. 재평가 기준은 `product.md` |
 | 커스텀 도메인 | 변경 요구가 나오면. `metadataBase` 자동 도출이라 시급하지 않다 |
 | 스피너 통합 · `(public)` 라우트 그룹 · 슬라이더 썸 포커스와 방향키 동시발화 | — |
+| 홈 — `t=` 주소면 다녀올 때 끝 핸들이 영상 끝으로 돌아간다 | 플레이어가 다시 마운트되며 `handleDuration`의 `t` 분기가 `setCurrentMax(duration)`을 또 부른다(2026-09-18 관측, 기존 동작). 사용자 불편이 나오면 |
 | `convertSliderFormat` zero-pad — 1분 이상과 미만이 다르다 | 변경 시 계측 주석·슬라이더 라벨·`test/time.test.ts` 기대값을 함께 본다 |
 | kebab 이관 3차 | 대상은 `components/googleButton.tsx` · `components/Toast.tsx` · `hooks/useSession.ts` · `lib/appUrl.ts` · `lib/authClient.ts`. `stores/systemStore.ts`는 유지 합의. Windows 대소문자 개명은 git 추적 확인(선례 `5600127`·`fb166e6`) |
 | eslint 9 → 10 | 상류 peer가 풀렸는지 설치된 버전으로 재확인(R12) |

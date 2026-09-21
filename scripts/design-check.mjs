@@ -8,7 +8,7 @@
 // 계약: 위반은 stderr + exit 2. Claude Code는 exit 2일 때만 stderr를 모델 컨텍스트로
 // 되돌려준다 — exit 0으로 출력하면 아무도 읽지 않는다(`rules.md` R12).
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -364,6 +364,51 @@ function checkPageTitle() {
     fail("H", "className이 붙은 `<h1`을 하나도 못 찾았다 — 검사가 죽었다");
 }
 
+// ── 검사 I — skills-lock.json ↔ .agents/skills/ 실물 ─────────────────
+//
+// 2026-09-10에 `.claude/skills/`의 실물이 통째로 사라졌고 **11일 동안 아무도 몰랐다.**
+// 벤더 스킬은 gitignore 대상이라 git이 안 지킨다 — lock만 정본이고 실물은 산출물이라
+// 조용히 증발한다. 방향층 출처가 없어져도 검사는 계속 통과하므로 여기서 본다.
+//
+// ⚠️ 대상은 **lock에 등재된 것**뿐이다. `doc-review`는 손으로 쓴 추적 대상이라 git이
+// 이미 지킨다 — 여기 넣으면 중복이다.
+// ⚠️ `--post-edit`에서는 안 돈다(위 `.tsx|.css` 필터에서 이미 빠진다). 저장소 상태의
+// 불변식이지 이번 편집의 결과가 아니라서, 매 편집에 끼면 방금 만든 위반이 묻힌다.
+
+const LOCK = "skills-lock.json";
+
+function checkSkillFiles() {
+  if (TARGET) return;
+  // ⚠️ CI에서는 안 돈다 — 실물은 gitignore 대상이라 clone엔 애초에 없다(`.gitignore`
+  // 「설치된 스킬」). 「작업본에 살아 있나」는 개발 PC의 불변식인데 이 검사가 build에
+  // 걸려 있어 배포가 100% 실패했다(2026-09-21 Vercel 실측 — 등재된 셋 전부 없음으로
+  // exit 2). 건너뛴 사실은 로그에 남긴다 — 조용한 통과는 검사가 죽은 것과 같다(R15).
+  if (process.env.CI) {
+    console.log("검사 I 건너뜀 — CI에는 스킬 실물이 없다(설계상)");
+    return;
+  }
+  let names;
+  try {
+    names = Object.keys(JSON.parse(read(LOCK))?.skills ?? {});
+  } catch (error) {
+    fail("I", `${LOCK}을 읽지 못했다 — ${error.message}`);
+    return;
+  }
+  // 0건 통과를 막는다(R15) — lock이 비면 아래 루프는 영원히 침묵한다.
+  if (names.length === 0) {
+    fail("I", `${LOCK}에 등재된 스킬이 0개다 — 검사가 죽었다`);
+    return;
+  }
+  for (const name of names) {
+    const rel = `.agents/skills/${name}/SKILL.md`;
+    if (!existsSync(path.join(ROOT, rel)))
+      fail(
+        "I",
+        `${rel} 가 없다. ${LOCK}은 \`${name}\`이 설치돼 있다고 말한다 — \`npx skills experimental_install\`로 되살리거나 lock에서 지운다`,
+      );
+  }
+}
+
 // ── 훅 배선 ─────────────────────────────────────────────────────────
 
 async function hookInput() {
@@ -429,6 +474,7 @@ checkFocusRingTransition(); // E
 checkOgPalette(); // F
 checkFocusRingShape(); // G
 checkPageTitle(); // H
+checkSkillFiles(); // I
 
 if (violations.length > 0) {
   console.error(

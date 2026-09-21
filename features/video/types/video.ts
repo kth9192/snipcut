@@ -1,4 +1,4 @@
-import { extractYoutubeId, YOUTUBE_MAX_UPLOAD_SEC } from "@/lib/youtube";
+import { VIDEO_ID_RE, YOUTUBE_MAX_UPLOAD_SEC } from "@/lib/youtube";
 import { z } from "zod";
 
 // 응답 형태의 정본은 **스키마**이고 타입은 z.infer로 뽑는다. 인터페이스와 스키마를
@@ -45,11 +45,9 @@ export const VideoRequestSchema = z
     name: z.string().trim().min(1).max(100),
     startAt: z.number().nonnegative(),
     endAt: z.number().positive(),
-    videoUrl: z
-      .url({ error: "영상을 먼저 불러와 주세요" })
-      .refine((url) => extractYoutubeId(url) !== null, {
-        error: "영상 하나를 지정하는 유튜브 주소를 넣어주세요",
-      }),
+    youtubeId: z.string().regex(VIDEO_ID_RE, {
+      error: "영상 하나를 지정하는 유튜브 주소를 넣어주세요",
+    }),
     // 필수다(2026-09-09). 길이를 못 읽었다는 건 **재생 가능한 영상이 아니라는 뜻**이라,
     // 라이브·비공개·삭제·API 미준비가 이 하나로 같이 닫힌다. 라이브를 따로 감지하지
     // 않는 이유가 이것이다. 예전엔 optional이라 클라가 필드를 빼서 저장했고, 그 바람에
