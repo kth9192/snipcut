@@ -41,7 +41,8 @@ next-env.d.ts
 .claude/projects/
 
 # 설치된 스킬 — 정본은 skills-lock.json, 실물은 산출물이라 담지 않는다.
-# 복원은 `skills add … --copy` (experimental_install은 .claude/skills/를 안 만든다 — done.md)
+# 복원은 lock을 읽는 `skills experimental_install`. .agents/skills/만 되살리는데,
+# .claude/skills/는 비워 두기로 했으므로 그게 맞는 동작이다(AGENTS.md 디자인 절).
 /.agents/*
 !/.agents/skills/
 /.agents/skills/*

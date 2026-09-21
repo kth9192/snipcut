@@ -74,6 +74,8 @@
 
 **UI 코드를 제안하기 전** 해당 화면의 제품상 역할, `research.md`의 관련 스타일 제약, 기존 컴포넌트를 확인한다. 디자인 스킬은 일반적인 설계·검토 방법이며 프로젝트의 합의된 선택을 대체하지 않는다. 충돌·예외는 제안에 명시하고, 정적 검사 통과와 화면 검증을 구분한다.
 
+디자인 스킬의 정본은 `.agents/skills/`의 `frontend-design`·`shadcn`·`web-design-guidelines`이며, 자동으로 로드되지 않으므로 해당 작업에서 `SKILL.md`를 경로로 직접 읽는다. 두 벌을 만들지 않도록 `.claude/skills/`는 비워 둔다.
+
 **문서·코드 변경 후 완료 전** `.agents/skills/doc-review/SKILL.md`로 변경된 주장·주석을 검토하고 `node scripts/doc-review-check.mjs --verify`를 실행한다. Stop 게이트는 현재 내용과 검토·검증 기록이 다르면 완료를 막는다. 코드 변경도 주석 검토 대상이며, 내용 판정의 정확성까지 자동 보증하는 것은 아니다. 로컬 기록은 `.doc-review/`에 두고 커밋하지 않는다.
 
 SessionStart에 최초 기준 초기화를 연결했다. 기존 기준은 덮어쓰지 않는다. 훅이 로드되지 않은 환경에서는 편집·커밋 전에 `node scripts/doc-review-check.mjs --start`를 직접 실행한다.
