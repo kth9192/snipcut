@@ -30,7 +30,7 @@
 | 빌드 | `package.json` | **문서·UI 검증용으로 build를 실행하면 DB 마이그레이션이 실행된다.** `design-check`는 빌드에 연결돼 있지만 `docs-check`는 아니다. 두 검사는 각각 `node scripts/design-check.mjs`·`node scripts/docs-check.mjs`로 직접 실행한다. 훅의 범위와 한계는 「검증 경로」 참고 |
 | pnpm overrides·빌드 허용 | `pnpm-workspace.yaml` | 2026-08-03 관측에서 pnpm 11의 package.json 쪽 설정이 적용되지 않았다. 설치 버전 변경 시 실제 해석 결과로 확인한다 |
 | 모듈 경계·훅 명명 | `eslint.config.mjs` | auth/video 상호 임포트와 Zustand 훅 명명은 린트가 맡는다. 공유 관심사는 feature 밖으로 둔다 |
-| 라우트 타입 | `next.config.ts` | typedRoutes 사용. 경로 모음을 만들 때 리터럴 타입을 보존한다. 타입 검사가 화면 동작까지 보증하지는 않는다 |
+| 라우트 타입 | `next.config.ts` | typedRoutes 사용. 경로 모음을 만들 때 리터럴 타입을 보존한다. 타입 검사가 화면 동작까지 보증하지는 않는다. **라우트 파일을 새로 만들면 `.next/types/routes.d.ts`의 `AppRoutes` 유니온이 따라오지 않아** tsc가 그 경로의 `<Link>`를 거부한다 — 화면은 정상 동작한다. `npx next typegen`으로 재생성한다(2026-09-21 실측, next 16.2.12, dev 실행 중) |
 
 **푸시가 곧 마이그레이션이다** — build에 `prisma migrate deploy`가 있고 DB가 배포본과 공유되므로(R18), **프로덕션 배포가 아니라 브랜치 푸시로도 스키마가 바뀐다.** 2026-09-10에 `dev`로 올린 NOT NULL 마이그레이션(`46f48e6`)이 프로덕션 배포 전에 이미 적용돼 있었다 — 적용 주체가 프리뷰 빌드라는 것은 빌드 로그를 대조하지 않아 가설이다. 마이그레이션이 든 커밋은 **푸시 시점이 승인 지점**이다.
 
