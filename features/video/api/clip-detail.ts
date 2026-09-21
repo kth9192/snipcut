@@ -19,7 +19,7 @@ import {
 import { AxiosError } from "axios";
 
 // ── 전송 계층 (axios, 모듈 비공개) ──
-// 타입 인자는 반환 타입이 아니라 **axios 호출에** 붙인다 — 근거는 `rules.md` R12.
+// 타입 인자는 반환 타입이 아니라 **axios 호출에** 붙인다 — 근거는 `rules.md` R20.
 
 const clipDetailFetcher = async (
   id: number,

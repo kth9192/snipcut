@@ -1,0 +1,63 @@
+import { PublicClip } from "../../types/video";
+import { thumbnailUrl } from "@/lib/youtube";
+import Image from "next/image";
+import Link from "next/link";
+import { convertIndicatorFormat } from "../../utils/time";
+import ClipThumbnailFallback from "../clip-thumbnail-fallback";
+import { ThumbsUp } from "lucide-react";
+import { cn } from "cn";
+
+interface ClipCardProps {
+  clip: PublicClip;
+}
+
+function ClipCard({ clip }: ClipCardProps) {
+  const thumbnail = thumbnailUrl(clip.youtubeId);
+
+  return (
+    <li className="flex flex-col group gap-2">
+      <Link
+        href={`/clip/${clip.id}`}
+        className="block overflow-hidden rounded-md transition duration-300 group-hover:-translate-y-0.5 group-hover:scale-[1.02]"
+      >
+        <div className="relative aspect-video w-full overflow-hidden rounded-md bg-background">
+          {thumbnail ? (
+            <Image
+              src={thumbnail}
+              alt={clip.name}
+              fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              className="object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          ) : (
+            <ClipThumbnailFallback />
+          )}
+          <span className="absolute top-2 right-2 rounded bg-scrim px-1.5 py-0.5 text-xs font-medium tabular-nums text-on-media">
+            {convertIndicatorFormat(clip.endAt - clip.startAt)}
+          </span>
+          <div className="flex justify-between items-end w-full bg-linear-to-t from-scrim to-transparent backdrop-blur-md mask-[linear-gradient(to_top,black_40%,transparent)] absolute bottom-0 inset-x-0 pt-8 pb-2 px-3">
+            <span className="font-medium truncate text-on-media ">
+              {clip.name}
+            </span>
+
+            <div className="flex items-center gap-1">
+              <ThumbsUp
+                className={cn(
+                  "size-4 group-hover:scale-[1.03] duration-300",
+                  clip.isLiked
+                    ? "fill-current text-like"
+                    : "text-on-media fill-current",
+                )}
+              />
+              <span className="group-hover:scale-[1.02] duration-300 text-on-media">
+                {clip.likeCount}
+              </span>
+            </div>
+          </div>
+        </div>
+      </Link>
+    </li>
+  );
+}
+
+export default ClipCard;

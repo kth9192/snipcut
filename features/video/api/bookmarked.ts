@@ -1,17 +1,17 @@
 import { videoKeys } from "@/features/video/api/video.keys";
 import { PublicClip } from "@/features/video/types/video";
-import { ApiResponse } from "@/lib/api";
+import { ApiListResponse } from "@/lib/api";
 import instance from "@/lib/axios";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 // ── 전송 계층 (axios, 모듈 비공개) ──
-// 타입 인자는 반환 타입이 아니라 **axios 호출에** 붙인다 — 근거는 `rules.md` R12.
+// 타입 인자는 반환 타입이 아니라 **axios 호출에** 붙인다 — 근거는 `rules.md` R20.
 
 const getBookmarkedList = async (
   cursor: number | null,
-): Promise<ApiResponse<PublicClip[]>> =>
+): Promise<ApiListResponse<PublicClip[]>> =>
   await instance
-    .get<ApiResponse<PublicClip[]>>("/video/bookmarked", {
+    .get<ApiListResponse<PublicClip[]>>("/video/bookmarked", {
       params: {
         ...(cursor != null ? { cursor } : undefined),
       },
@@ -30,7 +30,7 @@ export const useBookmarkedList = () => {
     queryKey: videoKeys.bookmarked(),
     queryFn: ({ pageParam }) => getBookmarkedList(pageParam),
     initialPageParam: null as number | null,
-    getNextPageParam: (last) => last.meta?.nextCursor ?? undefined,
+    getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
     retry: false,
   });
 

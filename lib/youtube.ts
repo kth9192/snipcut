@@ -5,7 +5,7 @@
  * 들어와도 동일한 ID로 수렴시켜 집계(Direction M) 키로 쓸 수 있게 한다.
  * `t` / `list` / `si` 등 부가 파라미터는 무시한다. 매칭 실패 시 null.
  */
-const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+export const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 
 export function extractYoutubeId(input: string): string | null {
   if (!input) return null;
@@ -110,3 +110,16 @@ export const ogThumbnail = async (videoId: string | null) => {
     height: 360,
   };
 };
+
+/**
+ * 유튜브 업로드 최대 길이(초) — 인증 계정 기준 12시간.
+ *
+ * 우리는 이걸 **라이브 판별 휴리스틱**으로 쓴다. 라이브 스트림의 `duration`은
+ * 영상 길이가 아니라 **방송 시작 이후 경과 시간**이라 계속 자라고 이 한도를 넘는다
+ * (실측 2026-09-01: 281시간 43분). ⚠️ `Infinity`가 아니라 **유한한 값**이라
+ * `Number.isFinite`로는 안 걸러진다 — 그게 이 상수가 있는 이유다.
+ *
+ * ⚠️ 12시간 미만 라이브(방송 3시간차 등)는 통과한다. 정확한 판별은 Data API의
+ *    `liveBroadcastContent`가 필요하고, 그게 이 프로젝트에서 Data API를 부를 유일한 이유다.
+ */
+export const YOUTUBE_MAX_UPLOAD_SEC = 12 * 60 * 60;

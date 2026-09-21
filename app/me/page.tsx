@@ -1,17 +1,13 @@
-/* Hallmark · genre: editorial · macrostructure: Long Document (adjusted)
- * theme: project tokens (light · warm-red accent · Pretendard single-face)
- * enrichment: none · nav/footer: owned by app/layout.tsx
- */
 "use client";
 
 import { useRouter } from "next/navigation";
 
 import CuratorAvatar from "@/components/curator-avatar";
-import GoogleButton from "@/components/googleButton";
+import GoogleButton from "@/components/google-button";
 import SectionLabel from "@/components/section-label";
-import AccountExit from "@/features/auth/components/accountExit";
-import ProfileForm from "@/features/auth/components/profileForm";
-import useSession from "@/hooks/useSession";
+import AccountExit from "@/features/auth/components/account-exit";
+import ProfileForm from "@/features/auth/components/profile-form";
+import useSession from "@/hooks/use-session";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useRef, useTransition } from "react";
@@ -27,8 +23,9 @@ function MyPage() {
   const router = useRouter();
 
   const [isPending, startTransition] = useTransition();
+
   // 나가기 다이얼로그의 「연결하러 가기」가 가리킬 실물. 승격은 여기서만
-  // 시작되고 다이얼로그는 포커스만 넘긴다(`accountExit.tsx`).
+  // 시작되고 다이얼로그는 포커스만 넘긴다(`account-exit-dialog.tsx`).
   const promoteRef = useRef<HTMLButtonElement>(null);
 
   const handleAdvancement = () => {
@@ -47,8 +44,16 @@ function MyPage() {
 
   return (
     <>
+      {/* 레일이 없어졌으므로 제목은 페이지가 말한다. 머리 `flex`
+          바깥에 둔다 — 안에 넣으면 아바타와 나란히 서서 제목이 아니라 라벨로 읽힌다.
+          ⚠️ 「프로필 설정」이 아니라 상위어인 이유: 이 페이지는 설정만이 아니라
+          **스포크 셋으로 내려가는 자리**이기도 하다(아래 카드). 드롭다운의
+          「프로필 설정」 항목이 여기로 오는 건 그게 이 페이지의 주 용도라서고,
+          제목까지 그 이름이면 아래 카드 셋과 말이 안 맞는다. */}
+      <h1 className="text-2xl font-bold tracking-tight">내 프로필</h1>
+
       {/* 머리 — 지금의 나. /curator/[id]가 여기서 공개분만 추려간다. */}
-      <div className="flex items-start gap-4">
+      <div className="mt-8 flex items-start gap-4">
         <CuratorAvatar
           name={session.username}
           seed={session.userId}
@@ -82,7 +87,12 @@ function MyPage() {
           </div>
         </section>
 
-        {/* 내 클립 */}
+        {/* 스포크 셋 — 드롭다운과 **일부러** 겹친다. 둘은 목적이 다르다:
+            드롭다운은 어디서든 **한 걸음**이고, 여기는 「내 것을 훑다가 들어가는」
+            **두 걸음**이다. URL의 `/me/*` 2단 구조가 참이 되는 것도 이 통로 덕이다.
+            ⚠️ 2026-09-04에 「드롭다운이 생겼으니 중복」이라며 한 번 걷어냈다가
+            되살렸다 — `done.md`가 이미 **「허브와 네비는 배타적이 아니다. 배타로
+            늘어놓은 선택지가 답을 지웠다」**고 적어둔 자리다. */}
         <section className="border-t border-border pt-8">
           <SectionLabel>내 클립</SectionLabel>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -117,7 +127,7 @@ function MyPage() {
         </section>
 
         {/* 계정 — 파괴적 액션이 있으므로 맨 뒤.
-                `id`는 GNB의 익명 전용 「계정」 링크(`/me#account`)가 착지할 자리다. */}
+                `id`는 GNB의 익명 전용 「구글 계정 연결」 링크(`/me#account`)가 착지할 자리다. */}
         <section id="account" className="border-t border-border pt-8">
           <SectionLabel>계정</SectionLabel>
 
@@ -131,7 +141,7 @@ function MyPage() {
                   이어볼 수 있습니다.
                 </p>
                 {/* 문구는 가이드 허용값만 쓴다 — "연결하기" 같은 임의 문구는 위반이라
-                        맥락은 위 제목·설명이 전달한다(`googleButton.tsx`). */}
+                        맥락은 위 제목·설명이 전달한다(`google-button.tsx`). */}
                 <GoogleButton
                   ref={promoteRef}
                   label="Google 계정으로 계속하기"

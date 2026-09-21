@@ -11,15 +11,17 @@ export const contentType = "image/png";
  * Satori는 CSS 변수도 Tailwind도 해석하지 못한다 — 인라인 스타일에 실제 색을
  * 넣어야 한다. 그래서 `globals.css :root`의 oklch 토큰을 sRGB로 환산해 **수동
  * 동기화**한다(불변 제약 「하드코딩 hex 금지」가 닿지 않는 렌더러 밖 영역).
- * 팔레트를 바꾸면 여기도 함께 고칠 것.
+ * ⚠️ 손으로 옮기는 값이라 썩는다 — 2026-09-12에 여섯 중 셋이 낡은 팔레트였다.
+ * 그래서 산문이 아니라 검사 F가 globals.css와 대조한다. 주석의 토큰 이름이
+ * 대조 키이므로 형식을 바꾸지 말 것.
  */
 const COLOR = {
-  background: "#f2f5f9", // --background  oklch(0.97 0.006 255)
-  card: "#ffffff", // --card        oklch(1 0 0)
-  foreground: "#000000", // --foreground  oklch(0 0 0)
-  mutedForeground: "#4d5258", // --muted-foreground oklch(0.437 0.012 255)
-  border: "#d0d4da", // --border      oklch(0.869 0.009 255)
-  primary: "#e6001b", // --primary     oklch(0.577 0.241 26)
+  background: "#f5f5f5", // --background       oklch(0.97 0 0)
+  card: "#ececec", // --card             oklch(0.942 0 0)
+  foreground: "#1c1c1c", // --foreground       oklch(0.226 0 0)
+  mutedForeground: "#6a6a6a", // --muted-foreground oklch(0.524 0 0)
+  border: "#d4d4d4", // --border           oklch(0.87 0 0)
+  primary: "#df021f", // --primary          oklch(0.57 0.231 26)
 } as const;
 
 /**

@@ -1,33 +1,54 @@
 # 전이 의존 보안 권고 해소(2026-08-03, `pnpm audit` 34건 → 0건). 전부 상위가 아직 안 올려서 여기서 당긴다.
 # ⚠️ 이건 부채다 — 상위가 따라오면 해당 줄을 지운다. 경위·검증은 docs/done.md, 교훈은 rules.md R11.
-# ⚠️ pnpm 11에선 overrides가 package.json이 아니라 여기다. package.json에 쓰면 조용히 무시된다(에러도 경고도 없음).
+# ⚠️ pnpm 11부터 overrides가 package.json이 아니라 여기다. package.json에 쓰면 조용히 무시된다(에러도 경고도 없음).
+# 12.3.4에서도 그대로다(2026-09-10 확인 — sharp override가 lock에 0.35.3으로 해소돼 있다).
+# 빌드 승인도 같은 이동을 겪었다 — `pnpm.onlyBuiltDependencies`는 12에서 안 읽히고 아래 allowBuilds가 정본이다.
 overrides:
-  # 아래 7건은 해소선이 현재 메이저 안에 있다 — API 변화 없음.
+  # 아래는 해소선이 현재 메이저 안에 있다 — API 변화 없음.
   # 최신이 아니라 '해소선을 넘는 최소'로 잡는다: js-yaml 최신은 5.2.3이지만 상위가 4.x API를 기대한다(fast-uri도 동일).
+  # ⚠️ **바닥값은 낡는다.** 아래 셋은 2026-08-03 당시 해소선으로 박아뒀는데 새 권고가 나오며
+  # 선이 올라갔고, 바닥값이 한 칸씩 낮아 락이 취약 버전에 머물러 있었다(2026-09-21 갱신).
+  # audit이 같은 패키지를 다시 들고 오면 버전을 올리는 게 아니라 **이 줄을 의심한다.**
   brace-expansion@1: ^1.1.18
   brace-expansion@>=2: ^5.0.9
-  js-yaml@4: ^4.3.1
-  fast-uri@3: ^3.1.5
-  hono@4: ^4.12.34
+  js-yaml@4: ^4.3.2
+  fast-uri@3: ^3.1.6
+  hono@4: ^4.13.5
   valibot@1: ^1.4.2
   body-parser@2: ^2.3.0
   postcss@8: ^8.5.25
 
+  # 2026-09-21 신설 — 같은 메이저 안에서 해소된다.
+  qs@6: ^6.16.0
+  ip-address@10: ^10.3.1
+  browserslist@4: ^4.28.7
+  nanoid@3: ^3.3.18
+  mysql2@3: ^3.22.0
+  baseline-browser-mapping@2: ^2.11.0
+  vitest@4: ^4.1.11
+  '@vitest/mocker@4': ^4.1.11
+
   # 아래 2건은 메이저를 넘겼다 — 상위가 선언한 범위 밖이라 실측으로 확정했다.
-  # sharp: next 16.2.12가 optionalDependencies로 ^0.34.5를 선언하는데 해소선은 0.35.0이다.
-  #   → next start 후 /_next/image 실호출로 검증(21011→14251 바이트, 리사이즈 실제 발생).
-  #   ⚠️ next를 올릴 때마다 이 조합을 재확인할 것.
   # @hono/node-server: prisma > @prisma/dev 경유(해소선 2.0.5). prisma dev를 부르는 스크립트는 없다.
   #   → prisma generate·validate·migrate status로 CLI 무사 확인.
-  sharp: ^0.35.3
+  # deepmerge-ts: 같은 prisma > @prisma/dev 경유(해소선 8.0.0, 7.x에서 넘어간다).
+  #   → 같은 prisma CLI 삼종으로 확인(2026-09-21).
   '@hono/node-server': ^2.0.12
+  deepmerge-ts: ^8.0.0
+
+  # sharp 제거(2026-09-21) — next 16.3.5가 optionalDependencies로 ^0.35.4를 선언해
+  # 해소선 0.35.0을 상위가 넘어섰다. 부채 상환 조건이 충족돼 줄을 지웠다.
+  # 16.2.12 시절엔 next가 ^0.34.5여서 override가 위로 당겼는데, 그대로 두면 이제
+  # 반대로 0.35.3에 **붙들어** next 선언을 어긴다. 경위는 done.md 「Next.js 보안 패치」.
 
 allowBuilds:
   '@parcel/watcher': false
   '@prisma/client': true
   '@prisma/engines': false
   bufferutil: false
-  msw: set this to true or false
   prisma: true
   sharp: true
   unrs-resolver: false
+
+minimumReleaseAgeExclude:
+  - cn@0.2.6

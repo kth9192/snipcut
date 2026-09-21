@@ -1,5 +1,5 @@
 import { PublicClip, PublicClipSchema } from "@/features/video/types/video";
-import { ApiError, ApiResponse } from "@/lib/api";
+import { ApiError, ApiListResponse } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import client from "@/lib/db";
 import { cursorArgs, paginate, readCursor } from "@/lib/pagination";
@@ -31,14 +31,17 @@ export async function GET(req: NextRequest) {
 
     const { page, nextCursor } = paginate(bookmarks);
 
-    const result = page.map((bookmark) =>
-      PublicClipSchema.parse({
+    const result = page.map((bookmark) => {
+      const clip: PublicClip = {
         ...bookmark.video,
         isLiked: Boolean(bookmark.video.likes.length),
-      }),
-    );
+        isBookmarked: true,
+      };
 
-    return NextResponse.json<ApiResponse<PublicClip[]>>(
+      return PublicClipSchema.parse(clip);
+    });
+
+    return NextResponse.json<ApiListResponse<PublicClip[]>>(
       { result, meta: { nextCursor } },
       { status: 200 },
     );

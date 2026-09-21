@@ -36,10 +36,22 @@ yarn-error.log*
 next-env.d.ts
 
 # claude code — personal/machine-local scope (shared config stays tracked:
-# .claude/CLAUDE.md, .claude/settings.json, .claude/agents/, .claude/skills/)
+# .claude/CLAUDE.md, .claude/settings.json, .claude/agents/)
 .claude/settings.local.json
 .claude/projects/
 
-# 설치된 스킬 — 내용물은 skills-lock.json에서 재설치하는 산출물
-/.agents/
-/.claude/skills/hallmark
+# 설치된 스킬 — 정본은 skills-lock.json, 실물은 산출물이라 담지 않는다.
+# 복원은 lock을 읽는 `skills experimental_install`. .agents/skills/만 되살리는데,
+# .claude/skills/는 비워 두기로 했으므로 그게 맞는 동작이다(AGENTS.md 디자인 절).
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/doc-review/
+/.claude/skills/*
+!/.claude/skills/.gitkeep
+
+# pnpm 로컬 콘텐츠 저장소 — 캐시라 재생성된다.
+/.pnpm-store/
+
+# 문서 검토 기록은 현재 작업본에만 유효하다.
+/.doc-review/

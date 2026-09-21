@@ -1,83 +1,47 @@
 "use client";
 
-import { Wordmark } from "@/components/wordmark";
-import { BRAND_DESCRIPTOR } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import ClipList from "@/features/video/components/clip-list";
-import PlayheadMarker from "@/features/video/components/playhead-marker";
-import TimeReadout from "@/features/video/components/time-readout";
-import ShortcutHelpDialog from "@/features/video/components/shortcut-help-dialog";
-import Slider from "@/features/video/components/slider";
-import useVideoHotkeys from "@/features/video/hooks/use-video-hotkeys";
+import { Wordmark } from "@/components/wordmark";
+import ClipCutter from "@/features/video/components/editor/clip-cutter";
 import { useVideoControl } from "@/features/video/hooks/use-video-control";
-import { useVideoStore } from "@/features/video/stores/use-video-store";
-import useSession from "@/hooks/useSession";
-import { cn } from "@/lib/utils";
-import { CircleQuestionMark, Scissors, Volume2, VolumeX } from "lucide-react";
-import dynamic from "next/dynamic";
+import useSession from "@/hooks/use-session";
+import { BRAND_DESCRIPTOR } from "@/lib/brand";
+import { cn } from "cn";
 import { useRef, useState } from "react";
-import SectionLabel from "@/components/section-label";
-
-const Player = dynamic(() => import("@/features/video/components/player"), {
-  ssr: false,
-});
 
 export default function Home() {
-  const { session } = useSession();
-  const playerRef = useRef<HTMLVideoElement | null>(null);
-  const [isShortcutHelpOpen, setIsShortcutHelpOpen] = useState(false);
+  const { session, isLoading } = useSession();
 
   const searchInput = useRef<HTMLInputElement>(null);
   const [isFocused, setIsFocused] = useState(false);
-  const nameRef = useRef<string>("");
 
-  const [loopEnabled, setLoopEnabled] = useState(true);
-  const [isMute, setIsMute] = useState(true);
-
-  const { setVideo, handleDuration, saveClip, loadClip } = useVideoControl();
-  useVideoHotkeys({
-    ref: playerRef,
-    editable: true,
-    onOpenShortcutHelp: () => setIsShortcutHelpOpen((prev) => !prev),
-  });
-
-  const {
-    fullLeng,
-    currentMin,
-    currentMax,
-    videoUrl,
-    title,
-    setCurrentMin,
-    setCurrentMax,
-  } = useVideoStore((state) => state);
+  const { setVideo } = useVideoControl();
 
   return (
-    <main className="flex flex-1 flex-col items-center px-4 py-16 lg:py-24">
-      <div className="flex w-full max-w-5xl flex-col items-center gap-14">
+    <main className="flex flex-1 flex-col items-center px-4 py-8 lg:py-24">
+      <div className="flex w-full max-w-5xl flex-col items-center gap-10 lg:gap-14">
         {/* 히어로 */}
         <header className="flex flex-col items-center gap-3 text-center">
           <h1>
-            <Wordmark size="lg" />
+            <Wordmark size="md" />
           </h1>
           <p className="text-sm font-medium text-muted-foreground">
             {BRAND_DESCRIPTOR}
           </p>
         </header>
-
         {/* URL 입력 */}
         <div
           className={cn(
             "flex w-full max-w-2xl items-center gap-2 rounded-full border border-border bg-muted px-4 h-12",
-            isFocused && "bg-background ring-2 ring-ring",
+            isFocused && "bg-background border-ring ring-3 ring-ring/50",
           )}
         >
+          {/* 모바일 폰트가 16px 미만이면 iOS가 포커스에 자동 줌한다 — `ui/input`과 같은 짝을 쓴다. */}
           <input
             ref={searchInput}
             type="text"
             aria-label="주소를 입력해 보세요!"
-            className="w-full bg-transparent border-none focus:outline-none focus:ring-0 text-sm"
+            className="w-full bg-transparent border-none focus:outline-none focus:ring-0 text-base md:text-sm"
             placeholder="유튜브 주소를 붙여넣어 보세요"
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
@@ -98,136 +62,11 @@ export default function Home() {
             영상 가져오기
           </Button>
         </div>
-
-        {/* 워크스페이스: 좌 작업 / 우 내 클립 */}
-        <div className="flex w-full flex-col items-center gap-8 lg:flex-row lg:items-start lg:justify-center">
-          {/* 좌: 작업 패널 */}
-          <section className="flex w-full max-w-xl flex-col items-center gap-6 rounded-2xl border border-border/70 bg-card p-8">
-            <div className="flex items-center gap-2">
-              <h2
-                className={cn(
-                  "w-full truncate text-center font-heading",
-                  title
-                    ? "text-xl font-bold tracking-tight text-foreground"
-                    : "text-base font-medium text-muted-foreground",
-                )}
-              >
-                {title || "원하는 구간을 지정하고 저장해 보세요"}
-              </h2>
-              <ShortcutHelpDialog
-                isOpen={isShortcutHelpOpen}
-                onOpenChange={setIsShortcutHelpOpen}
-              >
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="단축키 도움말"
-                >
-                  <CircleQuestionMark className="size-4 text-muted-foreground" />
-                </Button>
-              </ShortcutHelpDialog>
-            </div>
-            {videoUrl ? (
-              <Player
-                videoUrl={videoUrl}
-                currentMin={currentMin}
-                currentMax={currentMax}
-                onDurationChange={handleDuration}
-                playerRef={playerRef}
-                loop={loopEnabled}
-                mute={isMute}
-              />
-            ) : (
-              <div className="aspect-video w-full rounded-lg border border-border bg-muted" />
-            )}
-
-            <div className="flex  items-center gap-2 mx-auto">
-              <Label htmlFor="loop-switch" className="mr-2">
-                구간 반복
-              </Label>
-              <Switch
-                id="loop-switch"
-                checked={loopEnabled}
-                onCheckedChange={setLoopEnabled}
-              />
-            </div>
-
-            <Button
-              variant={isMute ? "ghost" : "default"}
-              size="icon-sm"
-              onClick={() => setIsMute((prev) => !prev)}
-              className={cn(
-                "rounded-md cursor-pointer",
-                isMute && "border border-border",
-              )}
-              aria-label={isMute ? "음소거 해제" : "음소거"}
-              aria-pressed={isMute}
-            >
-              {isMute ? (
-                <VolumeX className="size-4" />
-              ) : (
-                <Volume2 className="size-4" />
-              )}
-            </Button>
-
-            <div className="flex w-full items-center gap-3">
-              <Scissors className="size-5 shrink-0 text-muted-foreground" />
-              <div className="relative flex-1">
-                <Slider
-                  max={fullLeng}
-                  values={[currentMin, currentMax]}
-                  onChange={(value) => {
-                    const [nextMin, nextMax] = value;
-
-                    if (nextMax !== currentMax && playerRef.current) {
-                      playerRef.current.currentTime = Math.max(
-                        nextMin,
-                        nextMax - 2,
-                      ); // 루프 끝에 바로 도달해서 바로 루프앞으로 돌아가는걸 방지
-                    }
-                    setCurrentMin(value[0]);
-                    setCurrentMax(value[1]);
-                  }}
-                  loop={loopEnabled}
-                />
-                <PlayheadMarker playerRef={playerRef} max={fullLeng} />
-              </div>
-              <TimeReadout playerRef={playerRef} currentMax={currentMax} />
-            </div>
-
-            {session.isLoggedIn && (
-              <div className="flex w-full items-center gap-2">
-                <input
-                  type="text"
-                  placeholder="클립 이름"
-                  className="h-11 w-full rounded-lg border border-input bg-background px-4 text-sm
-                             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  onInput={(event) => {
-                    nameRef.current = event.currentTarget.value;
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      saveClip(nameRef.current);
-                    }
-                  }}
-                />
-                <Button
-                  className="shrink-0 gap-1"
-                  onClick={() => saveClip(nameRef.current)}
-                >
-                  저장 <Scissors className="w-4" />
-                </Button>
-              </div>
-            )}
-          </section>
-
-          {session.isLoggedIn && (
-            <aside className="relative flex w-full max-w-sm flex-col gap-4">
-              <SectionLabel>내 클립</SectionLabel>
-
-              <ClipList onSelect={loadClip} />
-            </aside>
-          )}
+        {/* 워크스페이스 — 작업 패널 하나다. 옆 칼럼(내 클립 · 시연 목록)이
+        차례로 빠지면서 `lg:flex-row`가 의미를 잃었다(`done.md` 「홈 목록
+        철거」·「시연 목록 철거」). 로그인 여부와 무관하게 한 칼럼이다. */}
+        <div className="flex w-full flex-col items-center">
+          <ClipCutter isLoggedIn={session.isLoggedIn} isLoading={isLoading} />
         </div>
       </div>
     </main>

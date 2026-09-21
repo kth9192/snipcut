@@ -1,4 +1,4 @@
-import ClipViewer from "@/features/video/components/clip-viewer";
+import ClipFeed from "@/features/video/components/detail/clip-feed";
 import { convertIndicatorFormat } from "@/features/video/utils/time";
 import { auth } from "@/lib/auth";
 import { BRAND_NAME } from "@/lib/brand";
@@ -110,7 +110,12 @@ async function ClipPage({ params }: { params: Promise<{ id: string }> }) {
   if (!clipInfo) notFound();
 
   return (
-    <ClipViewer clip={clipInfo.clip} isLoggedIn={Boolean(clipInfo.viewerId)} />
+    <main className="flex h-[calc(100dvh-var(--gnb-h))] flex-col">
+      <ClipFeed
+        entryClip={clipInfo.clip}
+        isLoggedIn={Boolean(clipInfo.viewerId)}
+      />
+    </main>
   );
 }
 

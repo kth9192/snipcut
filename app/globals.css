@@ -2,29 +2,26 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* ⚠️ 지우지 말 것 — 이 줄이 없으면 Tailwind 기본 dark 변형(prefers-color-scheme)이
+   살아난다. 지금 `dark:`는 0개지만(2026-08-26에 23개를 걷었다) 이 줄이 사라지면
+   *앞으로 누가 쓰는* `dark:`가 OS 다크 사용자에게만 조용히 켜진다. 이 프로젝트는
+   라이트 단일이고 `.dark` 클래스를 아무도 안 붙이므로, 이 줄이 있는 한 영구히 꺼진다. */
 @custom-variant dark (&:is(.dark *));
 @plugin "@tailwindcss/forms";
-
-html {
-  min-width: 100vw;
-}
 
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
+  /* Tailwind 기본 스택 + Pretendard를 generic 앞에 끼운 것. 목적은 하나다 —
+     mono 후보 일곱에 **한글 글리프가 없어** `55분 29초` 같은 혼합 문자열이
+     맨 끝 generic `monospace`(OS가 고르는 한글 고정폭)로 떨어지던 것을 막는다.
+     폴백은 글리프 단위라 숫자는 앞쪽 mono가, 한글은 여기서 Pretendard가 문다 —
+     앱의 시간·계측 표시는 이 폴백과 별개로 tabular-nums를 쓴다(research 「스타일 시스템」).
+     ⚠️ R21과 다르다: 그때 결함은 정의처 없는 자기참조(`--font-mono: var(--font-mono)`)였고,
+     `--font-sans`는 next/font가 <html>에 실제로 정의한다(`pretendard.variable`). */
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", var(--font-sans), monospace;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -50,79 +47,60 @@ html {
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  --color-footer: var(--footer);
-  --color-footer-foreground: var(--footer-foreground);
+
+  --color-scrim: var(--scrim);
+  --color-stage: var(--stage);
+  --color-on-media: var(--on-media);
+  --color-like: var(--like);
 }
 
+/* 레드 액센트 · 무채색 지면 · 라이트 단일.
+   적용 제약은 research.md 「스타일 시스템」, 선택 근거는 done/2026-08.md 「팔레트」. */
 :root {
-  --background: oklch(0.97 0.006 255);
-  --foreground: oklch(0 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.577 0.241 26);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.908 0.007 255);
-  --secondary-foreground: oklch(0 0 0);
-  --muted: oklch(0.973 0.006 255);
-  --muted-foreground: oklch(0.437 0.012 255);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.869 0.009 255);
-  --input: oklch(0.869 0.009 255);
-  --ring: oklch(0.577 0.241 26);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-  --footer: oklch(0.21 0.018 255);
-  --footer-foreground: oklch(0.97 0.006 255);
+  --background: oklch(0.97 0 0);
+  --foreground: oklch(0.226 0 0);
+  --stage: oklch(0.226 0 0);
+  --card: oklch(0.942 0 0);
+  --card-foreground: oklch(0.226 0 0);
+  --popover: oklch(0.99 0 0);
+  --popover-foreground: oklch(0.226 0 0);
+  --primary: oklch(0.57 0.231 26);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.942 0 0);
+  --secondary-foreground: oklch(0.226 0 0);
+  --muted: oklch(0.942 0 0);
+  --muted-foreground: oklch(0.524 0 0);
+  --accent: oklch(0.942 0 0);
+  --accent-foreground: oklch(0.226 0 0);
+  --destructive: oklch(0.38 0.14 25);
+  --radius: 0.75rem;
+
+  /* ⚠️ 둘이 다른 값이다 — border는 장식 구분선(대비 낮아도 됨),
+     input은 조작 요소의 경계라 3:1을 넘어야 한다. research.md 「대비 하한」. */
+  --border: oklch(0.87 0 0);
+  --input: oklch(0.524 0 0);
+  --ring: oklch(0.57 0.231 26);
+
+  --scrim: oklch(0.226 0.009 26 / 0.72);
+  --on-media: oklch(0.97 0 0);
+  --like: var(--primary);
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+/* ⛔ 여기에 `--text-*`를 다시 두지 않는다 — Tailwind의 같은 이름을 뒤에서 덮게 되고,
+   일부만 덮으면 사다리가 끊긴다(2xl이 3xl보다 커졌던 이력: docs/done/2026-09.md 「타입 스케일」).
+   타입 스케일은 Tailwind 기본 하나만 쓴다. */
+:root {
+  /* GNB 높이 — `gnb.tsx`의 `h-(--gnb-h)`와 상세의 `100dvh - var(--gnb-h)`가 함께 읽는다. */
+  --gnb-h: 5rem;
+}
+
+/* 디스플레이 레지스터는 패밀리가 아니라 웨이트+자간이다(Pretendard 단일).
+   `font-heading`은 --font-sans의 별칭이라 영원히 무효 클래스다 — 대신 이걸 쓴다.
+   한글 헤딩의 서체 폴백을 피하려고 같은 가족의 웨이트와 자간으로 구분한다. */
+@utility display {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
 }
 
 @layer base {
@@ -134,5 +112,46 @@ html {
   }
   html {
     @apply font-sans min-h-screen;
+  }
+
+  /* 입력 캐럿도 앱의 액센트 색을 사용한다. */
+  body {
+    caret-color: var(--primary);
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 22%, transparent);
+  }
+  ::-webkit-scrollbar {
+    width: 11px;
+    height: 11px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--background);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 999px;
+    border: 3px solid var(--background);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--muted-foreground);
+  }
+  a {
+    text-underline-offset: 0.28em;
+  }
+}
+
+/* research.md 「조작 크기와 모션」 — reduce에서는 오퍼시티 150ms만 남긴다.
+   로딩 표시는 예외다(얼면 피드백이 사라진다).
+   animation-duration이 0이 아닌 것은 의도다 — Radix Presence가 animationend로 언마운트한다. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin, .animate-pulse),
+  *::before,
+  *::after {
+    transition-property: opacity !important;
+    transition-duration: 150ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }

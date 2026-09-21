@@ -1,4 +1,4 @@
-import { extractYoutubeId } from "@/lib/youtube";
+import { VIDEO_ID_RE, YOUTUBE_MAX_UPLOAD_SEC } from "@/lib/youtube";
 import { z } from "zod";
 
 // 응답 형태의 정본은 **스키마**이고 타입은 z.infer로 뽑는다. 인터페이스와 스키마를
@@ -15,6 +15,7 @@ export const VideoSchema = z.object({
   videoUrl: z.string(),
   isPublic: z.boolean(),
   likeCount: z.number(),
+  duration: z.number(),
 });
 
 export type Video = z.infer<typeof VideoSchema>;
@@ -29,17 +30,14 @@ export type ClipAuthor = z.infer<typeof ClipAuthorSchema>;
 export const PublicClipSchema = VideoSchema.extend({
   user: ClipAuthorSchema,
   isLiked: z.boolean(),
+  isBookmarked: z.boolean(),
 });
 
 export type PublicClip = z.infer<typeof PublicClipSchema>;
 
-// 상세 조회에만 실리는 필드 — 진입 표면이 `/clip/[id]` 전용이라 목록은 이 값을
-// 만들지 않는다. PublicClip에 optional로 얹으면 공용 타입이 못 지킬 약속을 한다.
-export const ClipDetailSchema = PublicClipSchema.extend({
-  isBookmarked: z.boolean(),
-});
-
-export type ClipDetail = z.infer<typeof ClipDetailSchema>;
+// 상세 응답은 공개 목록 항목과 같은 모양이다. 상세에만 실리는 필드가 생기면
+// 여기서 PublicClipSchema를 extend한 스키마로 되돌린다.
+export type ClipDetail = PublicClip;
 
 // 클립 생성 요청 — API 경계 런타임 검증 + 타입 추론(단일 소스)
 export const VideoRequestSchema = z
@@ -47,10 +45,21 @@ export const VideoRequestSchema = z
     name: z.string().trim().min(1).max(100),
     startAt: z.number().nonnegative(),
     endAt: z.number().positive(),
-    videoUrl: z
-      .url({ error: "영상을 먼저 불러와 주세요" })
-      .refine((url) => extractYoutubeId(url) !== null, {
-        error: "영상 하나를 지정하는 유튜브 주소를 넣어주세요",
+    youtubeId: z.string().regex(VIDEO_ID_RE, {
+      error: "영상 하나를 지정하는 유튜브 주소를 넣어주세요",
+    }),
+    // 필수다(2026-09-09). 길이를 못 읽었다는 건 **재생 가능한 영상이 아니라는 뜻**이라,
+    // 라이브·비공개·삭제·API 미준비가 이 하나로 같이 닫힌다. 라이브를 따로 감지하지
+    // 않는 이유가 이것이다. 예전엔 optional이라 클라가 필드를 빼서 저장했고, 그 바람에
+    // 아래 `.max()` 상한이 우회됐다.
+    duration: z
+      .number()
+      .int()
+      .positive({
+        error: "영상 길이를 아직 읽지 못했어요. 잠시 후 다시 시도해주세요",
+      })
+      .max(YOUTUBE_MAX_UPLOAD_SEC, {
+        error: "12시간이 넘는 영상은 클립을 만들 수 없어요",
       }),
   })
   .refine((v) => v.endAt > v.startAt, {
@@ -64,8 +73,12 @@ export type VideoRequest = z.infer<typeof VideoRequestSchema>;
 export const VideoPatchSchema = z.object({ isPublic: z.boolean() });
 
 export const ExploreQuerySchema = z.object({
-  curatorId: z.string().optional(),
-  title: z.string().trim().min(1).max(100).optional(),
+  curatorId: z.string().optional().catch(undefined),
+  title: z.string().trim().min(1).max(100).optional().catch(undefined),
+  sort: z
+    .enum(["latest", "oldest", "popular"])
+    .default("latest")
+    .catch("latest"),
 });
 
 export type ExploreQuery = z.infer<typeof ExploreQuerySchema>;
@@ -86,3 +99,22 @@ export interface LikeToggleResult {
 export const VideoBookmarkRequestSchema = z.object({
   isBookmark: z.boolean(),
 });
+
+export const ClipListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1).catch(1),
+  sort: z
+    .enum(["createAt", "name", "duration", "likeCount"])
+    .default("createAt")
+    .catch("createAt"),
+  order: z.enum(["asc", "desc"]).default("desc").catch("desc"),
+  isPublic: z.stringbool().optional().catch(undefined),
+});
+
+export type ClipListQuery = z.infer<typeof ClipListQuerySchema>;
+
+// 기본 조회(최신순·전체). 홈처럼 컨트롤이 없는 표면이 쓴다 — `{}`를 넘길 수 없기
+// 때문이다(`.default()`가 채우므로 출력 타입에선 sort·order가 필수다). 이 상수를
+// 거쳐야 홈과 `/me/clips`의 기본 상태가 **같은 캐시 키**를 쓴다.
+export const DEFAULT_CLIP_LIST_QUERY: ClipListQuery = ClipListQuerySchema.parse(
+  {},
+);

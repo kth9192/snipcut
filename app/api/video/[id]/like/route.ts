@@ -1,6 +1,9 @@
 import { z } from "zod";
-import { VideoLikeRequestSchema } from "@/features/video/types/video";
-import { ApiError } from "@/lib/api";
+import {
+  LikeToggleResult,
+  VideoLikeRequestSchema,
+} from "@/features/video/types/video";
+import { ApiError, ApiResponse } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import client from "@/lib/db";
 import { headers } from "next/headers";
@@ -83,7 +86,7 @@ export async function PATCH(
     if (likeCount === null) return ApiError("not found", 404);
 
     // 멱등이므로 최종 상태는 행이 움직였는지와 무관하게 언제나 요청한 isLike다.
-    return NextResponse.json(
+    return NextResponse.json<ApiResponse<LikeToggleResult>>(
       { result: { videoId: numId, isLike, likeCount } },
       { status: 200 },
     );

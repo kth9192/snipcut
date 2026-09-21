@@ -1,0 +1,45 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/doc-review-check.mjs --touch"
+          },
+          {
+            "type": "command",
+            "command": "node scripts/docs-check.mjs --post-edit"
+          },
+          {
+            "type": "command",
+            "command": "node scripts/design-check.mjs --post-edit"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 180,
+            "command": "node scripts/doc-review-check.mjs --stop"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/doc-review-check.mjs --start",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

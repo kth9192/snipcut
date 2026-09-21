@@ -1,39 +1,13 @@
-import { z } from "zod";
-import { Video, VideoRequestSchema } from "@/features/video/types/video";
+import { VideoRequestSchema } from "@/features/video/types/video";
+import { ApiError } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import client from "@/lib/db";
-import { extractYoutubeId } from "@/lib/youtube";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { ApiError, ApiResponse } from "@/lib/api";
-import { cursorArgs, paginate, readCursor } from "@/lib/pagination";
+import { z } from "zod";
 
-export async function GET(req: NextRequest) {
-  const session = await auth.api.getSession({ headers: await headers() });
-
-  if (!session?.user) {
-    return ApiError("session not exist", 401);
-  }
-
-  try {
-    const videoList = await client.video.findMany({
-      where: { userId: session.user.id },
-      orderBy: { id: "desc" },
-      ...cursorArgs(readCursor(req.nextUrl.searchParams)),
-    });
-
-    const { page, nextCursor } = paginate(videoList);
-
-    return NextResponse.json<ApiResponse<Video[]>>({
-      result: page,
-      meta: { nextCursor },
-    });
-  } catch (error) {
-    console.error(error);
-    return ApiError("Internal server error", 500);
-  }
-}
-
+// 생성 전용이다. 목록 조회는 `/api/video/my`로 갔다 — 루트는 리소스, 하위는 스코프
+// (`my`·`public`·`liked`·`bookmarked`)로 가른다.
 export async function POST(req: NextRequest) {
   const session = await auth.api.getSession({ headers: await headers() });
 
@@ -53,15 +27,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { name, startAt, endAt, videoUrl } = parsed.data;
+    const { name, startAt, endAt, youtubeId, duration } = parsed.data;
 
     await client.video.create({
       data: {
         name,
         startAt,
         endAt,
-        videoUrl,
-        youtubeId: extractYoutubeId(videoUrl),
+        videoUrl: `https://www.youtube.com/watch?v=${youtubeId}`,
+        duration,
+        youtubeId,
         user: {
           connect: { id: session.user.id },
         },

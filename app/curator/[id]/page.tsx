@@ -1,4 +1,5 @@
-import CuratorProfileView from "@/features/curator/components/curatorProfile";
+import CuratorProfileView from "@/features/curator/components/curator-profile";
+import { ExploreQuerySchema } from "@/features/video/types/video";
 import { BRAND_NAME } from "@/lib/brand";
 import client from "@/lib/db";
 import { notFound } from "next/navigation";
@@ -11,7 +12,6 @@ const getCurator = cache(async (id: string) =>
     select: {
       id: true,
       name: true,
-      image: true,
       description: true,
       _count: { select: { videos: { where: { isPublic: true } } } },
     },
@@ -49,10 +49,10 @@ export async function generateMetadata({
 
 export default async function CuratorProfilePage({
   params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+  searchParams,
+}: PageProps<"/curator/[id]">) {
   const { id } = await params;
+  const query = ExploreQuerySchema.parse(await searchParams);
 
   const curator = await getCurator(id);
 
@@ -60,7 +60,11 @@ export default async function CuratorProfilePage({
 
   return (
     <main className="w-full flex-1 max-w-7xl mx-auto px-4 py-16 flex flex-col">
-      <CuratorProfileView curator={curator} clipCount={curator._count.videos} />
+      <CuratorProfileView
+        curator={curator}
+        clipCount={curator._count.videos}
+        query={query}
+      />
     </main>
   );
 }

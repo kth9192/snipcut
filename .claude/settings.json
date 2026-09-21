@@ -6,7 +6,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node scripts/docs-check.mjs --post-edit"
+            "command": "node scripts/doc-review-check.mjs --touch || exit 2"
+          },
+          {
+            "type": "command",
+            "command": "node scripts/docs-check.mjs --post-edit || exit 2"
+          },
+          {
+            "type": "command",
+            "command": "node scripts/design-check.mjs --post-edit || exit 2"
           }
         ]
       }
@@ -16,7 +24,19 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node scripts/docs-check.mjs --stop"
+            "timeout": 180,
+            "command": "node scripts/doc-review-check.mjs --stop || { grep -q '\"stop_hook_active\": *true' && exit 0; exit 2; }"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/doc-review-check.mjs --start || exit 2",
+            "timeout": 30
           }
         ]
       }

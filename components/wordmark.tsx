@@ -1,6 +1,6 @@
 import { BrandMark } from "@/components/brand-mark";
 import { BRAND_NAME } from "@/lib/brand";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 /**
  * 마크 + 이름을 한 벌로 고정한 워드마크. 자리마다 크기·자간을 다시 짜지 않도록
@@ -26,9 +26,7 @@ export function Wordmark({ size = "sm", className }: WordmarkProps) {
   return (
     <span className={cn("flex items-center", gap, className)}>
       <BrandMark className={mark} />
-      <span className={cn("font-heading font-bold tracking-tight", text)}>
-        {BRAND_NAME}
-      </span>
+      <span className={cn("display", text)}>{BRAND_NAME}</span>
     </span>
   );
 }

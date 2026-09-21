@@ -1,177 +1,123 @@
-# 코드베이스 현황
+# 기술 기준과 확인된 제약
 
-> **이 문서가 「현재 진실」의 정본이다** — 값·근거·제약, 그리고 **종료된 작업이 남긴 지뢰**까지. 완료 경위는 `done.md`, 활성 작업은 `plan.md`, 방향은 `product.md`.
-> 마지막 코드 대조: 2026-08-14(B-0 익명 이탈까지 반영).
+> 제품 정의는 [product.md](product.md), 활성 작업은 [plan.md](plan.md), 작업 규칙은 [rules.md](rules.md)가 맡는다. 이 문서는 **변경할 때 알아야 할 기술적 근거와 프로젝트 고유의 디자인 제약**을 기록한다. 실제 값은 코드가 정본이다.
+>
+> **코드 대조: 2026-09-09 전면 · 2026-09-16 부분.** 부분 재확인의 범위는 **「조회·응답·캐시 경계」의 페이징 계약 · 「개발·배포 환경」의 빌드·훅 배선 · 「스타일 시스템」 전체(design.md 흡수) · 「색인 경계」의 OG 누출**이다. **나머지 절은 2026-09-09 상태**이며 오늘 다시 보지 않았다. 어느 쪽이든 로컬 코드·설정의 확인이고 배포·DB·외부 서비스 재실측을 뜻하지 않는다. 날짜가 붙은 외부 관측은 당시 환경의 결과다. 의존성·배포 설정을 바꿀 때 적용 여부를 다시 확인한다.
 
----
+## 필요한 근거 찾기
 
-## 서비스 개요
+| 바꾸려는 것 | 읽을 절 |
+|---|---|
+| 패키지·빌드·배포 주소·DB 연결 | 개발·배포 환경 |
+| 훅·정적 검사·문서 게이트 | 개발·배포 환경 「검증 경로」 |
+| 로그인·승격·계정 보존 | 인증·세션 전략 |
+| 삭제·집계·원본 길이 | DB 스키마 |
+| 목록·정렬·사용자별 상태 | 조회·응답·캐시 경계 |
+| 재생·탐색·입력 | 플레이어 경계 |
+| 색·서체·삭제 UI·모바일 메뉴 | 스타일 시스템 |
+| 검색 노출 | 색인 경계 |
 
-**핵심 가치**: 유튜브 영상의 특정 구간을 저장하고 구간 반복 재생 + 공개 클립 공유·발견.
+파일 트리·함수 및 API 목록·버전 목록은 복제하지 않는다. 각각 저장소 검색, 라우트 코드, `package.json`·`pnpm-lock.yaml`에서 확인한다. 새 조사에서 **사실·관측 범위·제약**을 갱신하고, 아직 결정하지 않은 실행은 plan으로 보낸다.
 
-쇼츠 개념이 생기기 전에 만들어진 서비스로, 사용자가 직접 원하는 구간을 잘라 반복 소비하는 방식 — 쇼츠의 원형이라 할 수 있다. 현재 리뉴얼은 이 기획을 쇼츠가 보편화된 지금 시점으로 현대화하는 것이 목표.
+## 개발·배포 환경
 
-**브랜드**: 이름 `Snipcut` + 디스크립터 `유튜브에서 좋아하는 구간만`. 카피 단일 소스는 `lib/brand.ts`, 마크+이름 조합은 `components/wordmark.tsx`. 소프트웨어 맥락에서 `snip`은 Windows Snipping Tool 때문에 **화면 캡처**로 먼저 읽히므로(같은 이름의 스크린샷 도구가 실존) 이름을 혼자 두지 않고 디스크립터를 항상 붙인다 — 경위는 `done.md`.
+### 설정의 정본과 변경 위험
 
-**현재 주소**(2026-08-03 이전 완료): 저장소 `kth9192/snipcut` · 배포 `snipcut-app.vercel.app`. `snipcut.vercel.app`은 제3자 점유라 못 쓴다. `.vercel.app` 서브도메인은 **Vercel 프로젝트 이름**에서 파생되며 Domains 탭에서 고르는 값이 아니다 — 바꾸려면 프로젝트 이름을 바꾼다. 경위·함정은 `done.md`.
+| 대상 | 정본 | 유지할 이유·확인 조건 |
+|---|---|---|
+| 앱 절대주소 | `lib/app-url.ts` | auth 서버가 같은 앱에 있으므로 인증 baseURL과 metadataBase를 일치시킨다. Vercel 도메인 값에는 코드에서 스킴을 붙인다 |
+| DB 연결 | `prisma.config.ts` · `lib/db.ts` | CLI와 런타임이 같은 DATABASE_URL을 쓴다. 개발 DB는 배포본과 공유한다(R18). 연결값을 출력해 확인하지 않는다 |
+| 빌드 | `package.json` | **문서·UI 검증용으로 build를 실행하면 DB 마이그레이션이 실행된다.** `design-check`는 빌드에 연결돼 있지만 `docs-check`는 아니다. 두 검사는 각각 `node scripts/design-check.mjs`·`node scripts/docs-check.mjs`로 직접 실행한다. 훅의 범위와 한계는 「검증 경로」 참고 |
+| pnpm overrides·빌드 허용 | `pnpm-workspace.yaml` | 2026-08-03 관측에서 pnpm 11의 package.json 쪽 설정이 적용되지 않았다. 설치 버전 변경 시 실제 해석 결과로 확인한다 |
+| 모듈 경계·훅 명명 | `eslint.config.mjs` | auth/video 상호 임포트와 Zustand 훅 명명은 린트가 맡는다. 공유 관심사는 feature 밖으로 둔다 |
+| 라우트 타입 | `next.config.ts` | typedRoutes 사용. 경로 모음을 만들 때 리터럴 타입을 보존한다. 타입 검사가 화면 동작까지 보증하지는 않는다. **라우트 파일을 새로 만들면 `.next/types/routes.d.ts`의 `AppRoutes` 유니온이 따라오지 않아** tsc가 그 경로의 `<Link>`를 거부한다 — 화면은 정상 동작한다. `npx next typegen`으로 재생성한다(2026-09-21 실측, next 16.2.12, dev 실행 중) |
 
-포트폴리오 공개 버전이라 **익명 계정이 기본**이다 — 방문자에게 가입을 강제하지 않는다. 2026-08-06부터 구글 계정 연결이 **선택지로** 얹혔고(Phase R), 연결하면 브라우저를 바꿔도 클립이 따라온다.
+**푸시가 곧 마이그레이션이다** — build에 `prisma migrate deploy`가 있고 DB가 배포본과 공유되므로(R18), **프로덕션 배포가 아니라 브랜치 푸시로도 스키마가 바뀐다.** 2026-09-10에 `dev`로 올린 NOT NULL 마이그레이션(`46f48e6`)이 프로덕션 배포 전에 이미 적용돼 있었다 — 적용 주체가 프리뷰 빌드라는 것은 빌드 로그를 대조하지 않아 가설이다. 마이그레이션이 든 커밋은 **푸시 시점이 승인 지점**이다.
 
-### 사용자 플로우
+⚠️ **마이그레이션 폴더가 둘이고 하나는 비어 있다** — `20260910070602_require_video_duration`의 내용은 `-- This is an empty migration.`인데 **DB의 `_prisma_migrations`에 적용 기록이 남아 있다.** 진짜 SQL은 `…070632` 쪽이다. 빈 쪽을 지우면 「DB엔 있고 폴더엔 없는」 드리프트가 되고, 그 상태의 `migrate dev`는 공유 DB에 리셋을 제안한다. **이름이 겹치는 채로 두는 것이 가장 싸다.**
 
-```
-1. 로그인       → 익명 계정 자동 생성 (better-auth anonymous)
-2. URL 입력     → YouTube 영상 로드 (t= / start= / end= 쿼리 파라미터 지원)
-3. 구간 조정    → 슬라이더로 시작/끝 시간 설정
-4. 저장         → 클립으로 DB 저장 (name, startAt, endAt, videoUrl, videoId)
-5. 클립 재생    → 저장된 클립 선택 시 해당 구간 반복 재생
-6. 공유         → 공개 토글(또는 링크 복사 시 publish-on-share) → /clip/[id] 공유
-7. 이탈         → 구글 계정: GNB 로그아웃(세션만 종료) 또는 /me 탈퇴
-                  익명: 「나가기」(= 탈퇴) 하나뿐 — GNB에 로그아웃이 없다
-```
+**DB 연결 제약** — 기존 운영은 unpooled 엔드포인트를 전제로 한다. pooled 연결로 교체하려면 런타임 조회뿐 아니라 마이그레이션 잠금 동작까지 별도로 검증한다. 과거 문서의 “pooled면 항상 실패”를 모든 Prisma·Neon 조합의 사실로 일반화하지 않는다.
 
-> **익명에겐 로그아웃이 없다(2026-08-14, B-0)**: 쿠키가 유일한 식별자라 `signOut()`은 가역적이지 않은데(재로그인은 **새 유저**를 만든다) 계정·클립은 남아 본인이 지울 수도 비공개로 돌릴 수도 없었다. 그래서 GNB 로그아웃은 `!session.isAnonymous`로 가리고, 익명의 이탈은 `/me`의 「나가기」(= `withdraw`) 하나로 합쳤다. ⚠️ **불리언 하나가 두 사용자군을 동시에 뒤집는 자리다** — 조건이 뒤집혀 들어간 적이 실제로 있다.
+**배포 환경 관측(2026-08)** — 배포 주소는 snipcut-app.vercel.app을 사용했고 snipcut.vercel.app은 제3자 점유였다. 스킴 없는 BETTER_AUTH_URL이 프리렌더를 깨뜨린 적이 있어 앱 주소의 중복 설정을 피했다. Google redirect URI는 localhost:8080과 프로덕션만 등록한 상태였으며 Preview 도메인은 대응하지 않았다. 지금 대시보드 설정을 재조회한 결과는 아니다.
 
-> **휘발 정책 재설계(Phase A)**: 로그아웃=삭제는 폐기됐다. 익명 계정·클립은 보존되고, **30일 비활성 + 공개 클립 없음**인 익명 계정만 TTL cron이 정리한다. 공개 클립 보유 계정은 durable. 영구 삭제는 명시적 **탈퇴**(`withdraw`)로만. 근거: `product.md` 운영 기조 결정.
+**검증 환경** — localhost의 YouTube 봇월 때문에 cloudflared 터널을 사용한 이력이 있어 `allowedDevOrigins`를 유지한다. 모든 localhost 접속이 반드시 실패한다는 뜻은 아니다. `test/`의 alias는 앱과 맞추고, 문서는 한국어 표의 불필요한 diff를 줄이기 위해 prettier 대상에서 제외한다.
 
-### 핵심 기능
+### 의존성 선택과 재검토 조건
 
-| 기능 | 설명 |
-|------|------|
-| 구간 반복 | react-player 3에서 `currentTime` 폴링(250ms)으로 `currentMax` 도달 감지 → 시작점 seek (U-2) |
-| URL 파싱 | `extractVideoId`로 canonical 11자 `videoId` 추출(youtu.be·watch·shorts·nocookie 호스트 지원) |
-| 클립 저장 | 제목 + 구간(startAt/endAt) + 원본 URL + `videoId`를 DB에 저장 |
-| 클립 목록 | 저장 클립 편집(홈에서 재생)·공유 페이지 열기(공개분만)·공개 토글·링크 복사(publish-on-share)·삭제 |
-| 공유 페이지 | `/clip/[id]` 공개 클립 정규 상세(서버 렌더 + OG 메타) |
-| 공개 갤러리 | `/explore` 최신순 무한쿼리 + "더 보기" 버튼 · 제목 검색(GET 폼 → `?title=`) |
-| 익명 세션 | 로그인 → 임시 계정 / 이탈은 「나가기」 하나(= 계정·클립 삭제, 위 참조) |
-| 계정 승격 | `/me` 계정 섹션에서 구글 계정 연결 → 클립을 그대로 들고 이관. 로그아웃 상태의 구글 로그인은 GNB에 별도로 있다(쿠키를 지운 사람의 복귀 경로) |
-| 내 프로필 | `/me` **허브**(프로필 폼·계정·스포크 링크) + 스포크 셋 `/me/clips`·`/me/liked`·`/me/bookmarked`. 게이트·네비는 `app/me/layout.tsx`가 갖는다. `/curator/[id]`는 내 클립에서 **공개분만 추린 투영**이다 |
+- **React Compiler 유지**: 비호환으로 추정했던 오류가 훅 이름 문제였음이 확인됐다. 재발 시 라이브러리 교체보다 생성 코드·훅 인식부터 확인한다(R3).
+- **axios 유지**: 401 처리를 전송 계층 한 곳에 모은다는 이유다. fetch 또는 QueryCache 처리로 교체하는 안은 현재 규모에서 교체 이득보다 회귀 비용이 커 기각했다.
+- **ESLint 10 보류**: 당시 eslint-plugin-react의 context.getFilename 의존이 막았다. 상류가 해결됐는지는 업그레이드 착수 시 확인한다. 영구 비호환 판정이 아니다.
+- **overrides는 보안 대응 부채**다. 상위가 해소 버전을 채택하면 제거를 검토한다. sharp는 Next가 선언한 범위 밖을 사용한 이력이 있으므로 Next 갱신 때 이미지 최적화 실호출을 확인한다. 과거 통과가 새 조합의 호환성을 보증하지 않는다.
 
----
+당시 버전·오류·선택의 상세는 [기술 관측 이관 기록](done/2026-09.md#research-evidence-history)에 보존한다.
 
-## 기술 스택 — 선택 근거만
+### 검증 경로
 
-> 패키지·버전 목록은 `package.json`이 정본. 여기엔 **파일을 봐도 안 나오는 이유**만 적는다.
+검사 범위는 `scripts/design-check.mjs`·`scripts/docs-check.mjs`가 정본이다. 문서 복사본 대조와 준수 스탬프는 운영하지 않는다. 정적 검사 통과는 화면의 가독성·대비·조작성이나 문서의 의미적 일치를 보증하지 않는다. 색의 배경 조합·긴 콘텐츠·모바일·키보드 포커스 등 변경한 표면의 결과를 별도로 확인한다.
 
-Next.js 16 App Router + Prisma/NeonDB + better-auth(anonymous) 조합. 서버 상태는 React Query, 클라 상태는 Zustand, 경계 검증은 zod.
+문서 완료 게이트는 `scripts/doc-review-check.mjs`이며 Codex·Claude의 Stop 설정에 연결한다. 변경된 문서·코드와 주석은 `.agents/skills/doc-review/SKILL.md`로 검토한다. 코드 주석만 추출하는 파서 대신 코드 변경 전체를 검토 대상으로 삼는다.
 
-- **SWR → React Query 전환 완료**(커밋 `d4036e4`). 서버 상태는 전부 `@tanstack/react-query`.
-- **React Compiler 활성**(2026-07-28, `reactCompiler: true` · `compilationMode` 기본 `'infer'`). 한 달간 "라이브러리 비호환"으로 꺼뒀으나 **실제 원인은 우리 코드의 훅 명명 위반** — zustand 스토어가 `systemStore`라 컴파일러가 훅으로 못 알아보고 조건문 안으로 넣었다. `useSystemStore`로 개명해 해소(R3, memory `react-compiler-hook-naming`).
-  - **스토어·커스텀 훅은 예외 없이 `use` 접두사** — 2026-08-03부터 `eslint.config.mjs`의 `no-restricted-syntax`가 강제한다(`create(fn)`·`create<T>()(fn)` 둘 다). 그전엔 린트도 컴파일러도 못 잡았다(둘 다 **이름으로만** 판별하기 때문).
-  - ⚠️ `babel-plugin-react-compiler` `1.0.0` vs Next 16.2.9가 테스트한 `0.0.0-experimental-1371fcb-20260227`. peer가 `"*"`(optional)이라 어긋나도 경고 없음.
-- **ESLint 10 보류** — `eslint-plugin-react`가 eslint 10 비호환(`context.getFilename` 제거). **직접 의존이 아니라 `eslint-config-next` 경유 전이 의존**이라 우리가 못 고치고 상류 갱신을 기다려야 한다(U-4).
-- **모듈 경계 룰** — `eslint.config.mjs`가 `features/auth` ↔ `features/video` 상호 임포트를 **에러로 금지**한다. 두 feature가 공유할 상수·타입은 feature 밖(`lib/`·`components/`)에 둘 것 → R9.
-- **`typedRoutes: true`**(2026-08-21) — `<Link href>`·`router.push`의 경로가 **컴파일에서 검증된다.** 유니온은 `.next/dev/types/routes.d.ts`에 자동 생성되고 `next-env.d.ts`가 참조한다. 켜기 전엔 없는 경로도 `tsc` exit 0이었다(프로브로 확인). ⚠️ **경로를 배열·객체로 모을 땐 `as const`가 필수** — 없으면 `href`가 `string`으로 넓어져 `RouteImpl`에 대입되지 않는다(TS2322). 동적 경로(`` `/clip/${id}` ``·`` `/curator/${id}` ``) 넷은 켠 뒤에도 그대로 통과했다.
-- **`docs/`는 prettier 대상이 아니다**(`.prettierignore`, 2026-08-21) — 파이프를 패딩하면 한국어 표 한 줄이 수백 자가 되고 diff가 안 읽힌다. `plan.md`는 「한 항목 = 한 줄」 구조라 특히 그렇다. 실제로 한 번 걸려 `done.md` diff가 554줄로 부풀었고 그중 실질은 96줄이었다.
-- **테스트 위치** — 앱 코드가 아니라 루트 `test/`. `vitest.config.ts`가 `@/` alias를 tsconfig와 맞춘다 — **없으면 `@/`를 임포트하는 모듈은 테스트에서 못 불러온다**(2026-08-03 추가).
-- **빌드** — `build`가 `prisma migrate deploy && next build`라 **배포 시 마이그레이션이 자동 적용**된다. dev 포트는 8080.
-- **pnpm 설정은 `pnpm-workspace.yaml`이 정본** — pnpm 11에서 `overrides`·`allowBuilds`가 이리로 옮겨갔다. `package.json`의 `pnpm.*`에 쓰면 **경고 없이 무시된다**(2026-08-03 실측, R11). `package.json`에 남은 `pnpm.onlyBuiltDependencies`는 그래서 죽은 값이다.
-- **`overrides:` 10건은 취약점 해소용 부채** — 전부 상위가 아직 안 올려서 당긴 것이라 상위가 따라오면 지운다. ⚠️ **`sharp`(0.35.3)만 next가 선언한 `optionalDependencies: ^0.34.5` 범위 밖**이다 — 해소선이 0.35.0인데 next가 아직 안 올렸다. `/_next/image` 실호출로 동작은 확인했으나(`done.md`), **next 업그레이드 때마다 재확인 대상**.
+`--snapshot`으로 검토 범위와 fingerprint를 얻고, `.doc-review/review.json`에 근거·승인 범위·중복 점검·한계를 기록한 뒤 `--verify`한다. 게이트가 두 정적 검사를 직접 실행하며, 파일 내용·HEAD·스테이징 또는 검토 기록이 바뀌면 이전 검증은 무효다. Stop은 재개된 턴에서도 우회하지 않는다. 검토 기록의 존재와 최신성을 검사할 뿐 내용의 진위까지 보증하지 않는다.
 
----
+SessionStart는 `node scripts/doc-review-check.mjs --start`로 최초 기준을 초기화한다. 기존 기준은 덮어쓰지 않으며, 훅이 로드되지 않은 환경에서는 편집·커밋 전에 직접 실행한다. 이후에는 마지막 검증 커밋을 기준으로 보므로, 완료 전에 커밋해도 변경이 사라진 것으로 취급하지 않는다. 로컬 기준·검토·실행 기록은 `.doc-review/`에 두며 삭제하면 재초기화가 필요하다.
+
+편집 후 검사기는 Claude의 file_path와 Codex의 command 패치 입력을 처리한다. [공식 규격](https://learn.chatgpt.com/docs/hooks)상 매처가 일치하는 것과 실제 앱에서 호출되는 것은 다르다.
+
+⚠️ **훅은 node가 사용자 PATH에 있어야 돈다.** 훅 셸은 `~/.bashrc`를 읽지 않아 fnm의 `fnm env`가 걸리지 않는다. 그래서 2026-09-04~09-18에 이 저장소의 훅 호출이 **전부** `node: command not found`(127)로 끝났다 — 세션 기록상 성공 0건. Claude 앱은 **종료 코드 2만 막고** 나머지는 `hook_non_blocking_error`로 흘려보내서, 편집 후 검사와 Stop 게이트가 두 주 가까이 조용히 꺼져 있었다. 대응 둘:
+
+- 사용자 `Path`에 fnm 기본 별칭 `%APPDATA%\fnm\aliases\default`를 둔다. 앱은 뜰 때 환경을 물려받으므로 **트레이까지 완전히 종료**해야 반영된다(창만 닫으면 본체가 남는다 — 실측).
+- 훅 명령을 `… || exit 2`로 감싼다. 스크립트는 0·2로만 끝나므로 바뀌는 건 node 부재(127)·중도 사망(1)뿐이고, 이제 그 경우 막으면서 드러난다. Stop만은 `|| exit 2` 그대로면 **node가 없을 때 매 턴 막혀 루프가 된다**(2026-09-18 실제 발생). 그래서 실패 시 `stop_hook_active`가 참이면 통과시킨다 — node 부재면 입력이 안 읽힌 채 남아 grep이 보고 **한 번만** 막는다. 게이트가 막은 경우(2)는 스크립트가 입력을 이미 소비해 grep이 못 보므로 재개된 턴에서도 계속 막는다.
+
+실제 호출은 **세션 기록의 `hook_success`**와 `.doc-review/last-stop.json`의 `session`으로 확인한다(2026-09-18 첫 성공). Claude 앱은 `turn_id`를 넘기지 않아 `turn`은 `null`이다. 수동 시험은 `session`이 `null`로 남으므로 자동 실행과 구분된다.
 
 ## 인증·세션 전략
 
-better-auth **stateful 세션**(DB `Session` row + 쿠키) 채택 — stateless JWT 아님. 익명 데모라 access/refresh token 회전이 애초에 불필요한 구조다.
+**정본** — `lib/auth.ts` · `hooks/use-session.ts` · `lib/axios.ts` · `app/api/cron/cleanup/route.ts`.
 
-- **갱신**: sliding expiration(`updateAge`/`expiresAt`)으로 서버가 활동 중 세션을 자동 연장 → **클라이언트 refresh token 로직 불필요**(서버가 투명하게 처리).
-- **수명은 30일**(`auth.ts`의 `session.expiresIn`, 2026-08-14). 기본값 7일을 그대로 두면 TTL·처리방침(30일)보다 **정체성이 23일 먼저 죽는다** — 익명은 쿠키가 유일한 식별자라 그게 사라지면 계정으로 못 돌아온다.
-  - **값을 바꾸면 기존 세션에도 소급된다** — 갱신 판정이 `expiresAt - expiresIn + updateAge <= now`인데(`api/routes/session.mjs`) `expiresIn`을 늘리면 좌변이 과거로 밀려 **모든 기존 세션이 다음 조회에서 즉시 갱신**되고 `expiresAt`은 `now + 새 expiresIn`으로 다시 잡힌다. 배포 직후 세션당 UPDATE 1회가 도는 셈. 반대로 **줄이면** 좌변이 미래로 밀려 한동안 갱신이 멈추고 옛 만료일이 그대로 산다 — 줄이는 변경은 즉시 반영되지 않는다.
-  - `updateAge` 기본값은 1일(`create-context.mjs`) — 명시하지 않았다.
-  - **반대 방향(TTL을 7일로 줄여 맞추기)은 기각.** 정합만 보면 그쪽도 맞지만 **보관 기능은 시간을 전제한다** — 일주일짜리 보관함은 값어치가 얇고 승격을 유도할 창도 좁아진다. 좋아요는 순간의 반응이라 짧아도 되지만 북마크는 다르다.
-- **취소**: `Session` row 삭제로 즉시 무효화(탈퇴·cron 정리). stateless JWT의 "취소 불가 → 단기 토큰 → refresh 필요" 문제 자체가 없음.
-- **익명 특성**: 만료된 익명 세션은 재인증할 자격증명이 없음 → 재로그인은 갱신이 아니라 **빈 새 계정 생성**. 그래서 401은 "복구" 대상이 아니라 "종료"가 맞다.
-- **401 처리(구현 완료 2026-07-02)**: `lib/axios.ts` response 인터셉터 한 곳에서 토스트 + `authClient.signOut()`으로 수렴 → UI가 로그아웃 상태로 자연 복귀. 가드: `Promise.reject` 재던짐 · `/auth/*` 제외 · 병렬 dedupe 플래그. 상세 `done.md`.
-  - ⚠️ **이 경로는 `useSession().logout()`을 거치지 않는다** — `authClient.signOut()`을 인터셉터가 직접 부른다. 그래서 UI에서 로그아웃 버튼을 숨겨도(`plan.md` B-0, 익명은 GNB 로그아웃 비노출) **이 경로는 막히지 않는다.** 익명이 일시적 401을 한 번 맞으면 그 자리에서 세션이 끊기는데, 쿠키가 유일한 식별자라 그 계정은 영구히 도달 불가가 된다(계정·클립은 남은 채). UI 레벨 가드로는 닫을 수 없는 구멍이다.
-- **axios 유지(fetch 미채택)**: 401 인터셉터를 전송 계층 한 곳에 두려는 게 주 근거. axios가 비-2xx 자동 throw(→RQ 에러 인식)·JSON 파싱·인터셉터를 무료 제공(fetch면 셋 다 수동 재구현). 규모상 fetch로도 가능하나(의존성 절감) 동작·검증된 얇은 계층 교체는 이득 0·회귀 리스크라 유지(YAGNI). 대안: RQ `QueryCache onError`.
-- **프로필 필드**: 공개-표시 필드는 별도 `Profile` 테이블 없이 better-auth `User`에 직접(A안 — `name`·`image`와 같은 관심사). 앱에서 쓰려면 **서버 `user.additionalFields` + 클라 `inferAdditionalFields<typeof auth>()` 양쪽**이 필요하다(G-5에서 둘 다 적용). **다른 관심사**(비공개 설정·분석) 필드가 생기면 그때 별도 테이블로 분리(B 전환선).
-  - ⚠️ `additionalFields`의 `required` **기본값은 `true`**(`@better-auth/core` `DBFieldAttributeConfig`). nullable 컬럼엔 `required: false`를 명시하지 않으면 DB 스키마와 입력 타입이 어긋난다.
-  - ⚠️ `authClient`에서 `auth`를 참조할 땐 **`import type`** — 값 임포트하면 Prisma·Neon이 브라우저 번들로 딸려간다.
-- **닉네임**: 익명 유저 `name`은 생성 시 `anonymous({ generateName })`으로 `Anonymous {1000~9999}` 자동 부여(G-1a, 2026-07-28). 편집은 `/me`에서 `updateUser({name})`. **표시 규칙: 폴백 없음** — 이름은 항상 채워져 있으므로(`User.name`이 non-null) 어느 표면이든 값을 그대로 렌더한다. "미설정" 상태와 판별 상수(`DEFAULT_ANON_NAME`)는 폐기됐다.
-  - ⚠️ `generateName`이 빈 문자열을 반환하면 플러그인이 `|| "Anonymous"`로 되돌린다(`anonymous/index.mjs:46`) — 포맷을 바꿀 땐 non-empty 보장 필수.
-  - 이름에 unique 제약이 없어 4자리 중복은 가능하나, 라우트 키가 `user.id`라 기능 영향 없음.
-  - **URL 식별자 승격안(미착수)**: 예쁜/안정적 URL이 필요해지면 표시용 `name`과 **분리된 `username @unique`(+인덱스) 슬러그 필드**를 추가한다(트위터 @handle식 — 표시 이름을 바꿔도 URL 불변). `name`을 URL 키로 쓰는 안은 기각 — 유니크 제약이 없어 `findFirst({where:{name}})`가 동명이인 시 **엉뚱한 사람을 조용히 반환**한다. 프로필 URL을 슬러그로 바꾸자는 요청이 오면 이 안을 제시할 것.
-- **계정 승격(익명 → Google, 2026-08-06)**: `socialProviders.google` + `anonymous({ onLinkAccount })`. **스키마 변경 없이 붙었다** — `Account`에 소셜 컬럼이 이미 다 있고 `User.email`도 `@unique`다.
-  - **수집은 이메일뿐**: `disableDefaultScope: true` + `scope: ["openid","email"]`. 기본값 `["email","profile","openid"]`를 끈 것이라 **이름·사진은 버리는 게 아니라 전송 자체가 오지 않는다.** `mapProfileToUser`가 빈 `name`을 익명 닉네임 체계로 채운다.
-  - ⚠️ **`overrideUserInfoOnSignIn`을 켜지 말 것.** 기존 유저의 `name`·`image` 갱신은 이 플래그 안에만 있다(`oauth2/link-account.mjs:67`). 켜면 재로그인마다 구글 프로필이 덮어써 **사용자가 정한 닉네임이 초기화된다.** 꺼져 있을 때 `User.updatedAt`이 재로그인·재승격에도 불변인 것으로 실측 확인.
-  - ⚠️ **삭제 권한을 플러그인에서 가져왔다** — `disableDeleteAnonymousUser: true`로 암묵적 삭제를 끄고, 클립 이관과 익명 유저 삭제를 `$transaction` 하나로 묶는다. 그 대가로 **플러그인이 훅 *뒤*에 치던 가드**(`isSameUser`·`newSessionIsAnonymous`, `anonymous/index.mjs:153-155`)가 무력해져 훅 앞에 직접 넣었다. **이 두 줄을 지우면 방금 로그인한 계정을 지우고 클립까지 cascade로 날린다.**
-  - `onLinkAccount`의 `newUser`는 **세션 객체**다(`index.mjs:149`) — `newUser.user.id`이지 `newUser.id`가 아니다. 타입이 `Record<string, any>` 교차라 오타가 `any`로 통과하므로 컴파일러가 안 잡는다.
-  - **승격은 「이관」이다 — 플러그인이 강제한 모델이라 선택지가 아니다.** `onLinkAccount`는 sign-in/callback의 **after 훅**에서 불린다(`anonymous/index.mjs:120-165`). 그 시점엔 구글 로그인이 **이미 별도 `User` 행을 만들었고**(`ctx.context.newSession`, 138행) 세션 쿠키도 그쪽으로 넘어가 있다. 「익명 계정을 그대로 두고 구글 자격증명만 붙이는」 승격 — `userId`가 안 바뀌어 이관 자체가 필요 없는 모델 — 은 **이 플러그인으로 불가능하다.** 두 행이 이미 존재한 뒤에 훅이 온다.
-  - ⚠️ **사용자 소유 테이블이 하나 늘면 `onLinkAccount`도 같이 늘어난다.** 2026-08-13에 `Like`가 빠져 있던 것을 고쳤다 — 클립만 옮기고 표는 `SetNull`로 고아가 되어, 승격한 본인이 자기 표를 취소하지 못하고 다시 눌러 중복 계상되는 상태였다. **북마크(2026-08-14)에서는 지켰다** — 스키마와 이관을 같은 커밋에 넣었다. 이 경고가 실제로 작동한 첫 사례이므로, 다음 테이블도 같은 방식으로 묶는다.
-  - 유니크 제약이 걸린 테이블(`Like.@@unique([videoId, userId])`)은 `updateMany`로 못 옮긴다 — 승격 대상이 이미 같은 클립을 좋아요했으면 충돌한다. Prisma의 `skipDuplicates`는 **`createMany`에만** 있으므로, **걷어내고 다시 심는** 형태로 옮긴다(좋아요 라우트의 멱등 패턴과 같다). 비정규화 캐시(`likeCount`)는 그 뒤 `groupBy`로 다시 센다.
-  - `Bookmark`도 같은 제약이라 같은 형태다(2026-08-14). 차이는 둘뿐 — **카운터가 없어 `groupBy` 재계산이 통째로 빠지고**(이관 블록의 길이 차이는 거의 전부 비정규화 컬럼의 유무에서 온다), `userId`가 `Cascade`라 트랜잭션 끝의 계정 삭제가 익명 행을 알아서 걷어간다. 그래서 `deleteMany`는 정합성엔 불필요한데 **`Like` 블록과 모양을 맞추려고 남겼다** — 한 훅 안에 두 블록이 나란히 있으면 다른 모양이 곧 질문이 된다.
-  - **env 이름은 우리가 정한다** — better-auth 1.6.25는 `GOOGLE_CLIENT_ID` 류를 자동으로 읽지 않는다(dist 전수 확인). 누락 시 **빌드는 통과하고 로그인 버튼을 누르는 순간** `CLIENT_ID_AND_SECRET_REQUIRED`로 터진다.
-  - **Preview 배포에선 동작하지 않는다** — redirect URI 완전 일치가 필요한데 Vercel Preview 도메인이 배포마다 바뀐다. 등록된 건 `http://localhost:8080/...`과 프로덕션 둘뿐.
-- **익명 유저의 `email`**: `temp@<nanoid>.com`(`anonymous/index.mjs:21`, `emailDomainName` 미설정 경로). **실재하지 않는 자동 생성 식별자**라 개인정보가 아니고, 처리방침이 「익명은 수집 없음」을 선언하는 근거다. ⚠️ 화면에 노출하면 정체불명 주소가 보이므로 **`isAnonymous` 분기 밖에서 `session.email`을 렌더하지 말 것**(`/me` 계정 섹션이 그 분기를 쓴다).
-- **TTL은 소셜 계정을 잡지 않는다**: cron이 `isAnonymous: true`만 지운다 → 소셜 계정은 **탈퇴 시까지 보존**이고 처리방침에 그렇게 선언돼 있다. 익명 쪽 예외도 **계정 단위**다 — `video: { none: { isPublic: true } }`라 공개 클립이 하나라도 있으면 그 계정의 **비공개 클립까지** 함께 남는다.
-- **IP 미수집**: `auth.ts`에 `advanced.ipAddress.disableIpTracking: true`. `Session.ipAddress` 컬럼은 better-auth 스키마라 남아 있으나 값이 안 채워진다 — ⚠️ **`null`이 아니라 빈 문자열 `''`이다**(2026-08-06 프로덕션 DB 실측: 전체 세션 중 `ipAddress: ''` 100%, `null` 0건). `where: { ipAddress: null }`로 확인하면 0건이 나와 **"IP를 수집 중"이라는 정반대 결론**에 도달한다. 반대로 `userAgent`는 실제로 저장된다 — 처리방침이 서술해야 하는 건 이쪽이다.
-- **앱 주소는 `lib/appUrl.ts` 한 곳**(2026-08-03). `metadataBase`(og 절대주소)와 better-auth `baseURL`은 auth 서버가 같은 앱 안에 있어 **항상 같은 값**이므로 단일 소스로 합쳤다. Vercel에선 `VERCEL_PROJECT_PRODUCTION_URL`에서 자동 도출되므로 도메인이 바뀌어도 환경변수를 손댈 필요가 없다(커스텀 도메인은 `NEXT_PUBLIC_APP_URL`로 오버라이드).
-  - ⚠️ **`BETTER_AUTH_URL` 환경변수는 코드가 안 읽어도 better-auth가 직접 읽는다.** `authClient`에 `baseURL`이 없어 브라우저에선 `window.location.origin`으로 풀리는데, **프리렌더 중엔 `window`가 없어** 이 환경변수로 폴백한다. 스킴 없는 값(`snipcut.vercel.app`)이 들어 있으면 `/_not-found` 프리렌더에서 `Invalid base URL`로 **빌드가 깨진다**. 값이 아예 없으면 정상 통과하므로, 배포 환경에는 **두지 않는 쪽이 맞다**.
-  - ⚠️ Vercel이 주는 도메인 값에는 스킴이 없다 — `https://`를 코드에서 붙인다.
+### 정체성과 보존은 별개다
 
-> **설계 근거(면접용)**: "익명 클립 데모라 stateless JWT 대신 better-auth stateful 세션(sliding expiration)을 택했다. 세션 연장은 서버가 자동 처리하므로 클라이언트 refresh token 로직이 불필요하고, 401은 세션 완전 만료/취소라는 예외 상황이라 단일 response 인터셉터에서 로그아웃 처리로 수렴시켰다."
+better-auth의 DB 세션을 사용한다. 익명은 재인증 자격증명이 없어 쿠키를 잃은 뒤 로그인하면 새 계정이 된다. **DB에 클립이 남는 것과 사용자가 다시 접근할 수 있는 것은 다르다.**
 
----
+| 항목 | 현재 기준 | 이유·한계 |
+|---|---|---|
+| 세션 수명 | 30일, sliding expiration | 7일 기본값이면 30일 보존 정책보다 익명 정체성이 먼저 사라진다. 7일 보존으로 줄이는 안은 보관함의 가치와 계정 연결 기회를 줄여 기각 |
+| 익명 TTL | 30일 내 갱신된 세션이 없고 공개 클립도 없는 익명 계정 | 세션 만료일이 아닌 updatedAt으로 활동을 판정한다. 세션이 하나도 없는 계정도 대상이다 |
+| 공개 클립 보유 익명 | TTL 제외 | **계정 단위** 예외여서 그 계정의 비공개 클립도 남는다 |
+| Google 계정 | 익명 TTL 제외 | 로그아웃은 세션 종료, 탈퇴는 계정 삭제 |
+| 익명 이탈 UI | 나가기 = 탈퇴 | 단순 로그아웃만 제공하면 계정은 남고 소유자가 다시 제어할 수 없다 |
 
-## 디렉터리 구조
+세션 수명과 계정 비활동 기준은 같은 30일이어도 서로 다른 양이라 상수를 공유하지 않는다. 당시 better-auth 내부 관측에서 expiresIn 증가는 기존 세션의 다음 조회에 반영됐지만 감소는 즉시 소급되지 않았다. 수명을 바꾸면 설치 버전의 갱신 계산도 확인한다.
 
-```
-app/                          # api/ 라우트는 아래 「API 명세」 표 참조
-├─ clip/[id]/page.tsx         # 공개 클립 상세 (서버) + generateMetadata OG
-├─ curator/[id]/page.tsx      # 프로필 (서버) — Prisma 직접 조회 + _count + 0클립 noindex
-├─ me/page.tsx                # 내 프로필 — 계정·프로필·내 클립 3섹션 (하어라인 + 소캡스 라벨)
-└─ page.tsx                   # 메인 워크스페이스 (UI 상태만, 비즈니스 로직 없음)
-   (explore·privacy·not-found·loading·layout·globals.css·queryProvider는 이름대로)
+### 승격은 이관이다
 
-features/{auth,curator,video}/  # api·components·hooks·stores·types·utils 하위 분리
-├─ auth/components/profileForm.tsx    # 닉네임(2~20자 필수)+소개(160자, 선택) 통합 폼 — updateUser 1회
-├─ curator/types/curator.ts           # CuratorProfile — 서버 페이지 → 뷰 prop 계약(런타임 파서 없음)
-├─ video/components/player.tsx        # react-player 3 래퍼 (currentTime 폴링 루프) — 순수 UI, store 미참조
-├─ video/hooks/use-video-hotkeys.ts   # editable 플래그로 편집키 게이트 — fail-closed(R5)
-├─ video/components/clip.tsx          # 내 클립 행 — onSelect **필수 prop**(옵셔널로 되돌리지 말 것, 아래)
-├─ video/components/clipCard.tsx      # 갤러리 카드 — PublicClip. 작성자 줄은 showAuthor로 제어(프로필에선 off)
-├─ video/components/clipViewer.tsx    # 공개 클립 상세 본문 — PublicClip, 작성자 링크 상시 노출
-├─ video/types/video.ts               # Video · PublicClip(+ClipAuthor) · zod 요청 스키마
-└─ video/utils/time.ts                # convertSliderFormat·convertIndicatorFormat·formatClipDate
+당시 anonymous 플러그인은 Google 로그인으로 새 세션이 만들어진 **뒤** onLinkAccount를 호출했다. 기존 익명 행에 자격증명만 붙이는 모델이 아니므로, 소유 데이터 이관과 익명 계정 삭제를 하나의 트랜잭션으로 묶는다.
 
-lib/
-├─ auth.ts                    # better-auth 서버 (anonymous + generateName + Prisma + additionalFields.description)
-├─ authClient.ts              # 클라 인스턴스 — anonymousClient + inferAdditionalFields(auth는 import type)
-├─ api.ts                     # ApiResponse<T>={result,meta?} + ApiError() 헬퍼
-├─ axios.ts                   # baseURL /api — 401 인터셉터 + toastApiError
-├─ cron-help.ts               # isAuthorizedCron() — 시크릿 미설정 시 fail-closed
-└─ youtube.ts                 # extractVideoId(url) · thumbnailUrl·ogThumbnail·watchUrl
-   (db.ts=PrismaNeon, utils.ts=cn)
+- 플러그인의 자동 삭제를 끈 대신 **동일 사용자·새 익명 세션 가드**를 훅 앞에 유지한다. 빠지면 승격 대상 계정 자체를 삭제할 수 있다.
+- newUser는 세션 형태여서 식별자는 newUser.user.id다. 당시 느슨한 타입은 잘못된 접근을 막지 못했다.
+- 소유 테이블이 늘면 이관도 함께 검토한다. 좋아요·북마크는 기존 Google 계정과 중복될 수 있어 단순 userId UPDATE로는 충분하지 않다.
+- 좋아요는 중복 제거 후 likeCount를 다시 센다. 북마크는 카운터가 없다. 계정 삭제의 SetNull에 좋아요 이관을 맡기면 취소할 수 없는 고아 표와 중복 투표가 생긴다.
+- Google 재로그인으로 사용자 닉네임을 덮어쓰지 않도록 overrideUserInfoOnSignIn을 활성화하지 않는다.
 
-components/gnb.tsx            # 전역 헤더. 아바타 + 닉네임 그대로 렌더(폴백 없음)→/me
-components/curator-avatar.tsx # 이니셜 원형 (닉네임 첫 글자 + user.id 해시 hue)
-   (footer·brand-mark·spinner·Toast·global-toast·empty-state·section-label·ui/*는 이름대로. ⚠️ `Toast.tsx`·`googleButton.tsx`는 **아직 kebab 미이관**)
+### 공개 프로필과 수집 범위
 
-test/                         # vitest — 앱 코드가 아니라 루트에 분리
-```
+표시용 name·description은 User의 공개 프로필 관심사로 두었다. 비공개 설정·분석처럼 다른 관심사가 생기면 별도 테이블을 재검토한다. additionalFields는 서버와 클라이언트 타입 양쪽 배선이 필요하며, authClient의 서버 auth 참조는 **import type**으로 제한한다.
 
-> 전체 파일 목록은 `ls`/`find`로 확인. 위에는 **이름만 봐선 모르는 것**만 남겼다.
+닉네임은 URL 식별자가 아니다. 중복이 가능하므로 이름으로 사용자를 조회하지 않는다. 고유 주소가 필요해지면 표시 이름과 분리한 unique 슬러그를 검토한다. 이는 구현 승인이나 현재 기능이 아니다.
 
-**설정 파일 중 함정 2가지**
+Google scope는 openid·email로 제한한다. 익명 이메일은 플러그인의 생성 식별자이며 실사용자 주소처럼 노출하지 않는다. **익명이므로 개인정보가 전혀 없다는 결론은 내리지 않는다.** IP 추적을 끈 설정과 별개로 userAgent는 저장되는 구조다. 2026-08-06 DB 관측에서 ipAddress는 null이 아니라 빈 문자열이었다. 현재 데이터 전수 확인을 대신하는 수치가 아니다.
 
-- `next.config.ts` `allowedDevOrigins: ["*.trycloudflare.com"]` — **YouTube 임베드가 localhost를 봇월로 막아** 터널 경유로 테스트해야 한다. 지우면 개발 중 영상이 안 뜬다.
-- `next.config.ts` `images.remotePatterns`에 `i.ytimg.com` — 썸네일이 여기서 온다. 빠지면 `next/image`가 거부한다.
+### 확인된 한계 — 401 경로
 
-> **구조 변화**: ① `features/auth/components/Header.tsx` → 앱 전역 `components/gnb.tsx`로 승격. ② Phase G에서 `features/curator/` 신설. ③ 프로필 페이지는 **서버 컴포넌트가 Prisma를 직접 조회** — API·RQ 훅을 경유하지 않는 유일한 읽기 경로.
->
-> ⚠️ **`Clip`의 `onSelect`를 옵셔널로 되돌리지 말 것** — 이 컴포넌트는 원래 `useVideoControl().loadClip`을 직접 잡아 「홈에 마운트된다」를 암묵 전제했고, 플레이어 없는 `/me`에선 눌러도 아무 일이 없었다(**R5와 같은 구조**). 옵셔널로 두면 호출자가 기본값에 기대 같은 전제가 되살아난다. 지금은 `useVideoControl` import까지 지워서 되돌리면 린트가 잡는다.
+401 인터셉터는 UI의 logout을 거치지 않고 authClient.signOut을 직접 호출한다. **익명 로그아웃 버튼을 숨긴 것으로 이 경로까지 막힌 것은 아니다.** 불필요한 401이 발생하면 익명 계정 접근을 잃을 수 있고, 이 경로는 useSession의 queryClient.clear도 거치지 않는다.
 
----
+이는 2026-09-09 코드 대조로 확인한 구조적 한계다. 실제 오동작 발생 빈도는 측정하지 않았다. 인증 경계 개선을 열 때 401 원인·세션 종료·캐시 정리의 책임을 함께 결정한다.
 
 ## DB 스키마
 
-> ⚠️ **`DATABASE_URL`은 Neon의 unpooled 엔드포인트여야 한다** (호스트에 `-pooler`가 **없는** 쪽).
-> `build`가 `prisma migrate deploy && next build`이고 datasource에 `directUrl`이 없어 **URL 하나가 런타임 쿼리와 마이그레이션을 겸한다.** pooled(`-pooler` = PgBouncer 트랜잭션 모드)로 바꾸면 마이그레이션이 쓰는 advisory lock·prepared statement가 살아남지 못해 **런타임은 멀쩡한데 배포 빌드만 깨진다** — 원인 찾기 고약한 형태다.
-> Neon 대시보드는 pooled 문자열을 기본으로 내미니 **재설정할 때 호스트를 눈으로 확인할 것.**
+**정본은 `prisma/schema.prisma`다.** 아래 요약은 기존 docs-check의 필드 누락 검사와 함께 유지하는 제한된 중복이다(R16). 타입·제약의 최종 판정은 스키마와 마이그레이션을 읽는다.
 
 ```prisma
-// DB 레벨 외래키 + ON DELETE CASCADE (마이그레이션 20260803011022_add_user_foreign_keys)
+// DB 레벨 외래키. Like.user는 SetNull, 나머지는 Cascade.
 // 옛 relationMode="prisma"(앱 레벨 관계)는 제거됨 — cascade를 DB가 보장한다
 
 // better-auth core
@@ -179,12 +125,13 @@ model User {
   id, name, email?(@unique), emailVerified, image?, createdAt, updatedAt,
   isAnonymous?  // 익명 유저 식별 (TTL 정리 조건)
   description?  // 공개 프로필 bio (A안: 앱 공개-프로필 필드를 User에)
-  sessions Session[]  accounts Account[]  video Video[]
+  sessions Session[]  accounts Account[]  videos Video[]  likes Like[]  bookmarks Bookmark[]
 }
 model Session {
   id, expiresAt, token(@unique), createdAt, updatedAt,  // updatedAt = TTL 비활성 판정 기준
-  ipAddress?, userAgent?,  // better-auth 기본 스키마. ipAddress는 disableIpTracking으로 항상 null
+  ipAddress?, userAgent?,  // better-auth 기본 스키마. 실제 저장값의 과거 관측은 인증 절 참조
   userId  @@index([userId])
+  user User @relation(..., onDelete: Cascade)
 }
 model Account { ... }       // better-auth
 model Verification { ... }  // better-auth
@@ -195,14 +142,17 @@ model Video {
   youtubeId String?            // canonical 11자, nullable (옛 행 때문)
   name      String
   createAt  DateTime @default(now())   // ⚠ 스키마·타입 모두 createAt (오타 아님, 일치)
+  updatedAt DateTime @updatedAt @default(now())  // sitemap의 lastModified
   startAt   Int
   endAt     Int
   videoUrl  String
   userId    String
   isPublic  Boolean  @default(false)   // opt-in 공개
   likeCount Int      @default(0)       // 정렬용 캐시. 진실의 출처는 Like 행
+  duration  Int?                       // 원본 영상 전체 길이(초). 아래 「원본 길이 제약」
   user      User @relation(..., onDelete: Cascade)
-  like      Like[]
+  likes     Like[]
+  bookmarks Bookmark[]
   @@index([userId]) @@index([isPublic]) @@index([youtubeId])
 }
 
@@ -210,147 +160,170 @@ model Like {
   id       Int      @id @default(autoincrement())
   videoId  Int      // 클립이 사라지면 표도 의미가 없다 → Cascade
   userId   String?  // 유저가 사라져도 표는 남는다 → SetNull ("고아 표")
+  video Video @relation(..., onDelete: Cascade)
+  user User? @relation(..., onDelete: SetNull)
+  createAt DateTime @default(now())
+  @@unique([videoId, userId]) @@index([userId])
+}
+
+model Bookmark {
+  id       Int      @id @default(autoincrement())
+  videoId  Int      // Cascade
+  userId   String   // ⚠ Like와 달리 non-null + Cascade — 담은 사람이 사라지면 담기도 사라진다
+  video Video @relation(..., onDelete: Cascade)
+  user User @relation(..., onDelete: Cascade)
   createAt DateTime @default(now())
   @@unique([videoId, userId]) @@index([userId])
 }
 ```
 
-> **`Like.user`만 `SetNull`이다** — 저장소의 다른 모든 관계는 `Cascade`. 집계 신호가 유저 소멸과 무관해야 하기 때문이다: TTL 크론이 익명 계정을 지울 때 표까지 사라지면 `likeCount`가 위로 어긋나고 `COUNT(likes)` 재계산으로도 복구할 수 없다. Postgres 유니크 인덱스는 NULL을 서로 다르게 보므로 고아 행이 여럿 생겨도 `@@unique([videoId, userId])`의 dedup과 공존한다.
->
-> ⚠️ **`SetNull`이 옳은 건 크론 삭제뿐이다.** 계정이 **사라지는** 경우엔 표만 남기는 게 맞지만, 사람이 **남아 있는** 경우 — 익명→구글 **승격** — 에 같은 동작이 걸리면 그 사람의 표가 통째로 고아가 된다. 취소도 못 하고, 다시 눌러서 중복 계상된다. 그래서 승격은 `SetNull`에 맡기지 않고 `onLinkAccount`가 **명시적으로 이관**한다(아래 「승격은 이관이다」). 2026-08-13에 이 갈래가 빠져 있던 것을 고쳤다.
->
-> ⚠️ **`videoId`는 required라 절대 `SetNull`을 걸면 안 된다** — Prisma가 이걸 **에러가 아니라 경고로만** 처리해 마이그레이션이 그대로 생성된다(`prisma validate`가 경고와 `valid 🚀`를 함께 출력). 걸리면 클립 삭제가 NOT NULL 제약에 부딪혀 실패한다. 실제로 한 번 밟았다(`done.md` 좋아요).
->
-> **`Video.videoId` → `youtubeId` 개명(2026-08-07)**: 유튜브 영상 식별자인데 FK처럼 읽혀 `Like.videoId`(진짜 FK)와 의미가 충돌했다.
+### 삭제와 집계의 의미
 
-> **범위 제약**: 플레이리스트/비유튜브 = 범위 외. `youtubeId`는 nullable 유지(옛 행 때문)이나, **2026-08-03부터 저장 시 능동 거부**한다 — `VideoRequestSchema.videoUrl`의 `extractYoutubeId(url) !== null` refine 한 곳에서 서버·클라가 함께 막힌다. 옛 「능동 차단 안 함」(2026-06-24) 결정은 폐기됐다: 플레이리스트는 재생은 되지만 `startAt~endAt`이 어느 영상에든 붙어 **재현 불가능한 클립**이 된다(경위 `done.md`).
+- **Like.user만 SetNull**, 다른 관계는 Cascade다. 사용자 삭제 후에도 클립에 남은 반응을 유지하려는 결정이다. 클립 자체가 삭제되면 그 좋아요도 삭제된다.
+- Bookmark는 개인 보관 목록이라 사용자와 함께 사라진다. 좋아요 목록은 반응의 역조회이고, 북마크 목록은 보관 기능 자체다. 두 목록을 내 화면에서 함께 찾는 것과 같은 행위로 취급하는 것은 다르다.
+- 필수 videoId에 SetNull을 걸지 않는다. 당시 Prisma validate는 경고와 성공을 함께 출력했고 실제 삭제는 NOT NULL 제약에 막혔다.
+- soft-delete·복구 경로가 없다. 삭제 UI가 되돌리기를 약속해서는 안 된다.
 
----
+### 원본 길이 제약
 
-## API 명세
+duration은 **생성 시 플레이어에서 얻어 저장한 보조 정보**다. 표시할 때마다 영상을 재생해 읽거나 Data API를 부르는 안을 피한 이유는 카드·서버 렌더에서도 같은 값을 쓰기 위해서다.
 
-| Method | Endpoint | 설명 |
-|--------|----------|------|
-| GET/POST | `/api/auth/[...all]` | better-auth 핸들러 (세션·로그인·로그아웃) |
-| DELETE | `/api/auth/clean` | 유저 DB 삭제 (Video cascade) — 탈퇴 |
-| GET | `/api/video` | 내 클립 목록 |
-| POST | `/api/video` | 클립 저장 (`extractYoutubeId`로 `youtubeId` 채움) |
-| GET | `/api/video/[id]` | 공개 클립 단건 (`isPublic:true`만, 아니면 404). `user{id,name}` + `isLiked` + `isBookmarked` 동봉 — 상세 캐시(`useClipDetail`)의 정본. `isBookmarked`는 **상세에만** 실린다(목록은 만들지 않는다 — `types/video.ts` 「공용 타입이 못 지킬 약속」) |
-| PATCH | `/api/video/[id]` | `isPublic` 토글 (인증 + 소유권) |
-| PATCH | `/api/video/[id]/like` | 좋아요 토글 (인증). **멱등** — `createMany(skipDuplicates)`/`deleteMany`로 행이 실제 움직인 경우에만 `likeCount` 증감. 응답의 카운터는 **행을 움직인 뒤에** 읽는다(가드 조회는 존재 확인만 — 시작 시점 값을 실으면 그 사이 남이 누른 좋아요를 모른 채 나간다). ⚠️ 클라이언트는 응답을 **서버 확정값으로 믿고 낙관적 값을 덮으므로**, 낡은 카운터를 실으면 화면의 수가 **오히려 뒤로 간다**(2026-08-13 보수). **자기 클립도 누를 수 있다**(2026-08-13 금지 해제, 경위 `done.md`). 남은 제약은 `isPublic: true` 하나 — 비공개 클립은 404 |
-| DELETE | `/api/video/[id]` | 클립 삭제 (인증 + 소유권) |
-| PATCH | `/api/video/[id]/bookmark` | 북마크 토글 (인증). 좋아요와 같은 **멱등** 형태(`createMany(skipDuplicates)`/`deleteMany`)지만 **카운터가 없어 트랜잭션이 필요 없다** — 응답은 `result: true` 하나. 가드는 `isPublic: true` |
-| GET | `/api/video/public` | 공개 목록 (커서 페이지네이션·최신순, `?curatorId=`·`?title=` 필터, `user{id,name}`·`isLiked` 동봉) |
-| GET | `/api/video/bookmarked` | 내가 담은 클립 = 북마크 (인증, 담은 역순). `video.isPublic:true`로 걸러 **볼 수 없는 항목이 목록에 안 남는다** |
-| GET | `/api/video/liked` | 내가 좋아한 클립 (인증, 누른 역순). 위와 같은 `isPublic` 필터. ⚠️ **`likes` 조인이 없다** — 모든 행이 정의상 내 좋아요라 `isLiked`가 상수 `true`다. 북마크 쪽과 달리 조인할 이유가 없으니 대칭이 깨진 게 아니다 |
-| GET | `/api/cron/cleanup` | TTL 정리 (Bearer `CRON_SECRET`, 30일 비활성·공개 없는 익명 계정. `isAuthorizedCron`으로 fail-closed) |
+| 계약 | 기준·한계 |
+|---|---|
+| 요청 필수 / 응답 non-null | 2026-09-10에 좁혔다(`46f48e6`). 요청에서 생략할 수 없고 스키마 컬럼도 `Int`다. 옛 계약은 optional/nullable이었고 응답 파서의 null 수용은 걷혔다. **DB에도 적용됐다** — 같은 날 `information_schema`에서 `is_nullable = NO`를 확인했다. 값은 그전에 전부 채워져 있었다(배포본 기준 null 0) |
+| 클라이언트가 신뢰 못 하는 길이 | **저장을 막는다.** 키를 생략해 저장을 계속하던 옛 계약이 12시간 상한을 우회시켰다 — 판별은 하고 배제는 못 했다. 잘못된 값을 직접 보낸 요청은 서버가 여전히 거른다 |
+| 12시간 상한 | 당시 YouTube 업로드 한도를 근거로 고른 방어값. `lib/youtube.ts`가 값의 정본이다 |
+| 라이브 | 길이가 유한하면서 계속 자랄 수 있다. 12시간 미만 라이브는 이 방어를 통과하므로 **라이브 판별 장치가 아니다** |
 
-> **프로필엔 API가 없다**(2026-07-31 `/api/curator/[id]` 삭제). `/curator/[id]`는 서버 컴포넌트가 Prisma를 직접 조회하는 유일한 읽기 경로다 — `_count`(클립 수)가 필요한데 API 응답엔 없어 형태가 갈렸기 때문. 프로필 데이터가 또 필요해지면 API를 되살리지 말고 서버 조회를 재사용할 것.
+2026-09-01 관측에서 라이브 길이 1,014,193초가 저장됐고 다른 시점의 endAt과 17배 차이가 났다. 유한성·endAt 이하 여부만으로 고정된 원본 길이를 보장할 수 없었다. 라이브를 정확히 제외하려면 별도 식별 수단과 비용을 합의한다. `scripts/duration-check.ts`는 프로덕션 DB를 읽으므로 일반 check에 넣지 않는다.
 
-> **응답 봉투**: 성공은 `ApiResponse<T> = { result: T; meta?: { nextCursor } }`, 에러는 봉투 밖 HTTP status + `{ message }`(`ApiError`). 예외는 `cron/cleanup`(내부 RPC)·better-auth catch-all. `done.md` 「판별 유니온 기각」.
+youtubeId의 nullable은 옛 행 호환을 위한 것이다. 새 저장은 단일 영상 식별자가 있어야 한다. 영상 식별자 없는 플레이리스트를 허용하면 같은 구간이 다른 영상에 적용돼 재현할 수 없다.
 
-> **`like` 배열은 경계에서 `isLiked`로 접는다** — 내부 PK를 밖으로 흘리지 않고, 클라이언트는 뒤집을 수 있는 boolean만 받는다(낙관적 갱신이 이걸 요구한다). ⚠️ **비로그인이면 조인을 건너뛰어 관계가 통째로 없다** → 옵셔널 접근(`like?.length`)이 필수다. 빼먹으면 해당 목록 전체가 500이 된다.
->
-> ⚠️ **`like` 조인은 `include` 최상단에 온다**(관계가 `Video`에 달려 있다). `user` 인자 안에 넣으면 Prisma가 알 수 없는 인자로 판정해 던지는데, **타입 검사는 이걸 못 잡는다**(프로브로 확인 — 없는 키를 넣어도 `tsc` exit 0). `like: false`인 비로그인 분기에서도 키 자체를 검증하므로 모든 방문자가 500이다.
+**저장 요청은 주소가 아니라 11자 `youtubeId`를 싣는다(2026-09-18).** 주소 해석은 클라이언트의 `extractYoutubeId`가 하고, 서버는 형식만 본다. `videoUrl`은 서버가 ID로 만든 `https://www.youtube.com/watch?v=<id>`라 **파생값**이다 — 시드와 같은 형태다. 붙여넣은 주소를 그대로 저장하던 때는 `t=`가 `startAt`과 다른 시작점으로 한 행에 남을 수 있었다(당시 21행 중 0건). 이 규칙 이전의 행은 원문 주소를 가질 수 있다.
 
-> **`/explore` 필터는 `where`만 건드린다**(2026-08-05). 페이지네이션이 `orderBy:{id:desc}` + `cursor:{id}`라 **정렬 기준을 바꾸면 커서가 깨진다** — 복합 커서 재설계나 offset 전환이 선행이다. 게다가 길이순은 `endAt-startAt`이 계산값이라 Prisma `where`에서 비교가 안 된다(컬럼 추가 = 마이그레이션). 인기순은 `Video.likeCount`가 생겨(2026-08-07) 컬럼 문제는 풀렸으나 **커서가 여전히 막는다** — 정렬 키가 non-unique(0 동률 다수)라 복합 키셋 `(likeCount, id)`가 필요한데 Prisma `cursor`는 유니크 필드만 받는다. 그래서 정렬은 범위 밖으로 뒀다.
-> 필터 이름은 **URL·zod 스키마·API 파라미터 3곳이 `curatorId`로 통일**돼 있고, DB 컬럼명 `Video.userId`로의 매핑은 라우트 경계에서 한 번만 일어난다. 컬럼까지 바꾸면 마이그레이션이라 하지 않았다.
+## 조회·응답·캐시 경계
 
-### React Query 훅
+**정본** — `features/video/types/video.ts` · `lib/api.ts` · `lib/pagination.ts` · `features/video/api/video.keys.ts`.
 
-`videoKeys`(`features/video/api/video.keys.ts`) 키 팩토리 + axios 전송 계층(모듈 비공개). 큐레이터 훅·키팩토리는 없다(위 「프로필엔 API가 없다」).
+### 공개 응답과 페이지네이션
 
-> **분할 축 — 키 팩토리 하나 = 캐시 하나 = 파일 하나**(2026-08-21). `videoKeys`에 팩토리가 하나 늘면 `api/` 아래 파일이 하나 는다(`all`은 접두어의 뿌리라 파일이 없다). ⚠️ **파라미터로 갈리는 키는 같은 캐시 계열이다** — `publicList(query)`는 필터마다 키가 갈리지만 파일은 하나다. 근거는 **낙관적 갱신의 정합성 단위가 캐시**라는 것 — 「같은 클립이 `list`·`publicList`·`detail`에 동시에 들어 있다」는 불변식은 훅이 아니라 캐시에 붙은 성질이다.
->
-> 새 훅의 자리는 셋으로 판정한다 — ① `setQueryData`로 **고치는** 캐시의 파일로 간다 ② `invalidateQueries`만 하는 캐시는 **소유가 아니다**(키만 쓰고 값을 안 만진다 — `useToggleBookmark`가 `bookmarked`를 무효화하면서도 상세 파일에 사는 이유) ③ 낙관 갱신을 **두 캐시에** 하면 그때만 규칙이 답을 안 주고 소비자가 어디인지로 정한다. ③은 지금 `useToggleLike` 하나뿐이고 **셋이 되면 축을 다시 본다.**
->
-> **위반 신호**: 어떤 파일이 **자기 소유가 아닌 키로** `setQueryData`/`setQueriesData`를 부른다(`grep -rn "setQuer\(y\|ies\)Data" features/video/api/`). 캐시 조작이 파일 밖에서 필요하면 직접 부르지 말고 **소유 파일이 `patchX` 헬퍼를 내보낸다** — `patchClipInLists`가 그 형태고 `patchClipDetail`은 밖에서 쓸 일이 없어 비공개다. **훅 축(훅 1개=파일 1개) 기각** — 「어디 넣지?」를 안 묻는 게 유일한 장점인데 대가로 캐시 규약이 흩어져 위 위반이 자연스러워진다. **배럴 파일 기각** — 임포트를 안 고치는 대신 「필요한 것만 가져간다」는 목적이 상쇄된다.
+- 공개 조회는 isPublic 조건을 유지한다. 좋아요·북마크 목록도 비공개로 바뀐 클립을 제외한다. 공개 작성자 정보에 email을 섞지 않는다.
+- **isBookmarked는 현재 공개 목록에도 포함된다.** “상세에만 존재”라는 옛 설명은 폐기한다.
+- 성공 봉투는 result, 목록은 여기에 **필수** meta가 붙는다(`ApiListResponse`). 에러는 HTTP status와 message다. better-auth와 내부 cron은 별도 계약이다. 타입 선언과 런타임 응답 검증을 동일시하지 않는다(R20).
+- 좋아요 응답 카운터는 변경 후 서버 값이다. 시작 시점 값을 보내면 클라이언트가 낙관적 값을 낡은 수로 되돌린다. 중복 요청은 실제 행 변경이 있었을 때만 집계에 반영한다.
+- **페이징 방식이 표면마다 다르다** — `/api/video/my`(`/me/clips`)만 offset이고(`skip`·`take`에 `count`를 한 트랜잭션에서 읽어 `meta.total`을 돌려준다), `public`·`liked`·`bookmarked` 셋은 id 커서다. 넷 다 `lib/pagination.ts`를 쓰지만 `my`가 가져가는 건 `PAGE_SIZE`뿐이다. 갈린 경위는 `done.md` 「내 클립 페이지 — 커서를 떼고 페이지네이션으로」. **바로 아래 「id 커서」 항목은 커서 셋에만 걸린다** — tie-break는 양쪽 다 필요하다.
+- **id 커서는 정렬 축을 바꿔도 견딘다**(2026-09-09 실측). 「id 커서와 정렬은 함께 설계된 계약이라 정렬만 인기순·길이순으로 바꾸지 않는다」는 옛 판단은 폐기한다 — 시드 21개에 페이지 3으로 7페이지를 돌려 `cursor: { id }`·`skip: 1` 규약 그대로 중복 0·누락 0·순서 일치였고 `lib/pagination.ts`는 안 건드렸다.
+- ⚠️ **단 tie-break가 없으면 동률 구간에서 행이 샌다.** 같은 실측에서 `orderBy: { likeCount: "desc" }` 단독은 21행 중 **하나를 잃었다**(순서도 어긋났다). 정렬 축이 무엇이든 `orderBy` 끝에 `{ id: "desc" }`를 붙인다. **7행에서는 유무가 안 갈렸고 21행에서 갈렸다**(R15).
+- ⚠️ **값이 바뀌는 축으로 커서 정렬하면 페이지 사이에 행이 움직인다.** 공개 목록 인기순(`likeCount`)에서 1페이지를 본 뒤 좋아요가 눌리면 그 클립이 경계를 넘어 **중복되거나 빠질 수 있다** — Prisma는 커서 행의 **현재** 값으로 위치를 찾는다(*가설* — 좋아요를 누르며 넘기는 실측은 안 했다). tie-break로는 못 막는다. 공개 21개 규모라 받아들였고 클라이언트 `id` 중복 제거도 두지 않았다(2026-09-18). 규모가 커지면 점수 스냅샷·결과 스냅샷을 검토한다 — 기각 경위는 `done.md` 「공개 목록 — 검색·정렬」.
+- DB 관계를 include할 때 최상위 Video 관계와 user 내부 관계를 혼동하지 않는다. 타입 검사만으로 잉여 키가 잡히지 않았던 사례는 R19를 따른다.
+- **nullable 컬럼으로 정렬하면 null 자리가 방향에 따라 뒤집힌다.** Postgres 기본은 ASC에서 NULLS LAST, **DESC에서 NULLS FIRST**다(2026-09-09 DB에 직접 질의). 오름차순만 보고 맞다고 판단하면 내림차순에서 **값을 모르는 행이 「가장 큰」 자리를 차지한다.** 방향을 주는 정렬 축이 nullable이면 `{ sort, nulls }`로 명시한다 — Prisma는 그 형태를 **nullable 필드에만** 열어주므로(non-null에 주면 TS2322) 컬럼이 NOT NULL이 되는 순간 타입 에러가 정리 시점을 알려준다. 처음 겪은 자리는 `/me/clips` 길이순이고, `duration`이 NOT NULL이 되면서 **지금 이 조건에 걸리는 정렬 축은 없다**(2026-09-10).
 
-| 훅 | 종류 | 용도 |
-|----|------|------|
-| `useVideoClipList` | `useQuery` | 내 클립 목록 |
-| `useUploadClip` | `useMutation` | 저장 → `list` 무효화 |
-| `useRemoveClip` | `useMutation` | 삭제 → `list` 무효화 |
-| `useToggleClipPublic` | `useMutation` | 공개 토글 → 낙관적 갱신 + `list` 무효화 |
-| `usePublicClipList(query?)` | `useInfiniteQuery` | `/explore` 갤러리 + 큐레이터 프로필 목록. `query`는 `ExploreQuery`(`curatorId`·`title`)로, **쿼리 키이자 axios params 그대로** 쓰인다 (서버 `nextCursor:null` → RQ `undefined` 매핑). `retry:false` — 실패 시 즉시 에러 화면, 복구는 새로고침 |
-| `useClipDetail(id, 서버값)` | `useQuery` | `/clip/[id]` 상세. 서버 컴포넌트가 넘긴 값은 `initialData`(=시드)일 뿐 **정본은 캐시**다 — 아래 참조 |
-| `useToggleLike` | `useMutation` | 좋아요 토글 → 목록·상세 캐시를 **함께** 낙관적 갱신, 성공 시 서버 확정값으로 덮음. `liked`는 **무효화**다 — 항목이 통째로 빠지고 되살아나는 건 `±1` 보정으로 표현되는 종류가 아니다 |
-| `useToggleBookmark` | `useMutation` | 북마크 토글 → `detail` 낙관적 갱신 + `bookmarked` 무효화 |
-| `useBookmarkedList` | `useQuery` | 북마크 목록. `retry:false` |
-| `useLikedList` | `useQuery` | 좋아한 클립 목록. `retry:false` |
+### 캐시 소유권
 
-> ⚠️ **쿼리 키에 사용자가 없다** — `videoKeys.list()`는 `["video","list"]`이고 공개 목록·상세도 마찬가지인데, 담긴 값은 사용자별이다(내 클립 전체 · `isLiked`). `staleTime: 60초`라 계정이 바뀐 직후 refetch도 안 나가므로 **이전 사용자의 데이터가 그대로 렌더된다**. 그래서 `logout`·`withdraw`가 `queryClient.clear()`로 경계를 긋는다(2026-08-13). 승격(`loginWithGoogle`)은 대상이 아니다 — 클립이 이관돼 캐시가 여전히 맞고 `callbackURL`로 페이지가 새로 뜬다. **키에 사용자를 넣는 안은 기각됐다**(2026-08-14, 북마크 착수 때 재판단 — 근거·재개 조건은 `rules.md` R13). `clear()`는 목록 개수에 대해 O(1)이라 사용자별 목록이 둘로 늘어도 경계 코드가 그대로다.
+분할 기준은 **키 팩토리가 나타내는 캐시 계열**이다. 필터별 publicList는 여러 키지만 같은 계열이다. 훅마다 파일을 만드는 안은 캐시 정합성 규약이 흩어져 기각했다.
 
-> **상세 좋아요 상태를 `useState`에 두면 안 된다** — 뒤로가기는 라우터 캐시의 **옛 RSC 페이로드**를 재사용하는데, `useState`는 마운트마다 그 props로 되감겨 방금 누른 좋아요가 사라진다. `initialData`는 캐시가 비었을 때만 쓰이므로 캐시가 이긴다. `router.refresh()`로 매번 페이로드를 다시 받는 안은 좋아요마다 RSC 왕복(세션+DB)이 붙어 기각(`done.md`).
->
-> **낙관적 갱신은 `publicList` 접두어에 걸리는 캐시 전부를 함께 고친다** — 필터마다 키가 갈려 같은 클립이 여러 캐시에 동시에 들어 있다. 목록 무효화(`invalidateQueries`)는 무한스크롤로 쌓아둔 페이지를 전부 다시 받게 되므로 좋아요처럼 잦은 액션엔 쓰지 않는다.
+- 값을 직접 고치는 훅은 그 캐시의 파일에 둔다. invalidate만 하는 캐시는 소유가 아니다.
+- 다른 파일이 캐시 값을 고쳐야 하면 소유 파일의 patch 헬퍼를 쓴다.
+- 두 캐시를 동시에 고치는 경우는 소비 맥락으로 정한다. 이런 예외가 셋이 되면 분할 축을 다시 검토한다.
+- publicList 낙관적 갱신은 필터별 캐시를 함께 반영한다. 상세 initialData는 초기 씨앗이며, 이후 상태는 Query 캐시가 맡는다. 뒤로가기의 옛 RSC props를 useState로 다시 받아 상태를 되감지 않는다.
+- **예외 — `/me/clips/[id]` 미리보기는 Query 캐시 없이 서버 prop을 useState로 쥔다.** 소유자 단건 API가 없어서다. 그래서 공개 토글 성공마다 `router.refresh()`로 렌더 결과를 새로 받는다 — 없으면 스위치를 끄고 뒤로→앞으로 갔을 때 옛 값(공개)이 되살아났다(2026-09-17, Next 16.2.12 dev 실측). 요청이 끝나기 전에 화면을 떠나면 `mutate` 콜백이 안 불려 이 틈은 남는다. 소유자 단건 API가 생기면 캐시로 옮겨 예외를 없앤다.
+- Query에서 InfiniteQuery로 바꿀 때 같은 키에 남은 옛 데이터 형태를 확인한다. 서버 결함처럼 보이는 빈 목록이 캐시 형태 문제였던 사례가 있다(R17).
 
----
+사용자별 데이터가 든 키에 userId가 없으므로 logout·withdraw에서 캐시를 비운다(R13). Google 승격은 이관 후 페이지가 다시 열리는 경로를 전제로 한다. **401 종료 경로는 위에 적은 별도 한계**이며 모든 계정 경계가 해결됐다고 읽지 않는다.
 
-## 상태 관리 (Zustand)
+## 플레이어 경계
 
-| 스토어 | 상태 | 액션 |
-|--------|------|------|
-| `useSystemStore` | `toastVisible`, `toastMsg`(ReactNode) | `showToast(msg)`, `hideToast()`, `reset()` |
-| `useVideoStore` | `videoId?`, `videoUrl`, `title`, `currentMin`, `currentMax`, `fullLeng` | 각 setter + `reset()` |
+Player는 store를 직접 참조하지 않는 순수 UI로 유지한다. 편집·목록 선택의 맥락은 호출자가 소유한다. Clip의 onSelect를 선택 prop으로 되돌리면 플레이어 없는 화면에서도 홈 동작에 암묵적으로 기대는 문제가 돌아온다.
 
-> `useVideoStore`가 영상 상태 단일 진실 공급원. `Player`는 store 미참조(순수 UI, props만). Toast는 `showToast`로 전역 호출(D0) → `GlobalToast`가 `layout.tsx`에 1회 마운트.
-> mute는 **controlled prop 유지** — `controls` off라 우리 버튼 외에 mute를 바꿀 경로가 없어 desync가 불가능하다(YAGNI). 플레이어 계열 작업 시 주의.
-> ⚠️ **이름은 반드시 `use` 접두사**(파일명은 `stores/systemStore.ts` 그대로). React Compiler·린트가 이름으로 훅을 판별하므로 어기면 조용히 깨진다 — R3.
-> 구독은 컴포넌트에서 훅으로, 이벤트 핸들러·인터셉터 등 렌더 밖에서는 `useSystemStore.getState()`로. 후자는 훅이 아니라 구독도 안 걸린다.
+현재 구현은 currentTime 폴링으로 구간 루프를 처리한다. 타임바 탐색은 드래그 중 재생을 멈춰 루프와 충돌을 피한다. **진행 요소의 인라인 scaleX에 Tailwind scale 유틸을 겹치지 않는다** — 별도 scale 속성과 합성돼 진행 폭이 사라졌던 사례가 있다. **스테이지 그리드는 열을 명시한다(`grid-cols-1`)** — 행만 정하면 암묵 열이 `auto`라 `truncate`(nowrap) 제목의 한 줄 폭이 열의 최소 폭이 된다. 2026-09-18 긴 제목 클립에서 480px 스테이지의 열이 1133px로 늘어 세 행이 `overflow-hidden`에 잘렸고, 볼륨 조작이 통째로 가려졌다.
 
----
+mute는 앱 컨트롤이 소유하는 controlled prop으로 두었다. 외부에서 상태를 바꾸는 경로가 생기면 동기화 전제를 재검토한다. 편집 단축키는 editable이 명시적으로 열린 표면에서만 작동한다(R5). 재생·입력 실패를 판단할 때는 백그라운드 탭과 도구의 입력 방식을 구분한다(R24).
 
 ## 스타일 시스템
 
-shadcn 3계층 구조를 준수한다.
+색·타이포·모션의 값은 `app/globals.css`, 조작 요소의 기본값은 `components/ui`가 정본이다. 값의 복사본은 두지 않는다. 이 절은 코드만으로 복원하기 어려운 **선택 이유·적용 범위·예외**를 둔다. 화면별 역할은 `product.md` 「표면별 역할」을 따른다. 팔레트 선택 근거는 [팔레트 — 왜 하필 그 값인가](done/2026-08.md#palette-why).
 
-```
-globals.css :root { --primary: ... }                ← 1단계: CSS 변수 (유일한 색 정의 위치)
-@theme inline { --color-primary: var(--primary) }    ← Tailwind 브리지
-Tailwind class: bg-primary / text-primary            ← 2단계: 시맨틱 클래스
-shadcn variant: <Button variant="default">           ← 3단계: 컴포넌트 변형
-```
+### 시각적 선택과 적용 범위
 
-- **팔레트**: 중립 표면 쿨톤(oklch hue 255), 카드 화이트, 레드 액센트(`--primary`) 유지, `--radius` 1rem.
-- **푸터 토큰**: `--footer`/`--footer-foreground`(쿨다크) 신설 → `bg-footer`.
-- **다크모드**: 라이트 전용(P1 확정). ⚠️ *"`.dark` 변형 없음"은 틀린 서술이었다* — `globals.css`에 `@custom-variant dark`와 `.dark` 블록이 shadcn 기본값으로 살아 있고 `ui/button.tsx`도 `dark:` 클래스를 쓴다. 다만 **활성화 경로가 없다**(테마 프로바이더도, `html`에 `dark` 클래스를 붙이는 코드도 없음 — 2026-08-06 grep 확인). 즉 코드는 있고 도달만 불가하다. 다크를 켜려면 지우는 게 아니라 스위치를 붙이면 된다.
-- **폰트**: Pretendard 자가호스팅(`next/font/local`, variable woff2 `app/fonts/`), 한·영 단일 패밀리(weight로 위계). `font-heading` = `var(--font-sans)`(서체 차별 아님).
+- 무채색 지면과 레드 액센트, 라이트 단일을 유지한다. 좋아요에 별도 빨강을 추가하지 않는다. 순수 흑백·3색 그라디언트를 새로 도입하지 않으며, 기본 색은 불투명 토큰으로 정의한다(`scrim`은 미디어 오버레이 예외). 상태 표현에 토큰의 투명도를 쓰는 것은 별개다.
+- 레드 액센트는 `--primary`이고 CSS `--accent`는 회색이다. `--stage`는 본문색과 값이 같아도 감상용 프레임을 독립적으로 조정하기 위한 토큰이다. 홈의 편집용 영상 면과 감상용 프레임을 같은 용도로 취급하지 않는다.
+- Pretendard 단일 서체를 쓴다. 검토했던 디스플레이 서체는 라틴 전용이어서 한글 헤딩에 폴백이 생겼다. 시간·개수·길이·비율에는 별도 mono 서체 대신 `tabular-nums`를 쓴다.
+- 타입 크기·간격은 Tailwind 기본 스케일을 재사용한다. 일부 `--text-*`만 덮어 크기 순서가 뒤집힌 전례가 있어 재정의하지 않는다. 병행 `--space-*` 체계나 쓰이지 않는 공통 이징·지속시간 토큰도 만들지 않는다.
+- 카드의 같은 경계를 사방 테두리와 그림자로 중복 강조하지 않는다. 시트의 한 변 테두리와 떠 있음을 나타내는 그림자는 허용한다. blur는 깊이·미디어 위 가독성에 기여하는지 화면으로 판단한다. 클립 카드 정보층의 `backdrop-blur-md`는 판정을 거쳐 유지한다(2026-09-18) — 끄면 썸네일 하단의 굵은 글자가 제목과 겹치고 scrim 그라데이션만으로는 분리되지 않았다.
+- 공개 상태 표시처럼 같은 정보를 중복하는 표식은 줄인다. 표식 유무로 자식 수가 변하는 행은 `justify-between` 때문에 다른 요소가 이동하지 않도록 정렬을 고정한다. 모든 이진 상태의 라벨을 생략하라는 규칙은 아니다.
+- 도구·관리 화면은 작업 내용의 정렬을 우선한다. 모든 자식 요소의 중앙 정렬을 금지하는 뜻은 아니다. 약관·정책은 읽기 폭과 타이포그래피를 우선하고 장식을 추가하지 않는다. 발견 화면이라는 이유로 그리드까지 피드로 바꾸지 않는다.
+- 화면 목적에 맞게 간격을 정하고 헤딩과 다음 본문이 한 묶음으로 읽히는지 확인한다. 반복되는 등장 연출과 한 요소의 중복 호버 효과는 피한다. 이런 판단은 정적 검사로 대체하지 않는다.
 
-색 변경은 반드시 1단계(`:root` CSS 변수)에서만. 하드코딩 hex·비시스템 Tailwind 클래스 금지.
+### 조작 크기와 모션
 
-> ⚠️ **파괴적 액션은 색으로 구분되지 않는다** — `--primary`(`oklch(0.577 0.241 26)`)와 `--destructive`(`oklch(0.577 0.245 27.325)`)는 **명도 동일·색상 1.3° 차**라 눈으로 구분 불가다. 이 시스템에서 위험 신호는 색이 아니라 **배치와 문구**로 준다 — 그래서 탈퇴가 `/me` 맨 끝에, 결과를 명시하는 문구와 함께 있다(`plan.md` B-0). 파괴적 UI를 새로 만들 때 `variant="destructive"`만 붙이고 「표시했다」고 여기지 말 것.
+버튼 크기는 기존 `size` variant로 고른다. 밀집한 면은 `icon-sm`·`icon-xs`를 재사용하고 `icon-xs`보다 줄이지 않는 것이 프로젝트 정책이다. 인접 타깃 간격은 `gap-2` 이상으로 둔다. 이는 WCAG의 예외 없는 절대 하한이라는 뜻은 아니다. 좁은 화면 전용 GNB 시트는 44px 타깃을 쓰는 예외이고, 이때 상자·아이콘 크기를 따로 조정한다. 모든 화면에 44px를 적용하는 안의 기각 근거는 [터치 타깃 — 기각 둘과 밀도 실측](done/2026-09.md#design-doc-repair)을 참고한다.
 
-**예외 4곳** — 토큰을 받을 수 없거나 **받으면 안 되는** 지점이다. 앞의 3곳은 캐스케이드 밖이라 못 받고, 마지막 1곳은 외부 브랜드 규격이 지배해 안 받는다. 팔레트를 바꾸면 앞의 3곳만 함께 고친다.
+`asChild`의 자식으로 SVG 자체를 넘겨 버튼을 없애지 않는다. 실제 링크 등 올바른 상호작용 요소로 대체하는 경우와 구분하고 접근명을 확인한다.
 
-| 위치 | 이유 | 상태 |
+전이 속성을 명시하며 레이아웃 속성의 애니메이션은 피한다. 포커스 링의 `box-shadow`는 즉시 표시하고 색 전이는 허용한다. 포커스 모양은 공통 UI 기본값을 재사용한다. Google 버튼은 인라인 브랜드 테두리 때문에 링 오프셋을 쓰는 예외다.
+
+reduced-motion은 전역 CSS에서 처리한다. 로딩 표시의 예외와 Radix 언마운트를 위한 0이 아닌 애니메이션 지속시간은 임의로 제거하지 않는다. 실측 근거는 `done/2026-09.md` 「포커스 링과 reduced-motion」에 있다.
+
+### 대비 하한
+
+조작 경계를 테두리로 전달할 때는 `--input`을 사용한다. 기존 실측에서 `--border`는 지면 대비 **1.36:1**로 장식 구분선용이었다. 다만 모든 버튼이 테두리만으로 식별되는 것은 아니므로 채움·라벨·주변 면을 함께 판단한다. outline 버튼은 밝은 면에서 채움이 지면과 같아(1:1) 테두리가 유일한 경계라 `--input`을 쓴다(2026-09-18).
+
+outline은 **라벨 색도 스스로 정한다** — 채움만 정하고 글자색을 물려받던 때, 상세 화면의 `text-on-media` 위에서 라벨과 채움이 같은 색이 되어 「링크 복사」가 빈 버튼으로 보였다. 채움을 정하는 variant는 글자색도 함께 정한다. 쓰는 곳에서만 덮어쓰는 안은 기각했다 — 다음 outline이 미디어 위에 놓이면 같은 일이 난다.
+
+`text-primary`는 `bg-background` 위에서만 쓴다. 액센트의 천장을 카드가 아니라 **지면이 정하기 때문**이고(4.5:1 → L 0.575), 카드 위로 옮기면 천장이 L 0.555로 내려간다. **기계가 안 잡는다.** 카드 위의 레드는 버튼 fill·슬라이더 썸·좋아요 아이콘·포커스 링처럼 비텍스트 UI(3:1)로만 둔다.
+
+지면을 바꾸면 보조색을 반드시 다시 푼다 — 지면에 종속이라 눈으로 맞추면 조용히 미달한다.
+
+### 다크·서체 배선
+
+라이트 단일 운영이다. `app/globals.css`의 custom dark variant는 OS 설정만으로 dark 유틸이 활성화되는 것을 막으려고 유지한다. 잔여 dark 클래스 개수로 이 선언의 필요를 판정하지 않는다.
+
+서체 별칭의 실패 기준은 자기참조 모양이 아니라 **정의처가 없는가**다. localFont의 variable 정의까지 확인한다(R21). 과거 mono 자기참조는 code·pre·kbd 기본 폴백도 막았고 제거 후 복구됐다. 날짜를 다시 표시할 때는 서버·브라우저의 로케일과 타임존을 고정한다. 2026-07-20에 UTC/KST 차이로 하이드레이션 불일치를 관측했다.
+
+### 파괴적 액션
+
+복구 기능이 없어 클립 삭제는 확인 다이얼로그를 사용한다. “공유 링크가 끊긴다”는 설명은 공개 클립에만 맞는다. 탈퇴도 결과를 명시한다. 색상 차이는 확인 절차의 대체물이 아니다. 확인을 사후 실행 취소로 대체하려면 실제 복구 경로가 먼저 있어야 한다.
+
+### 예외 3곳
+
+| 위치 | 토큰 예외의 이유 | 팔레트 변경 시 |
 |---|---|---|
-| `components/curator-avatar.tsx` | 시드 해시로 만든 *생성된 정체성 색* — 애초에 테마 토큰이 아님 | 의도됨(HSL 계산값) |
-| `app/opengraph-image.tsx` | Satori가 CSS 변수·Tailwind를 해석 못 함 | 의도됨(sRGB 환산 수동 동기화) |
-| `features/video/components/slider.tsx` | `react-range`의 `getTrackBackground()`가 **문자열 색**으로 gradient를 만든다 | ⚠️ **토큰과 어긋남** |
-| `components/googleButton.tsx` | 구글 브랜딩 가이드가 표면·테두리·본문색·로고를 **정확한 브랜드 값**으로 못박는다 | 의도됨. **팔레트를 바꿔도 여기는 건드리지 않는다** |
+| `components/curator-avatar.tsx` | 사용자 식별을 위한 생성 색 | 테마에 맞춰 바꾸지 않는다 |
+| `app/opengraph-image.tsx` | 현재 Satori 렌더 경로에 앱 CSS 토큰이 전달되지 않는다 | 대응 색을 함께 동기화한다 |
+| `components/google-button.tsx` | 외부 브랜드 규격을 따르는 버튼 | 앱 팔레트로 바꾸지 않는다 |
 
-> `googleButton.tsx`는 방향이 반대인 예외다 — 다른 셋은 "토큰을 못 받아서" 하드코딩이지만, 이건 **토큰을 받으면 가이드 위반**이다. 그래서 shadcn `Button`의 variant로 만들지 않고 별도 컴포넌트로 뺐다.
-> **가이드 실측(2026-08-06, [공식 문서](https://developers.google.com/identity/branding-guidelines))** — 테마는 3종이고 **stroke가 테마에 묶여 있다**: light(`#FFFFFF`/stroke `#747775` 1px inside/`#1F1F1F`) · dark(`#131314`/`#8E918F`/`#E3E3E3`) · **neutral(`#F2F2F2`/stroke 없음/`#1F1F1F`)**. 테두리를 없애려면 neutral로 통째로 바꿔야 하고, light에서 stroke만 빼는 건 위반이다. 우리는 light를 쓴다(페이지 배경이 밝은 중립색이라 `#F2F2F2`는 묻힌다).
-> **강제되는 것 / 아닌 것**: 색·stroke·로고·패딩(웹 기준 로고 앞 12px, 로고~텍스트 10px)은 스펙값이다. **높이와 로고 크기는 강제되지 않는다** — "종횡비 유지 하에 스케일 조정"만 요구하므로 `h-10`·18px은 우리가 GNB 형제 버튼에 맞춰 고른 값이다. 라운드도 사각형·pill 둘 다 제공된다.
-> **의도적 이탈 1건**: 가이드 지정 서체 `Google Sans Medium`(14/20) 대신 앱 서체(Pretendard)를 쓴다. 버튼 하나 때문에 웹폰트를 추가하는 비용이 이득보다 크고, 브랜딩 가이드 준수는 brand verification **심사 요건**이라 심사를 받지 않는 현재는 강제되지 않는다. 심사를 받기로 하면 이 항목부터 재검토.
-> **문구 제약**: 버튼 텍스트는 가이드 허용값("Google 계정으로 로그인/계속하기/가입하기")만 쓴다. "연결하기" 같은 임의 문구는 위반이므로 맥락은 주변 텍스트로 전달한다.
+Google 버튼은 당시 가이드의 light 테마를 선택했다. neutral은 밝은 앱 배경에 묻혀 기각했고, Pretendard 사용은 서체 의존성 추가 비용 때문에 선택한 이탈이다. **이탈을 가이드 준수로 선언하지 않는다.** 색·stroke·패딩·문구·서체를 바꾸거나 브랜드 심사를 준비할 때 공식 가이드를 재확인한다. 2026-08-06에 읽은 규격값은 [기술 관측 기록](done/2026-09.md#research-evidence-history)에 있다.
 
-> ⚠️ slider의 `#e60023`은 `--primary`의 실제 sRGB인 **`#e6001b`와 다르다**(Phase D 당시 Pinterest 원색을 그대로 적었고, 이후 토큰이 oklch로 재정의되며 갈라졌다). `#dadad3` 역시 `--border`(`#d0d4da`)와 다르다. 트랙만 미세하게 다른 빨강·회색을 쓰는 상태다.
-> `getTrackBackground`는 결과를 `linear-gradient(...)` 문자열로 만들 뿐이라 **`var(--primary)`를 그대로 넣으면 예외 자체가 사라질 가능성**이 있다 — 미검증. 손볼 때 먼저 시도할 것.
+슬라이더는 예외가 아니다. 당시 react-range의 getTrackBackground는 색을 파싱하지 않고 gradient 문자열에 보간하므로 CSS 변수를 전달할 수 있었다.
 
----
+### GNB 가로 예산
 
-## 잔여 이슈 / 백로그
+2026-09-08 실측에서 비로그인 필요 폭은 좌측 236 + 우측 372 + 패딩 32 = **640px**였다. 최대 20자 닉네임 로그인 상태는 619px였다. 640px 전환은 여유가 없어 **md(768px)**를 골랐다. 이는 당시 문구·서체·버튼 조합의 값이며 어떤 닉네임·번역에서도 성립하는 상한은 아니다.
 
-| 위치 | 내용 |
-|------|------|
-| ESLint | 9→10 보류: `eslint-plugin-react`(전이 의존)가 eslint 10 비호환(`context.getFilename` 제거) |
-| 배포 | `BETTER_AUTH_SECRET` 미설정 시 재시작마다 세션 무효화 / `CRON_SECRET` 필요 |
-| cron 검증 | Hobby 플랜은 로그 보존이 짧아 **지난 실행 이력을 못 본다.** 판정은 프로덕션에 **정상 시크릿으로 직접 호출**이 가장 확실하다(cron이 매일 하는 일이라 추가 위험 없음). ⚠️ 확인용으로 `Bearer undefined`를 보내지 말 것 — 뚫려 있으면 그 호출 자체가 계정·클립을 cascade 삭제한다 |
-| `CustomSpinner` | **그려지지 않는다.** `text-neutral-tertiary`·`fill-brand` 둘 다 globals.css에 대응 토큰이 없고(전체 css grep 0건), 두 번째 `<path d="M93.96739.0409…">`는 소수점이 둘인 문법 오류다. `fill="currentFill"`도 없는 키워드. 쓰는 곳은 `/curator/[id]` 한 곳 — `/me`·`clipList`는 인라인 스피너를 쓴다. **스피너를 하나로 합칠 때 같이 고친다** |
-| `/explore` | 페이지는 서버 컴포넌트(`searchParams` 수신)지만 **목록 조회는 여전히 클라이언트** — 첫 페이지 서버 렌더(SEO)는 미적용 |
-| SEO | `robots.txt`·`sitemap.ts` 없음 (루트 `og:image`는 2026-08-03 해결 — `app/opengraph-image.tsx`) |
-| 폴백 썸네일 | 해결(2026-08-03) — 정적 SVG 폐기, `clipThumbnailFallback` 컴포넌트(브랜드 마크만, 테마 토큰). `done.md` |
+현재 코드는 768px 미만에서 시트로 접는다. 당시 320·375px 오버플로는 0이었다. Wordmark를 축약하는 안은 시트 전환으로 공간이 확보돼 채택하지 않았다. 세션 로딩 시 거짓 UI를 숨기는 것과 최종 메뉴 폭 변화는 별개다. 이전의 “클라이언트에서는 시프트를 원리적으로 못 막는다”는 단정은 유지하지 않는다. 예약 공간·표시 정책도 검토할 수 있으며 서버 세션 전달만이 유일한 해법은 아니다.
 
-> **기조 변경**: 옛 백로그의 "업로더 표시 = 프라이버시 기조와 충돌하므로 제외"는 **폐기**. 익명 계정의 표시명은 사용자가 정한 닉네임이고 실명·이메일이 아니므로(공개 응답에서 email은 차단, memory `curator-profile-email-handling`), Phase G에서 **발견 통로**로 정식 채택했다.
+**세로 임계는 598px다**(2026-09-03 실측). 폰 가로모드의 약 310px는 그 아래여서 현재 기하가 성립하지 않는다 — 스냅 해제·크롬 축소 같은 별도 배치가 필요하다. 기존 기하를 다시 짓는 비용 때문에 대응하지 않았다(`done.md` 「항상 프레임」·「`/explore` 피드 전환을 안 샀다」).
+
+## 색인 경계
+
+`app/robots.ts`·`app/sitemap.ts`는 이미 구현돼 있다. SEO 미착수 항목으로 남기지 않는다.
+
+- sitemap은 공개 클립과 공개 클립 보유 큐레이터만 담는다. 프로필의 0클립 noindex 조건과 함께 유지한다.
+- /me 하위는 noindex 헤더가 맡고 /api는 robots의 disallow 대상이다. 차단과 색인 제외를 같은 기능으로 취급하지 않는다.
+- /explore는 서버 페이지지만 목록 조회는 클라이언트다. 서버 페이지라는 이유만으로 목록 첫 페이지가 서버 렌더됐다고 판단하지 않는다.
+- sitemap은 공개 이후 새 URL을 반영하려고 시간 단위로 재생성한다. 파일 존재나 설정 확인은 실제 검색엔진 수집·색인의 성공 증거가 아니다.
+- ⚠️ **클립 상세의 공개 조건을 완화하면 OG로 샌다** — `app/clip/[id]/page.tsx`의 `generateMetadata`가 조회와 **같은 `cache()` 함수**를 쓰고 `openGraph`에 제목·`ogThumbnail`을 싣는다. 비공개가 조회되는 순간 제목·썸네일이 메타데이터로 나가므로 분기가 함께 필요하다. 그 파일에는 `robots`·`noindex` 선언도 없다. `app/sitemap.ts`는 `where: { isPublic: true }`로 따로 거른다.
+
+## 남은 확인의 경계
+
+실행 범위·순서는 plan.md에서만 관리한다. 여기의 제약은 자동 착수 신호가 아니다.
+
+| 대상 | 재확인할 때 |
+|---|---|
+| 401과 익명 접근·캐시 정리 | 인증 경계 개선 시 위 401 경로부터 검토 |
+| 응답 계층의 구속력 | plan의 응답 계층 작업을 재개할 때 실제 parse·타입 배선을 대조 |
+| 스피너 중복 | 통합 작업을 열면 당시 파일 목록 대신 현재 사용처를 검색 |
+| 배포 시크릿·cron | 배포 설정 변경 시 확인. cleanup 정상 호출도 삭제를 실행하므로 단순 읽기 검증으로 취급하지 않는다 |
+| 디자인 적용·자동 검사 | 스타일 시스템의 적용 범위와 실제 렌더를 대조. 훅 설정과 실행 증거를 구분 |
+
+[기술 관측 이관 기록](done/2026-09.md#research-evidence-history)은 이전 research의 재현 불가능한 세부 근거를 보존한다. 거기의 당시 처방을 현재 지시로 다시 가져오지 않는다.

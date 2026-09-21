@@ -1,27 +1,43 @@
 import { videoKeys } from "@/features/video/api/video.keys";
-import { Video, VideoRequest } from "@/features/video/types/video";
-import { ApiErrorBody, ApiResponse } from "@/lib/api";
-import instance, { toastApiError } from "@/lib/axios";
 import {
-  InfiniteData,
-  useInfiniteQuery,
+  ClipListQuery,
+  DEFAULT_CLIP_LIST_QUERY,
+  Video,
+  VideoRequest,
+} from "@/features/video/types/video";
+import { ApiErrorBody, ApiListResponse } from "@/lib/api";
+import instance, { toastApiError } from "@/lib/axios";
+import { PAGE_SIZE } from "@/lib/pagination";
+import { useSystemStore } from "@/stores/systemStore";
+import {
+  keepPreviousData,
+  QueryKey,
   useMutation,
+  useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { AxiosError, AxiosResponse } from "axios";
 
 // ── 전송 계층 (axios, 모듈 비공개) ──
-// 타입 인자는 반환 타입이 아니라 **axios 호출에** 붙인다 — 근거는 `rules.md` R12.
+// 타입 인자는 반환 타입이 아니라 **axios 호출에** 붙인다 — 근거는 `rules.md` R20.
 
-export type ClipListCache = InfiniteData<ApiResponse<Video[]>>;
+export type MyClipListResponse = ApiListResponse<Video[], { total: number }>;
+export type ClipListCache = MyClipListResponse;
 
 const clipListFetcher = async (
-  cursor: number | null,
-): Promise<ApiResponse<Video[]>> =>
+  query: ClipListQuery,
+): Promise<MyClipListResponse> =>
   await instance
-    .get<ApiResponse<Video[]>>("/video", {
+    .get<MyClipListResponse>("/video/my", {
       params: {
-        ...(cursor != null ? { cursor } : undefined),
+        page: query.page,
+        sort: query.sort,
+        order: query.order,
+        // 「전체」는 파라미터를 안 보내는 것으로 표현한다 — 서버도 `undefined`면
+        // 필터를 안 건다. `false`를 흘리면 「비공개만」이 된다.
+        ...(query.isPublic !== undefined
+          ? { isPublic: query.isPublic }
+          : undefined),
       },
     })
     .then((res) => res.data);
@@ -43,29 +59,27 @@ const toggleClipPublic = async (
   isPublic: boolean,
 ): Promise<AxiosResponse> => await instance.patch(`/video/${id}`, { isPublic });
 
-export const useVideoClipList = () => {
-  const {
-    data,
-    error,
-    isLoading,
-    hasNextPage,
-    fetchNextPage,
-    isFetchingNextPage,
-  } = useInfiniteQuery({
-    queryKey: videoKeys.list(),
-    queryFn: ({ pageParam }) => clipListFetcher(pageParam),
-    initialPageParam: null as number | null,
-    getNextPageParam: (last) => last.meta?.nextCursor ?? undefined,
+export const useVideoClipList = (
+  query: ClipListQuery = DEFAULT_CLIP_LIST_QUERY,
+) => {
+  const { data, error, isLoading, isPlaceholderData } = useQuery({
+    queryKey: videoKeys.list(query),
+    queryFn: () => clipListFetcher(query),
+    placeholderData: keepPreviousData,
     retry: false,
   });
 
+  const total = data?.meta.total;
+
   return {
-    clips: data?.pages.flatMap((p) => p.result) ?? [],
+    clips: data?.result ?? [],
+    total,
+    // 페이지 수를 여기서 계산해 내보낸다 — `PAGE_SIZE`를 아는 곳이 서버와 이 훅
+    // 둘로 끝나고, 목록 컴포넌트는 페이지 크기를 몰라도 된다.
+    totalPages: Math.ceil((total ?? 0) / PAGE_SIZE),
+    isPlaceholderData,
     error,
     isLoading,
-    hasNextPage,
-    fetchNextPage,
-    isFetchingNextPage,
   };
 };
 
@@ -73,8 +87,16 @@ export const useUploadClip = () => {
   const queryClient = useQueryClient();
   return useMutation<AxiosResponse, AxiosError<ApiErrorBody>, VideoRequest>({
     mutationFn: uploadVideoClip,
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: videoKeys.list() }),
+    onSuccess: (_data, variable) => {
+      const chars = [...variable.name];
+      const processedName =
+        chars.length > 19
+          ? chars.slice(0, 19).join("").concat("…")
+          : variable.name;
+
+      queryClient.invalidateQueries({ queryKey: videoKeys.lists() });
+      useSystemStore.getState().showToast(`「${processedName}」 저장됨`);
+    },
     onError: toastApiError("저장에 실패했습니다. 다시 시도해주세요"),
   });
 };
@@ -84,7 +106,7 @@ export const useRemoveClip = () => {
   return useMutation<AxiosResponse, AxiosError<ApiErrorBody>, number>({
     mutationFn: removeVideoClip,
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: videoKeys.list() }),
+      queryClient.invalidateQueries({ queryKey: videoKeys.lists() }),
     onError: toastApiError("삭제에 실패했습니다. 다시 시도해주세요"),
   });
 };
@@ -100,37 +122,40 @@ export const useToggleClipPublic = () => {
     AxiosResponse,
     AxiosError<ApiErrorBody>,
     { id: number; isPublic: boolean },
-    { previous?: ClipListCache }
+    { previous: [QueryKey, ClipListCache | undefined][] }
   >({
     mutationFn: ({ id, isPublic }) => toggleClipPublic(id, isPublic),
     onMutate: async ({ id, isPublic }) => {
       // 진행 중인 재조회가 낙관적 값을 덮어쓰지 않도록 먼저 취소
-      await queryClient.cancelQueries({ queryKey: videoKeys.list() });
+      await queryClient.cancelQueries({ queryKey: videoKeys.lists() });
 
-      const previous = queryClient.getQueryData<ClipListCache>(
-        videoKeys.list(),
-      );
+      // ⚠️ 단수형(`getQueryData`·`setQueryData`)을 쓰면 안 된다 — 그건 **정확 일치**라
+      // 정렬·필터가 키에 붙은 뒤로는 활성 캐시와 안 맞는다. `setQueryData`는 없는 키에
+      // 써도 에러가 없어서 낙관적 갱신이 **소리 없이 죽고**, 위 주석의 "눌러도 반응
+      // 없는데 공개는 됨"으로 돌아간다. 복수형은 접두어에 걸리는 조합을 전부 갱신한다.
+      const previous = queryClient.getQueriesData<ClipListCache>({
+        queryKey: videoKeys.lists(),
+      });
 
-      queryClient.setQueryData<ClipListCache>(
-        videoKeys.list(),
+      queryClient.setQueriesData<ClipListCache>(
+        { queryKey: videoKeys.lists() },
         (old) =>
           old && {
             ...old,
-            pages: old.pages.map((page) => ({
-              ...page,
-              result: page.result.map((video) =>
-                video.id === id ? { ...video, isPublic } : video,
-              ),
-            })),
+            result: old.result.map((video) =>
+              video.id === id ? { ...video, isPublic } : video,
+            ),
           },
       );
 
       return { previous };
     },
     onError: (error, _variables, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(videoKeys.list(), context.previous);
-      }
+      // 조합마다 되돌린다. 스냅샷을 찍은 키에만 쓰므로 그 사이 새로 생긴 캐시는
+      // 건드리지 않는다.
+      context?.previous.forEach(([key, snapshot]) => {
+        queryClient.setQueryData(key, snapshot);
+      });
       toastApiError("공개 설정 변경에 실패했습니다. 다시 시도해주세요")(error);
     },
     // 공개 여부가 바뀌면 `/explore` 목록과 상세(비공개는 404)가 더 이상 유효하지
