@@ -97,3 +97,4 @@
 | override 재점검 | `pnpm audit`이 **이미 override가 있는 패키지**를 다시 들고 올 때. **버전을 올리기 전에 그 줄이 아직 필요한지부터 본다** — 비우고 `pnpm install --lockfile-only` → `pnpm audit`이면 드러난다(2026-09-21에 18줄 중 13줄이 불필요했다). 현재 5줄이며 메이저 넘김은 `deepmerge-ts` 하나다 |
 | eslint 9 → 10 | 아래 중 하나면 착수: eslint 9(`maintenance`)에 패치되지 않는 보안 권고가 발생(`pnpm audit`이 신호), 필요한 룰·플러그인이 eslint 10 전용, `eslint-config-next`가 `eslint-plugin-react` 의존을 떼거나 eslint peer 하한을 10으로 올림. 방법은 확정됐다 — 2026-09-22 격리 프로브에서 설정 6줄로 `eslint .` exit 0(130파일). 세 번째면 해킹 없이 간다. 크래시·peer 정정과 지금 올리지 않는 이유는 [프로브 기록](done/2026-09.md#eslint-10-probe) |
 | `font-mono` 재발 감시 | 금지 클래스 검사가 이걸 안 본다 — 재발하면 수동 확인 |
+| 익명 세션에서 401이 왔을 때 `signOut`이 맞는 처분인가 | **살아 있는 세션에 오는 401(spurious)이 실제로 관측되면.** 저장소의 401은 전부 `ApiError("session not exist", 401)` 한 종류라, 세션이 정말 없는 401에서는 `signOut`이 잃을 게 없다 — 쿠키가 이미 죽었다. 위험은 **세션이 유효한데 요청이 그걸 못 본 경우**로 좁혀진다. 비로그인 저장이 익명 세션의 401 노출을 늘리므로 그 뒤에 본다. 캐시 정리 책임까지 함께 정하는 조건은 `research.md` 「확인된 한계 — 401 경로」 |
