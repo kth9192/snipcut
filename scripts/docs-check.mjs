@@ -155,6 +155,41 @@ function checkFileRefs() {
 
 const SCHEMA_SECTION = "## DB 스키마";
 
+// ── 검사 4의 두 번째 축 — nullable ────────────────────────────────────
+// **필드명만 보면 nullable 변경이 통째로 샌다.** `duration`을 NOT NULL로 바꾼 2026-09-10
+// 뒤 문서 코드펜스가 `Int?`로 **12일** 남았는데, `duration`이라는 단어가 절에 있으니
+// 필드명 축은 통과했다(2026-09-22 전체 대조에서 우연히 발견). 그 구멍이 여기다.
+//
+// ⚠️ **모델 블록이 있는 모델만 본다.** 필드명 축은 「절 어디에든 있나」라 느슨해도 되지만
+// nullable은 **더 센 주장**이라 같은 느슨함을 쓰면 못 쓴다 — 절 전체로 보면 `user`가
+// Like(`User?`)와 Video(`User`)에 같이 있어 한쪽이 다른 쪽을 거짓 양성으로 만든다.
+// 문서가 블록 형식을 버리면 이 축은 조용히 꺼진다. 필드명 축은 그대로 남는다.
+//
+// ⚠️ **블록에 안 적힌 필드는 건너뛴다.** 「블록에 없다」는 필드명 축이 절 전체로 보는
+// 문제라 여기서 또 말하지 않는다. 두 축이 같은 걸 두 번 외치면 어느 쪽도 안 읽힌다.
+//
+// 문서의 두 표기를 모두 받는다 — 산문형 `email?`·`ipAddress?`, prisma형 `String?`·`User?`.
+function checkNullable(name, fields, docBody) {
+  if (!docBody) return;
+
+  for (const { field, nullable } of fields) {
+    const here = new RegExp("\\b" + field + "\\b");
+    if (!here.test(docBody)) continue;
+
+    const marked = new RegExp("\\b" + field + "\\b(\\s*\\?|\\s+\\w+\\?)").test(docBody);
+    if (marked === nullable) continue;
+
+    fail(
+      "스키마 거울",
+      nullable
+        ? `prisma/schema.prisma 의 \`${name}.${field}\` 는 nullable인데 docs/research.md 「${SCHEMA_SECTION}」는 필수로 적고 있다.\n` +
+            `      문서에 \`${field}?\`(산문형) 또는 \`${field} <타입>?\`(prisma형)로 표시한다.`
+        : `docs/research.md 「${SCHEMA_SECTION}」가 \`${name}.${field}\` 를 nullable로 적었는데 스키마는 NOT NULL이다.\n` +
+            `      문서에서 \`?\`를 뗀다. 컬럼을 NOT NULL로 바꾼 마이그레이션 뒤에 이 자리가 12일 남았던 적이 있다.`,
+    );
+  }
+}
+
 function checkSchemaMirror() {
   const doc = read("docs/research.md");
   const start = doc.indexOf(SCHEMA_SECTION);
@@ -175,17 +210,30 @@ function checkSchemaMirror() {
     stubbed.add(m[1]);
   }
 
+  // nullable 축이 보는 자리. 필드명 축과 달리 **모델 블록 안에서만** 본다 — 절 전체로
+  // 넓히면 `userId`가 Like(nullable)와 Bookmark(NOT NULL)에 같이 있어 서로를 오염시킨다.
+  const docModels = new Map(
+    [...section.matchAll(/model\s+(\w+)\s*\{([^}]*)\}/g)].map((m) => [m[1], m[2]]),
+  );
+
   const schema = read("prisma/schema.prisma");
   for (const m of schema.matchAll(/model\s+(\w+)\s*\{([^}]*)\}/g)) {
     const [, name, body] = m;
     if (stubbed.has(name)) continue;
 
-    const missing = body
+    const fields = body
       .split("\n")
       .map((l) => l.trim())
       .filter((l) => l && !l.startsWith("//") && !l.startsWith("@@"))
-      .map((l) => l.split(/\s+/)[0])
+      .map((l) => l.split(/\s+/))
+      .filter(([, type]) => type)
+      .map(([field, type]) => ({ field, nullable: type.endsWith("?") }));
+
+    const missing = fields
+      .map(({ field }) => field)
       .filter((field) => !new RegExp("\\b" + field + "\\b").test(section));
+
+    checkNullable(name, fields, docModels.get(name));
 
     if (missing.length > 0) {
       fail(
