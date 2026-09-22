@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync, execFileSync } from "node:child_process";
@@ -8,14 +8,20 @@ import { fileURLToPath } from "node:url";
 
 test("Stop requires a current review and passing checks, including on continuation", () => {
   const root = mkdtempSync(path.join(tmpdir(), "snipcut-doc-gate-"));
-  const write = (file, text) => {
-    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-    writeFileSync(path.join(root, file), text);
-  };
   const git = (...args) => execFileSync("git", args, { cwd: root, stdio: "pipe" });
   const run = (mode, input = {}) => spawnSync(process.execPath, ["scripts/doc-review-check.mjs", mode], {
     cwd: root, input: JSON.stringify(input), encoding: "utf8", timeout: 20000,
   });
+  // 편집 훅 봉투. **편집은 반드시 `--touch`를 동반한다** — 실제 하네스가 그렇고, 이걸
+  // 빼고 쓰면 Stop이 「이번 턴 편집 없음」 분기로 빠져 막지 않는다(그 분기가 들어온 뒤로
+  // 이 파일의 단언 대부분이 조용히 무의미해져 있었다).
+  const touch = (file) => run("--touch", { tool_name: "Edit", tool_input: { file_path: file } });
+  const touched = () => existsSync(path.join(root, ".doc-review/touched.json"));
+  const write = (file, text) => {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), text);
+    touch(file);
+  };
   const review = () => {
     const result = run("--snapshot");
     assert.equal(result.status, 0, result.stderr);
@@ -67,6 +73,7 @@ test("Stop requires a current review and passing checks, including on continuati
     assert.equal(run("--stop").status, 2, "index-only change invalidates verification");
     write("docs/new note.md", "new evidence\n");
     git("mv", "docs/plan.md", "docs/renamed.md");
+    touch("docs/renamed.md"); // git 명령으로 바뀐 것도 편집이다 — 훅이 없으니 직접 찍는다
     const state = review();
     for (const file of ["app/sample.tsx", "docs/new note.md", "docs/plan.md", "docs/renamed.md"]) {
       assert.ok(state.changed.includes(file), file);
@@ -88,6 +95,21 @@ test("Stop requires a current review and passing checks, including on continuati
     assert.equal(run("--stop").status, 2, "report edit invalidates receipt");
     assert.equal(run("--verify").status, 0);
     assert.equal(run("--stop").status, 0);
+
+    // 저장소 밖 편집은 이 저장소의 일이 아니다. 표식이 서면 Stop이 **남의 미검증 변경으로**
+    // 턴을 막는다 — 2026-09-22에 실제로 겪었고(메모리 파일 편집), 그 자리가 여기다.
+    // 직전 --verify가 표식을 내렸다. 여기서 저장소 파일을 고치되 표식은 찍지 않는다.
+    writeFileSync(path.join(root, "docs/renamed.md"), "## Unverified again\n");
+    touch(path.join(tmpdir(), "outside-the-repo.md"));
+    assert.equal(touched(), false, "out-of-root edit leaves no touch mark");
+    const notified = run("--stop");
+    assert.equal(notified.status, 0, "out-of-root edit does not block the turn");
+    assert.match(notified.stderr, /이번 턴 편집 없음/);
+
+    // 반대쪽 — 경로를 못 뽑으면(봉투 모양이 바뀌면) 표식을 찍어 게이트를 세운다.
+    assert.equal(run("--touch", { tool_name: "Bash", tool_input: { unknown: 1 } }).status, 0);
+    assert.equal(touched(), true, "unparsable envelope still raises the gate");
+    assert.equal(run("--stop").status, 2, "unverified change blocks once the gate is up");
   } finally {
     // mkdtemp가 반환한 전용 디렉터리만 삭제한다.
     assert.equal(path.dirname(root), path.resolve(tmpdir()));

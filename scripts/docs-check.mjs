@@ -493,6 +493,9 @@ async function hookInput() {
  *  개명은 `*** Move to: `로 도착지를 적는다. **경로는 항상 상대경로다.**
  *  개명에서 출발지·도착지를 둘 다 담는다 — 소비처가 문자열 대조뿐이라 해가 없고,
  *  출발지를 버리면 「그 파일이 규칙 표면이었다」는 알림(검사 7)이 사라진다. */
+// 두 번째 반환값은 **봉투에서 경로를 뽑기는 했나**다 — 뽑았는데 전부 ROOT 밖인 것과
+// 아예 못 뽑은 것을 호출부가 구분해야 한다(2026-09-22: 저장소 밖 메모리 파일을 고쳤을 뿐인데
+// 「봉투 모양이 바뀌었다」 경보가 울렸다. 늑대소년이 되면 진짜 고장 때 안 믿는다).
 function editedPaths(hook) {
   const raw = [];
   const single = hook?.tool_input?.file_path;
@@ -511,7 +514,7 @@ function editedPaths(hook) {
       .replaceAll("\\", "/");
     if (rel && !rel.startsWith("..")) out.add(rel);
   }
-  return [...out];
+  return { paths: [...out], parsed: raw.length > 0 };
 }
 
 /** ⚠️ **훅 모드에서만 stdin을 읽는다**(2026-09-08). 예전엔 모드와 무관하게 읽었는데,
@@ -543,13 +546,14 @@ const DOC_MIRRORS = ["prisma/schema.prisma"];
 // PostToolUse — 편집한 게 docs/*.md도 거울 파일도 아니면 문서 검사는 건너뛴다(거의
 // 항상 여기서 끝난다). 다만 검사 7은 **코드 파일일 때가 본무대**라 조기 반환 앞에 둔다.
 if (MODE === "--post-edit") {
-  const edited = editedPaths(input);
+  const { paths: edited, parsed } = editedPaths(input);
 
   // ⚠️ 입력이 **왔는데** 경로를 못 뽑은 것과, 입력이 **아예 없는** 것은 다르다.
   // 앞은 파서가 놓친 것(하네스가 봉투 모양을 바꾸면 여기가 먼저 조용해진다)이고,
   // 뒤는 손으로 돌린 정상 상태다. 앞만 알린다 — 조용히 건너뛰면 훅이 꺼진 걸 모른다.
   if (edited.length === 0) {
-    if (Object.keys(input).length > 0) {
+    // 경로를 뽑았는데 전부 ROOT 밖이면 이 저장소의 편집이 아니다 — 알릴 게 없다.
+    if (Object.keys(input).length > 0 && !parsed) {
       notices.push(
         `[훅 입력] 편집 후 모드가 입력에서 경로를 못 찾았다 — 이 편집은 검사를 건너뛴다.\n` +
           `      tool_name: ${input.tool_name ?? "(없음)"} · tool_input의 키: ` +
