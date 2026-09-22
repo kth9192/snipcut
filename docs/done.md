@@ -138,3 +138,4 @@
 | [슬라이더 썸 포커스 — 동시발화 전제 정정 (2026-09-21 인계)](done/2026-09.md#slider-focus-observation) | Claude 실측 인계·seek 완료 후 양성 대조·ARIA role 억제·키 주입과 탐색 지연의 검사 한계 |
 | [정렬 「남은 공개 표면들」을 닫았다 — 이름이 비용을 숨기고 있었다 (2026-09-22)](done/2026-09.md#sort-remaining-closed) | 공개 표면은 이미 끝나 있던 것·`/me/liked`·`/me/bookmarked`의 `orderBy` 하드코딩·「담은 순서」 약속과 축의 모호함·재개 조건 `—`가 「싸다」가 아니라는 교훈 |
 | [🏁 `(public)` 라우트 그룹 — 묶은 건 다섯뿐이다 (2026-09-22)](done/2026-09.md#public-route-group) | 홈을 루트에 남긴 이유와 기각·공통 레이아웃 이득이 없던 것·Windows에서 디렉터리째 `git mv`가 막히고 파일 단위로는 통과한 것·`.next/types` 생성물 오류·문서 참조 3곳 |
+| [eslint 10 — 막은 건 `eslint-plugin-react`가 아니었다 (2026-09-22)](done/2026-09.md#eslint-10-probe) | react version 탐지 우회 뒤 최종 차단점은 config-next의 babel 파서였던 것·import/JSX a11y peer 헛경보·6줄 프로브로 130파일 통과·지금 올리지 않는 비용 셋·재개 조건 |

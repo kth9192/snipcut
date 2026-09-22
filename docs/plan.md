@@ -79,5 +79,5 @@
 | 홈 — `t=` 주소면 다녀올 때 끝 핸들이 영상 끝으로 돌아간다 | 플레이어가 다시 마운트되며 `handleDuration`의 `t` 분기가 `setCurrentMax(duration)`을 또 부른다(2026-09-18 관측, 기존 동작). 사용자 불편이 나오면. `clipId` 가드는 2026-09-21 스토어 정리에서 제거했다(쓰는 쪽이 0이라 항상 참이었다). 재개하면 억제 수단을 새로 만든다 |
 | `convertSliderFormat` zero-pad — 1분 이상과 미만이 다르다 | Claude 조사에서 썸 라벨 `03초`를 화면 관측([인계 기록](done/2026-09.md#slider-focus-observation)). 변경 시 계측 주석·슬라이더 라벨·`test/time.test.ts` 기대값을 함께 본다 |
 | override 재점검 | `pnpm audit`이 **이미 override가 있는 패키지**를 다시 들고 올 때. **버전을 올리기 전에 그 줄이 아직 필요한지부터 본다** — 비우고 `pnpm install --lockfile-only` → `pnpm audit`이면 드러난다(2026-09-21에 18줄 중 13줄이 불필요했다). 현재 5줄이며 메이저 넘김은 `deepmerge-ts` 하나다 |
-| eslint 9 → 10 | `eslint-plugin-react`가 eslint 10을 지원하거나 `eslint-config-next`가 그 의존을 뗄 때. 2026-09-21 실측: 직접 peer 셋(`next`·`react-hooks`·`typescript-eslint`)은 이미 10을 허용하지만, 전이 의존인 `eslint-plugin-react` **최신(7.37.5)이 peer `^9.7`**이고 제거된 `context.getFilename()`을 불러 10.11.0에서 즉시 터진다. **직접 peer만 보면 오답이 나온다** |
+| eslint 9 → 10 | 아래 중 하나면 착수: eslint 9(`maintenance`)에 패치되지 않는 보안 권고가 발생(`pnpm audit`이 신호), 필요한 룰·플러그인이 eslint 10 전용, `eslint-config-next`가 `eslint-plugin-react` 의존을 떼거나 eslint peer 하한을 10으로 올림. 방법은 확정됐다 — 2026-09-22 격리 프로브에서 설정 6줄로 `eslint .` exit 0(130파일). 세 번째면 해킹 없이 간다. 크래시·peer 정정과 지금 올리지 않는 이유는 [프로브 기록](done/2026-09.md#eslint-10-probe) |
 | `font-mono` 재발 감시 | 금지 클래스 검사가 이걸 안 본다 — 재발하면 수동 확인 |
