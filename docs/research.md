@@ -312,7 +312,7 @@ Google 버튼은 당시 가이드의 light 테마를 선택했다. neutral은 �
 - /me 하위는 noindex 헤더가 맡고 /api는 robots의 disallow 대상이다. 차단과 색인 제외를 같은 기능으로 취급하지 않는다.
 - /explore는 서버 페이지지만 목록 조회는 클라이언트다. 서버 페이지라는 이유만으로 목록 첫 페이지가 서버 렌더됐다고 판단하지 않는다.
 - sitemap은 공개 이후 새 URL을 반영하려고 시간 단위로 재생성한다. 파일 존재나 설정 확인은 실제 검색엔진 수집·색인의 성공 증거가 아니다.
-- ⚠️ **클립 상세의 공개 조건을 완화하면 OG로 샌다** — `app/clip/[id]/page.tsx`의 `generateMetadata`가 조회와 **같은 `cache()` 함수**를 쓰고 `openGraph`에 제목·`ogThumbnail`을 싣는다. 비공개가 조회되는 순간 제목·썸네일이 메타데이터로 나가므로 분기가 함께 필요하다. 그 파일에는 `robots`·`noindex` 선언도 없다. `app/sitemap.ts`는 `where: { isPublic: true }`로 따로 거른다.
+- ⚠️ **클립 상세의 공개 조건을 완화하면 OG로 샌다** — `app/(public)/clip/[id]/page.tsx`의 `generateMetadata`가 조회와 **같은 `cache()` 함수**를 쓰고 `openGraph`에 제목·`ogThumbnail`을 싣는다. 비공개가 조회되는 순간 제목·썸네일이 메타데이터로 나가므로 분기가 함께 필요하다. 그 파일에는 `robots`·`noindex` 선언도 없다. `app/sitemap.ts`는 `where: { isPublic: true }`로 따로 거른다.
 
 ## 남은 확인의 경계
 
@@ -322,7 +322,6 @@ Google 버튼은 당시 가이드의 light 테마를 선택했다. neutral은 �
 |---|---|
 | 401과 익명 접근·캐시 정리 | 인증 경계 개선 시 위 401 경로부터 검토 |
 | 응답 계층의 구속력 | plan의 응답 계층 작업을 재개할 때 실제 parse·타입 배선을 대조 |
-| 스피너 중복 | 통합 작업을 열면 당시 파일 목록 대신 현재 사용처를 검색 |
 | 배포 시크릿·cron | 배포 설정 변경 시 확인. cleanup 정상 호출도 삭제를 실행하므로 단순 읽기 검증으로 취급하지 않는다 |
 | 디자인 적용·자동 검사 | 스타일 시스템의 적용 범위와 실제 렌더를 대조. 훅 설정과 실행 증거를 구분 |
 

@@ -135,3 +135,5 @@
 | [🏁 override 18줄 → 5줄 — 늘리기만 하고 지울 줄은 안 봤다 (2026-09-21)](done/2026-09.md#override-debt-repaid) | 통째로 비워보는 `--lockfile-only` 실험이 13줄을 불필요로 판정한 것·같은 날 오후에 놓친 이유·메이저 넘김이 둘에서 하나로 준 것(`@hono/node-server` 1.x 해소선)·락이 +14/-26으로 거의 안 움직인 의미 |
 | [🏁 audit 22건 → 0건 — 낡은 건 패키지가 아니라 바닥값이었다 (2026-09-21)](done/2026-09.md#audit-zero-again) | override 바닥값이 한 칸씩 낡아 쌓인 것·런타임 도달 판정 두 방법이 다 실패한 경위(.nft.json은 번들을 못 잡고 why --prod는 선언 그래프)·`shadcn`이 dependencies에 있던 것·`@ttsc/graph` 유령 잔류·`deepmerge-ts` 메이저 넘김 실측 |
 | [아바타 — 구글 프로필 사진을 기각했다 (2026-09-21)](done/2026-09.md#avatar-google-picture-rejected) | 교차 추적이 기각 사유·저장소/마이그레이션 불필요였던 비용 정정·`profile` 한 단어면 자동 저장·`updateUserInfoOnLink` 닉네임 재굴림 함정·「가져오되 저장 안 함」 기각·`picture` never guaranteed·URL 수명 미확정 |
+| [슬라이더 썸 포커스 — 동시발화 전제 정정 (2026-09-21 인계)](done/2026-09.md#slider-focus-observation) | Claude 실측 인계·seek 완료 후 양성 대조·ARIA role 억제·키 주입과 탐색 지연의 검사 한계 |
+| [🏁 `(public)` 라우트 그룹 — 묶은 건 다섯뿐이다 (2026-09-22)](done/2026-09.md#public-route-group) | 홈을 루트에 남긴 이유와 기각·공통 레이아웃 이득이 없던 것·Windows에서 디렉터리째 `git mv`가 막히고 파일 단위로는 통과한 것·`.next/types` 생성물 오류·문서 참조 3곳 |
