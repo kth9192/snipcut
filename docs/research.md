@@ -153,7 +153,7 @@ model Video {
   userId    String
   isPublic  Boolean  @default(false)   // opt-in 공개
   likeCount Int      @default(0)       // 정렬용 캐시. 진실의 출처는 Like 행
-  duration  Int?                       // 원본 영상 전체 길이(초). 아래 「원본 길이 제약」
+  duration  Int                        // 원본 영상 전체 길이(초). NOT NULL — 아래 「원본 길이 제약」
   user      User @relation(..., onDelete: Cascade)
   likes     Like[]
   bookmarks Bookmark[]
