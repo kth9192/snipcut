@@ -41,14 +41,16 @@ next-env.d.ts
 .claude/projects/
 
 # 설치된 스킬 — 정본은 skills-lock.json, 실물은 산출물이라 담지 않는다.
-# 복원은 lock을 읽는 `skills experimental_install`. .agents/skills/만 되살리는데,
-# .claude/skills/는 비워 두기로 했으므로 그게 맞는 동작이다(AGENTS.md 디자인 절).
+# 복원은 lock을 읽는 `skills experimental_install`. 실물은 .agents/skills/에 풀고
+# .aider-desk/skills/에 그리로 향하는 심링크 미러를 만든다 — 미러도 산출물이라 담지 않는다.
+# .claude/skills/는 비워 두기로 했고 복원기도 건드리지 않는다(AGENTS.md 디자인 절).
 /.agents/*
 !/.agents/skills/
 /.agents/skills/*
 !/.agents/skills/doc-review/
 /.claude/skills/*
 !/.claude/skills/.gitkeep
+/.aider-desk/
 
 # pnpm 로컬 콘텐츠 저장소 — 캐시라 재생성된다.
 /.pnpm-store/
