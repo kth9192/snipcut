@@ -62,6 +62,7 @@ function ClipCutter({
     ref: playerRef,
     editable: true,
     onOpenShortcutHelp: () => setIsShortcutHelpOpen((prev) => !prev),
+    onToggleMute: () => setIsMute((prev) => !prev),
   });
 
   const save = async (name: string) => {

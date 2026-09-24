@@ -37,6 +37,12 @@ function ShortcutHelpDialog({
           </div>
           <div className="space-x-2">
             <kbd className="rounded border bg-muted px-1.5 py-0.5 text-xs font-semibold">
+              M
+            </kbd>
+            <span>음소거/해제</span>
+          </div>
+          <div className="space-x-2">
+            <kbd className="rounded border bg-muted px-1.5 py-0.5 text-xs font-semibold">
               ←
             </kbd>
             <span>10초 뒤로</span>
