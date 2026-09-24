@@ -285,6 +285,14 @@ const CURATORS: SeedCurator[] = [
         intensity: 0.768,
         duration: 197,
       },
+      {
+        youtubeId: "-q_S27LbNKU",
+        name: "에이티즈 · BAD",
+        startAt: 159,
+        endAt: 189,
+        intensity: 0.761,
+        duration: 225,
+      },
     ],
   },
 ];
