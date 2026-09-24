@@ -297,6 +297,29 @@ const CURATORS: SeedCurator[] = [
   },
 ];
 
+// 둘러보기 최신순이 큐레이터별로 뭉치지 않게 시드 날짜를 퍼뜨린다. 한 번에 넣어
+// createAt이 몇 개의 시각에 몰리고, 동률이면 id(=큐레이터 순서)로 정렬돼서다.
+// 큐레이터마다 자기 클립을 (k + 0.5) / n 위치에 고르게 놓고 그 순서로 날짜를 준다 —
+// 라운드로빈은 클립 수가 다르면 끝에 같은 큐레이터가 붙는다. 결정적이라 멱등이다.
+// 범위는 시드를 처음 넣은 날부터 — 그보다 이르면 「그때부터 있었다」가 거짓이 된다.
+const SPREAD_FROM = Date.UTC(2026, 7, 25);
+const SPREAD_TO = Date.UTC(2026, 8, 24);
+
+function spreadCurator(curators: SeedCurator[]): Map<string, Date> {
+  const order = curators
+    .flatMap((curator, ci) =>
+      curator.clips.map((clip, k) => ({
+        key: `${curator.id}:${clip.youtubeId}`,
+        pos: (k + 0.5) / curator.clips.length,
+        ci,
+      })),
+    )
+    .sort((pre, post) => post.pos - pre.pos || pre.ci - post.ci);
+  const step = (SPREAD_TO - SPREAD_FROM) / Math.max(order.length - 1, 1);
+
+  return new Map(order.map((o, i) => [o.key, new Date(SPREAD_TO - i * step)]));
+}
+
 async function main() {
   const { default: client } = await import("../lib/db");
 
@@ -362,6 +385,8 @@ async function main() {
     deleted += count;
   };
 
+  const createAt = spreadCurator(CURATORS);
+
   for (const curator of CURATORS) {
     await client.user.upsert({
       where: { id: curator.id },
@@ -385,6 +410,7 @@ async function main() {
         youtubeId: clip.youtubeId,
         isPublic: true,
         duration: clip.duration,
+        createAt: createAt.get(`${curator.id}:${clip.youtubeId}`),
       };
 
       // (userId, youtubeId)에 유니크 제약이 없으므로 upsert 대신 찾아서 가른다.
