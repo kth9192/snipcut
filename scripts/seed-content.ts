@@ -11,7 +11,8 @@
  * 요청에 본문을 안 주므로(200 + 0바이트) 쓸 수 없었다.
  *
  * ⚠️ `intensity`가 0.7 미만이면 되돌려 본 지점이 없다는 뜻이라 신호로 못 쓴다.
- *    해당 클립은 `manualSegment: true`로 표시했고, 영상을 보고 손으로 고쳐야 한다.
+ *    구간을 아직 못 정했으면 `manualSegment: true`로 표시한다(실행 때마다 경고).
+ *    영상을 보고 확정했으면 플래그 대신 그 클립 위에 이유를 주석으로 남긴다.
  *
  * ⚠️ **이 저장소의 DATABASE_URL은 프로덕션과 같은 Neon DB다.** 여기 넣으면 공개본
  *    `/explore`에 바로 나간다. DB 분리는 비용 때문에 하지 않기로 했다(2026-08-25).
@@ -263,15 +264,17 @@ const CURATORS: SeedCurator[] = [
   {
     id: `${SEED_PREFIX}kpop`,
     name: "킬링파트",
-    description: "뮤비에서 가장 많이 되감긴 30초.",
+    description: "뮤비에서 딱 한 구간만.",
     clips: [
+      // 히트맵 신호가 약하다(0.587) — 한 장면을 되감는 곡이 아니라 끝까지 듣는 곡이다.
+      // 공식 MV가 이것 하나라 교체 대상이 없고, 최대 창 43~73을 사용자가 골랐다(2026-09-24).
       {
-        youtubeId: "11cta61wi0g",
-        name: "뉴진스 · Hype Boy",
+        youtubeId: "Q3K0TOvTOno",
+        name: "뉴진스 · How Sweet",
         startAt: 43,
         endAt: 73,
-        intensity: 0.741,
-        duration: 178,
+        intensity: 0.587,
+        duration: 243,
       },
     ],
   },
