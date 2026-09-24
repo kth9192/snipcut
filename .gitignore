@@ -42,8 +42,9 @@ next-env.d.ts
 
 # 설치된 스킬 — 정본은 skills-lock.json, 실물은 산출물이라 담지 않는다.
 # 복원은 lock을 읽는 `skills experimental_install`. 실물은 .agents/skills/에 풀고
-# .aider-desk/skills/에 그리로 향하는 심링크 미러를 만든다 — 미러도 산출물이라 담지 않는다.
-# .claude/skills/는 비워 두기로 했고 복원기도 건드리지 않는다(AGENTS.md 디자인 절).
+# .aider-desk/skills/에 그리로 향하는 정션을 만든다. .claude/skills/의 정션은 `skills add`만 만든다
+# (2026-08-26 실측 — 복원기는 안 만든다). 링크도 산출물이라 담지 않는다.
+# Claude Code의 자동 로드가 .claude/skills/ 정션에 달려 있어 design-check 검사 I가 본다(AGENTS.md 디자인 절).
 /.agents/*
 !/.agents/skills/
 /.agents/skills/*

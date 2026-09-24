@@ -131,7 +131,7 @@
 | [🏁 저장 후 이름 칸 비우기 (2026-09-18)](done/2026-09.md#clip-name-reset) | 서버 중복 검사 기각·비제어 유지 이유(`f28fd59`)·문자열 ref가 옛 이름을 다시 보내던 틈·브라우저 도구 `Return` 키 |
 | [새로 자르기 — 고치기가 아니라 만들기 (2026-09-18)](done/2026-09.md#recut) | 「09-16 합의」 정정·기각 아홉(수명주기·홈 경유·딥링크·모드·모달·복사·카드 입구·`videoUrl` 제거·`clipId` 가드)·`t` 0/21 실측 |
 | [🏁 저장 주소 정규화 — 요청을 `youtubeId`로 (2026-09-18)](done/2026-09.md#save-url-normalize) | 스키마 둘 기각(과대평가 정정)·문구 하나로 합침·`tsc`가 못 잡은 필드 누락·`t=90` 저장 실측 |
-| [스킬을 경로로 읽기로 했다 — 자동 발견을 포기한 대가 (2026-09-21)](done/2026-09.md#skill-location) | 08-26 `--copy` 처방을 뒤집은 이유·11일간 죽어 있던 실측·`shadcn` `allowed-tools` 사문화·검사 I의 위치 기각과 R15 반증 둘 |
+| [스킬을 경로로 읽기로 했다 — 자동 발견을 포기한 대가 (2026-09-21)](done/2026-09.md#skill-location) | 08-26 `--copy` 처방을 뒤집은 이유·11일간 죽어 있던 실측·`shadcn` `allowed-tools` 사문화·검사 I의 위치 기각과 R15 반증 둘. 09-23 뒤집음: 정션 경유 자동 로드·검사 I 링크 판정·`web-design-guidelines` 제거 |
 | [🏁 Next.js 보안 패치 — override가 방향을 뒤집었다 (2026-09-21)](done/2026-09.md#next-security-patch) | audit 25→23→22 실측·머지로 줄어드는 건 critical 2뿐이었다는 것·override가 위로 당기다 아래로 붙드는 쪽으로 뒤집힌 기제·이미지 최적화 21011→14251 양쪽 동일·`find` 배선 생존·R11 락 신호 셋·Windows RCE 가설 미검증 |
 | [🏁 override 18줄 → 5줄 — 늘리기만 하고 지울 줄은 안 봤다 (2026-09-21)](done/2026-09.md#override-debt-repaid) | 통째로 비워보는 `--lockfile-only` 실험이 13줄을 불필요로 판정한 것·같은 날 오후에 놓친 이유·메이저 넘김이 둘에서 하나로 준 것(`@hono/node-server` 1.x 해소선)·락이 +14/-26으로 거의 안 움직인 의미 |
 | [🏁 audit 22건 → 0건 — 낡은 건 패키지가 아니라 바닥값이었다 (2026-09-21)](done/2026-09.md#audit-zero-again) | override 바닥값이 한 칸씩 낡아 쌓인 것·런타임 도달 판정 두 방법이 다 실패한 경위(.nft.json은 번들을 못 잡고 why --prod는 선언 그래프)·`shadcn`이 dependencies에 있던 것·`@ttsc/graph` 유령 잔류·`deepmerge-ts` 메이저 넘김 실측 |
