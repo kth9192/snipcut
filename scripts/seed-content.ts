@@ -267,12 +267,13 @@ const CURATORS: SeedCurator[] = [
     description: "뮤비에서 딱 한 구간만.",
     clips: [
       // 히트맵 신호가 약하다(0.587) — 한 장면을 되감는 곡이 아니라 끝까지 듣는 곡이다.
-      // 공식 MV가 이것 하나라 교체 대상이 없고, 최대 창 43~73을 사용자가 골랐다(2026-09-24).
+      // 공식 MV가 이것 하나라 교체 대상이 없다. 히트맵 최대 창은 43~73이지만 사용자가
+      // 영상을 보고 55~88로 정했다(2026-09-24, 구간 평균 0.506). intensity는 최대 창 값이다.
       {
         youtubeId: "Q3K0TOvTOno",
         name: "뉴진스 · How Sweet",
-        startAt: 43,
-        endAt: 73,
+        startAt: 55,
+        endAt: 88,
         intensity: 0.587,
         duration: 243,
       },
