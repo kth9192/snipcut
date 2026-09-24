@@ -293,6 +293,14 @@ const CURATORS: SeedCurator[] = [
         intensity: 0.761,
         duration: 225,
       },
+      {
+        youtubeId: "83C3TZ4Zm_o",
+        name: "에스파 · LEMONADE",
+        startAt: 78,
+        endAt: 108,
+        intensity: 0.821,
+        duration: 191,
+      },
     ],
   },
 ];
