@@ -1,8 +1,8 @@
 /**
- * 시드 콘텐츠: 큐레이터 4명 + 공개 클립 21개.
+ * 시드 콘텐츠: 큐레이터와 공개 클립. 목록은 아래 `CURATORS`가 정본이다.
  *
  * 포트폴리오라 실사용 클립이 안 쌓여 `/explore`가 비고, 그러면 발견 통로가 증명되지
- * 않는다(`plan.md` 「시드 콘텐츠」). 페이지네이션·IA·큐레이터 필터도 데이터가 없으면
+ * 않는다(`done.md` 「시드 콘텐츠」). 페이지네이션·IA·큐레이터 필터도 데이터가 없으면
  * 검증이 공허하게 통과한다(`rules.md` R15).
  *
  * **구간은 유튜브 히트맵에서 뽑았다** — watch 페이지의 `macroMarkersListEntity`에 있는
@@ -260,6 +260,21 @@ const CURATORS: SeedCurator[] = [
       },
     ],
   },
+  {
+    id: `${SEED_PREFIX}kpop`,
+    name: "킬링파트",
+    description: "뮤비에서 가장 많이 되감긴 30초.",
+    clips: [
+      {
+        youtubeId: "11cta61wi0g",
+        name: "뉴진스 · Hype Boy",
+        startAt: 43,
+        endAt: 73,
+        intensity: 0.741,
+        duration: 178,
+      },
+    ],
+  },
 ];
 
 async function main() {
@@ -331,7 +346,7 @@ async function main() {
     await client.user.upsert({
       where: { id: curator.id },
       update: { name: curator.name, description: curator.description },
-      // ⚠️ isAnonymous: false 가 필수다 — 익명이면 TTL 정리에 걸린다(`plan.md` 「시드 콘텐츠」).
+      // ⚠️ isAnonymous: false 가 필수다 — 익명이면 TTL 정리에 걸린다(`app/api/cron/cleanup/route.ts`).
       create: {
         id: curator.id,
         name: curator.name,
