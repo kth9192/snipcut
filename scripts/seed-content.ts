@@ -277,6 +277,14 @@ const CURATORS: SeedCurator[] = [
         intensity: 0.587,
         duration: 243,
       },
+      {
+        youtubeId: "9XttLI0oH0I",
+        name: "리센느 · LOVE ATTACK",
+        startAt: 36,
+        endAt: 66,
+        intensity: 0.768,
+        duration: 197,
+      },
     ],
   },
 ];
