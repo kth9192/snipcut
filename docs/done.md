@@ -141,3 +141,4 @@
 | [🏁 `(public)` 라우트 그룹 — 묶은 건 다섯뿐이다 (2026-09-22)](done/2026-09.md#public-route-group) | 홈을 루트에 남긴 이유와 기각·공통 레이아웃 이득이 없던 것·Windows에서 디렉터리째 `git mv`가 막히고 파일 단위로는 통과한 것·`.next/types` 생성물 오류·문서 참조 3곳 |
 | [eslint 10 — 막은 건 `eslint-plugin-react`가 아니었다 (2026-09-22)](done/2026-09.md#eslint-10-probe) | react version 탐지 우회 뒤 최종 차단점은 config-next의 babel 파서였던 것·import/JSX a11y peer 헛경보·6줄 프로브로 130파일 통과·지금 올리지 않는 비용 셋·재개 조건 |
 | [🏁 킬링파트 — K-pop 시드 (2026-09-24)](done/2026-09.md#kpop-seed) | 짧아도 MV·How Sweet 구간 수정·리센느 밈 조사(패러디였던 대표 영상)·BAD 챌린지·LEMONADE와 평평했던 Supernova/Whiplash·시드 날짜 분산 B안·히트맵 유무가 조회수로 안 갈린 것·안 쓴 측정값 |
+| [🏁 계측 막대 강화 — 먼저 폭이 줄어 있었다 (2026-09-25)](done/2026-09.md#measure-bar-boost) | `mx-auto`가 stretch를 꺼 120px로 줄어 있던 것·50% 우연이 만든 「가운데 장식」 오독과 양 끝 눈금·시안 넷 중 B+C 채택과 기각한 정렬안 |
