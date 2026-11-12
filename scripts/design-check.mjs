@@ -373,9 +373,9 @@ function checkPageTitle() {
 // ⚠️ 대상은 **lock에 등재된 것**뿐이다. `doc-review`는 손으로 쓴 추적 대상이라 git이
 // 이미 지킨다 — 여기 넣으면 중복이다.
 // `.claude/skills/<name>` 링크도 본다 — Claude Code의 자동 로드는 여기 달려 있다(`.agents/`는
-// 발견 경로가 아니다, 2026-09-21 실측). `skills add`가 만드는 건 Windows **정션**이라(권한 없이 만들
-// 수 있는 대신 절대경로뿐이다 — 저장소를 옮기면 끊긴다) 역시 gitignore 대상이고, 실물만 보면
-// 링크가 끊겨도 통과한다. 로더는 끊긴 링크를 경고 없이 건너뛴다(2026-09-23
+// 발견 경로가 아니다, 2026-09-21 실측). 기본 `skills add`는 Windows **정션**을 만들어(절대경로뿐이라
+// 저장소를 옮기면 끊긴다) 실물만 보면 링크가 끊겨도 통과한다. `--copy`면 실물 사본이라 끊길 일이
+// 없다(2026-11-12 재설치 상태). 어느 쪽이든 gitignore 대상이다. 로더는 끊긴 링크를 경고 없이 건너뛴다(2026-09-23
 // `migrate-radix-to-base`로 관측). `.aider-desk/` 미러는 안 쓰므로 보지 않는다.
 // ⚠️ `--post-edit`에서는 안 돈다(위 `.tsx|.css` 필터에서 이미 빠진다). 저장소 상태의
 // 불변식이지 이번 편집의 결과가 아니라서, 매 편집에 끼면 방금 만든 위반이 묻힌다.
@@ -409,7 +409,7 @@ function checkSkillFiles() {
     if (!existsSync(path.join(ROOT, rel))) {
       fail(
         "I",
-        `${rel} 가 없다. ${LOCK}은 \`${name}\`이 설치돼 있다고 말한다 — \`npx skills experimental_install\`로 되살리거나 lock에서 지운다`,
+        `${rel} 가 없다. ${LOCK}은 \`${name}\`이 설치돼 있다고 말한다 — \`npx skills add … --copy\`에 Claude Code를 대상으로 지정해 다시 설치하거나(AGENTS.md) lock에서 지운다`,
       );
       continue; // 실물이 없으면 링크도 끊긴다 — 같은 원인을 두 번 보고하지 않는다
     }
@@ -418,7 +418,7 @@ function checkSkillFiles() {
     if (!existsSync(path.join(ROOT, link)))
       fail(
         "I",
-        `${link} 가 없거나 타깃이 끊겼다 — 실물은 있어도 Claude Code가 \`${name}\`을 로드하지 않는다. \`experimental_install\`은 이 링크를 만들지 않는다(2026-08-26 실측) — \`npx skills add\`로 다시 설치한다`,
+        `${link} 가 없거나 타깃이 끊겼다 — 실물은 있어도 Claude Code가 \`${name}\`을 로드하지 않는다. \`experimental_install\`과 대상 미지정 \`add\`는 여기를 안 만든다 — \`npx skills add … --copy\`에 Claude Code를 대상으로 지정해 다시 설치한다(AGENTS.md)`,
       );
   }
 }
