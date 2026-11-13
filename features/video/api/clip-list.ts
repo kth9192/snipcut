@@ -30,6 +30,7 @@ const clipListFetcher = async (
   await instance
     .get<MyClipListResponse>("/video/my", {
       params: {
+        title: query.title,
         page: query.page,
         sort: query.sort,
         order: query.order,

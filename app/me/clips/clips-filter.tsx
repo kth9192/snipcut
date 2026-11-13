@@ -8,6 +8,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import {
   ClipListQuery,
   DEFAULT_CLIP_LIST_QUERY,
@@ -93,6 +94,12 @@ function ClipsFilter({ query }: ClipsFilterProps) {
     push({ isPublic: value === "all" ? null : String(value === "public") });
   };
 
+  const submitTitle= (e:React.SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const value = String(new FormData(e.currentTarget).get("title") ?? "").trim();
+    push({title: value || null});
+  }
+
   return (
     <div className="flex flex-wrap gap-2">
       <DropdownMenu>
@@ -135,6 +142,19 @@ function ClipsFilter({ query }: ClipsFilterProps) {
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <form onSubmit={submitTitle} role="search">
+
+        <Input
+        key={query.title ?? ""}
+        name="title"
+        defaultValue={query.title ?? ""}
+        placeholder="클립 제목으로 검색"
+        aria-label="클립 제목으로 검색"
+        className="max-w-xs"
+        />
+
+      </form>
     </div>
   );
 }
