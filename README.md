@@ -87,13 +87,13 @@ pnpm dev
 
 `pnpm dev`는 http://localhost:8080 에서 뜬다. 커밋 전 검사는 `pnpm check`(tsc·eslint·테스트)다.
 
-> ⚠️ **`pnpm build`와 시드 스크립트는 `DATABASE_URL`이 가리키는 DB에 쓴다.** `pnpm build`는 `prisma migrate deploy`를 포함하고, `npx tsx scripts/seed-content.ts`는 공개 클립을 넣는다. 운영 DB를 가리키는 상태라면 실행 전에 확인한다.
+> ⚠️ **마이그레이션과 시드 스크립트는 `DATABASE_URL`이 가리키는 DB에 쓴다.** `pnpm prisma migrate deploy`는 스키마를 바꾸고, `npx tsx scripts/seed-content.ts`는 공개 클립을 넣는다. 운영 DB를 가리키는 상태라면 실행 전에 확인한다. `pnpm build`는 Vercel Production 빌드에서만 마이그레이션을 돌리고, 로컬과 Preview에서는 건너뛴다(`scripts/migrate-deploy.mjs`).
 
 ## 품질 장치
 
 규칙을 문서에만 적어 두지 않고 검사 스크립트가 막게 했다.
 
-- **빌드 전 검사** — `pnpm build`가 마이그레이션 → eslint → `design-check` → 테스트 → `next build` 순으로 돌고, 하나라도 실패하면 배포되지 않는다.
+- **빌드 전 검사** — `pnpm build`가 마이그레이션(Production만) → eslint → `design-check` → 테스트 → `next build` 순으로 돌고, 하나라도 실패하면 배포되지 않는다.
 - **`scripts/design-check.mjs`** — 금지 패턴·OG 팔레트·공통 UI 규약 같은 디자인 규칙을 코드에서 검사한다.
 - **문서 검사** — `scripts/docs-check.mjs`·`scripts/doc-review-check.mjs`가 Claude Code 훅으로 돌며, 코드를 바꿀 때 관련 문서·규칙을 확인했는지, 바뀐 설명을 다시 검토했는지 확인한다.
 
