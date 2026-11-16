@@ -1,4 +1,8 @@
-import type { ClipListQuery, ExploreQuery, SavedListQuery } from "../types/video";
+import type {
+  ClipListQuery,
+  ExploreQuery,
+  SavedListQuery,
+} from "../types/video";
 
 export const videoKeys = {
   all: ["video"] as const,
@@ -11,7 +15,9 @@ export const videoKeys = {
     [...videoKeys.all, "public", query] as const,
   detail: (id: number) => [...videoKeys.all, "detail", id] as const,
   bookmarked: () => [...videoKeys.all, "bookmarked"] as const,
-  bookmarkedList : (query:SavedListQuery) => [...videoKeys.bookmarked(), query] as const,
+  bookmarkedList: (query: SavedListQuery) =>
+    [...videoKeys.bookmarked(), query] as const,
   liked: () => [...videoKeys.all, "liked"] as const,
-  likedList: (query: SavedListQuery) => [...videoKeys.liked(), query] as const
+  likedList: (query: SavedListQuery) =>
+    [...videoKeys.liked(), query] as const,
 };

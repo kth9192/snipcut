@@ -94,11 +94,13 @@ function ClipsFilter({ query }: ClipsFilterProps) {
     push({ isPublic: value === "all" ? null : String(value === "public") });
   };
 
-  const submitTitle= (e:React.SubmitEvent<HTMLFormElement>) => {
+  const submitTitle = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const value = String(new FormData(e.currentTarget).get("title") ?? "").trim();
-    push({title: value || null});
-  }
+    const value = String(
+      new FormData(e.currentTarget).get("title") ?? "",
+    ).trim();
+    push({ title: value || null });
+  };
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -144,16 +146,14 @@ function ClipsFilter({ query }: ClipsFilterProps) {
       </DropdownMenu>
 
       <form onSubmit={submitTitle} role="search">
-
         <Input
-        key={query.title ?? ""}
-        name="title"
-        defaultValue={query.title ?? ""}
-        placeholder="클립 제목으로 검색"
-        aria-label="클립 제목으로 검색"
-        className="max-w-xs"
+          key={query.title ?? ""}
+          name="title"
+          defaultValue={query.title ?? ""}
+          placeholder="클립 제목으로 검색"
+          aria-label="클립 제목으로 검색"
+          className="max-w-xs"
         />
-
       </form>
     </div>
   );

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { VideoRequestSchema } from "../features/video/types/video";
 import { YOUTUBE_MAX_UPLOAD_SEC } from "../lib/youtube";
+import { SavedListQuerySchema } from "../features/video/types/video";
 
 const ID = "dQw4w9WgXcQ";
 const base = { name: "테스트 클립", startAt: 10, endAt: 40 };
@@ -118,5 +119,29 @@ describe("videoRequestSchema — duration", () => {
 
   it("Infinity도 거부한다 — 상한 하나가 Number.isFinite까지 덮는다", () => {
     expect(withDuration(Infinity).success).toBe(false);
+  });
+});
+
+describe("목록 쿼리 — title", () => {
+  it("앞뒤 공백을 잘라서 받는다", () => {
+    expect(SavedListQuerySchema.parse({ title: "  attack " }).title).toBe(
+      "attack",
+    );
+  });
+
+  it("공백뿐이면 검색 없음이다 — 빈 검색어로 전체가 걸러지지 않는다", () => {
+    expect(SavedListQuerySchema.parse({ title: "   " }).title).toBeUndefined();
+  });
+
+  it("100자를 넘으면 검색 없음으로 떨어지고 던지지 않는다", () => {
+    expect(
+      SavedListQuerySchema.parse({ title: "a".repeat(101) }).title,
+    ).toBeUndefined();
+  });
+});
+
+describe("목록 쿼리 — sort", () => {
+  it("모르는 값은 최신순으로 떨어진다", () => {
+    expect(SavedListQuerySchema.parse({ sort: "hack" }).sort).toBe("latest");
   });
 });

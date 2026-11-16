@@ -3,8 +3,7 @@ import SavedListFilter from "@/features/video/components/grid/saved-list-filter"
 import { SavedListQuerySchema } from "@/features/video/types/video";
 
 async function BookmarkPage({ searchParams }: PageProps<"/me/bookmarked">) {
-
-  const query = SavedListQuerySchema.parse(await searchParams)
+  const query = SavedListQuerySchema.parse(await searchParams);
 
   return (
     <section>

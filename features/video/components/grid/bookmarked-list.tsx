@@ -32,12 +32,8 @@ function BookmarkedList({ query }: { query: SavedListQuery }) {
 
   // 비공개로 돌아간 클립은 서버가 목록에서 빼므로(`isPublic` 필터), 여기 남은 건
   // 전부 눌러서 볼 수 있는 것들이다 — 카드에 「볼 수 없음」 상태를 만들 필요가 없다.
-
-
-
-
   if (clips.length === 0)
-    return query.title !== undefined ?
+    return query.title !== undefined ? (
       <EmptyState
         icon={<Bookmark className="size-10" />}
         title={"조건에 맞는 클립이 없어요"}
@@ -48,18 +44,18 @@ function BookmarkedList({ query }: { query: SavedListQuery }) {
           </Button>
         }
       />
-      : (
-        <EmptyState
-          icon={<Bookmark className="size-10" />}
-          title={"아직 북마크가 없어요"}
-          description="마음에 드는 클립에서 북마크를 눌러보세요"
-          action={
-            <Button asChild variant="outline">
-              <Link href="/explore">둘러보기</Link>
-            </Button>
-          }
-        />
-      );
+    ) : (
+      <EmptyState
+        icon={<Bookmark className="size-10" />}
+        title={"아직 북마크가 없어요"}
+        description="마음에 드는 클립에서 북마크를 눌러보세요"
+        action={
+          <Button asChild variant="outline">
+            <Link href="/explore">둘러보기</Link>
+          </Button>
+        }
+      />
+    );
 
   return (
     <>

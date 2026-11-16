@@ -21,7 +21,7 @@ const getLikedList = async (
     })
     .then((res) => res.data);
 
-export const useLikedList = (query:SavedListQuery) => {
+export const useLikedList = (query: SavedListQuery) => {
   const {
     data,
     error,
@@ -31,7 +31,7 @@ export const useLikedList = (query:SavedListQuery) => {
     fetchNextPage,
   } = useInfiniteQuery({
     queryKey: videoKeys.likedList(query),
-    queryFn: ({ pageParam }) => getLikedList(query,pageParam),
+    queryFn: ({ pageParam }) => getLikedList(query, pageParam),
     initialPageParam: null as number | null,
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
     placeholderData: keepPreviousData,

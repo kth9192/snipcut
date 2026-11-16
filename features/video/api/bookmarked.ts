@@ -14,8 +14,8 @@ const getBookmarkedList = async (
   await instance
     .get<ApiListResponse<PublicClip[]>>("/video/bookmarked", {
       params: {
-        sort:query.sort,
-        ...(query.title ? {title: query.title} : undefined),
+        sort: query.sort,
+        ...(query.title ? { title: query.title } : undefined),
         ...(cursor != null ? { cursor } : undefined),
       },
     })

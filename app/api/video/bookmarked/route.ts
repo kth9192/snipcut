@@ -1,4 +1,9 @@
-import { PublicClip, PublicClipSchema, SavedListQuery, SavedListQuerySchema } from "@/features/video/types/video";
+import {
+  PublicClip,
+  PublicClipSchema,
+  SavedListQuery,
+  SavedListQuerySchema,
+} from "@/features/video/types/video";
 import { ApiError, ApiListResponse } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import client from "@/lib/db";
@@ -15,23 +20,31 @@ export async function GET(req: NextRequest) {
 
   const userId = sessionInfo.user.id;
 
+  const { title, sort } = SavedListQuerySchema.parse(
+    Object.fromEntries(req.nextUrl.searchParams),
+  );
 
-  const {title,sort } = SavedListQuerySchema.parse(Object.fromEntries(req.nextUrl.searchParams))
-
-
-  const axis :Record<SavedListQuery['sort'], Prisma.BookmarkOrderByWithRelationInput[]> = {
-    latest:[{id:"desc"}],
-    oldest:[{id:"asc"}],
-    name:[ {video:{name:"asc"}}, {id:"desc"} ]
-  }
+  const axis: Record<
+    SavedListQuery["sort"],
+    Prisma.BookmarkOrderByWithRelationInput[]
+  > = {
+    latest: [{ id: "desc" }],
+    oldest: [{ id: "asc" }],
+    name: [{ video: { name: "asc" } }, { id: "desc" }],
+  };
 
   try {
     const bookmarks = await client.bookmark.findMany({
-      where:{
-        userId, video:{
-          isPublic:true,
-          ...(title?  {name:{ contains: title, mode: 'insensitive' as const }} : {} )
-        }
+      where: {
+        userId,
+        video: {
+          isPublic: true,
+          ...(title
+            ? {
+                name: { contains: title, mode: "insensitive" as const },
+              }
+            : {}),
+        },
       },
       orderBy: axis[sort] || axis.latest,
       include: {
