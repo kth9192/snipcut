@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { VideoRequestSchema } from "../features/video/types/video";
+import {
+  SavedListQuerySchema,
+  VideoRequestSchema,
+} from "../features/video/types/video";
 import { YOUTUBE_MAX_UPLOAD_SEC } from "../lib/youtube";
-import { SavedListQuerySchema } from "../features/video/types/video";
 
 const ID = "dQw4w9WgXcQ";
 const base = { name: "테스트 클립", startAt: 10, endAt: 40 };

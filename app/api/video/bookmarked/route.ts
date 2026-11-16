@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
             : {}),
         },
       },
-      orderBy: axis[sort] || axis.latest,
+      orderBy: axis[sort],
       include: {
         video: {
           include: {
