@@ -30,6 +30,10 @@ overrides:
   # 반대로 0.35.3에 **붙들어** next 선언을 어긴다. 경위는 done.md 「Next.js 보안 패치」.
 
 allowBuilds:
+  # pnpm 자신도 여기 있어야 한다 — 12부터 네이티브 바이너리라, install.js가 막히면
+  # node_modules/pnpm/pnpm이 자리표시자 sh 스크립트로 남는다. Windows의 bin/pnpm.CMD는
+  # 그걸 직접 호출하므로 pnpm이 통째로 실행 불가가 된다(11까지는 순수 JS라 티가 안 났다).
+  pnpm: true
   '@parcel/watcher': false
   '@prisma/client': true
   '@prisma/engines': false

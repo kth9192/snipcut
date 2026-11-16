@@ -1,8 +1,8 @@
 /**
- * 시드 콘텐츠: 큐레이터 4명 + 공개 클립 21개.
+ * 시드 콘텐츠: 큐레이터와 공개 클립. 목록은 아래 `CURATORS`가 정본이다.
  *
  * 포트폴리오라 실사용 클립이 안 쌓여 `/explore`가 비고, 그러면 발견 통로가 증명되지
- * 않는다(`plan.md` 「시드 콘텐츠」). 페이지네이션·IA·큐레이터 필터도 데이터가 없으면
+ * 않는다(`done.md` 「시드 콘텐츠」). 페이지네이션·IA·큐레이터 필터도 데이터가 없으면
  * 검증이 공허하게 통과한다(`rules.md` R15).
  *
  * **구간은 유튜브 히트맵에서 뽑았다** — watch 페이지의 `macroMarkersListEntity`에 있는
@@ -11,7 +11,8 @@
  * 요청에 본문을 안 주므로(200 + 0바이트) 쓸 수 없었다.
  *
  * ⚠️ `intensity`가 0.7 미만이면 되돌려 본 지점이 없다는 뜻이라 신호로 못 쓴다.
- *    해당 클립은 `manualSegment: true`로 표시했고, 영상을 보고 손으로 고쳐야 한다.
+ *    구간을 아직 못 정했으면 `manualSegment: true`로 표시한다(실행 때마다 경고).
+ *    영상을 보고 확정했으면 플래그 대신 그 클립 위에 이유를 주석으로 남긴다.
  *
  * ⚠️ **이 저장소의 DATABASE_URL은 프로덕션과 같은 Neon DB다.** 여기 넣으면 공개본
  *    `/explore`에 바로 나간다. DB 분리는 비용 때문에 하지 않기로 했다(2026-08-25).
@@ -260,7 +261,72 @@ const CURATORS: SeedCurator[] = [
       },
     ],
   },
+  {
+    id: `${SEED_PREFIX}kpop`,
+    name: "킬링파트",
+    description: "뮤비에서 딱 한 구간만.",
+    clips: [
+      // 히트맵 신호가 약하다(0.587) — 한 장면을 되감는 곡이 아니라 끝까지 듣는 곡이다.
+      // 공식 MV가 이것 하나라 교체 대상이 없다. 히트맵 최대 창은 43~73이지만 사용자가
+      // 영상을 보고 55~88로 정했다(2026-09-24, 구간 평균 0.506). intensity는 최대 창 값이다.
+      {
+        youtubeId: "Q3K0TOvTOno",
+        name: "뉴진스 · How Sweet",
+        startAt: 55,
+        endAt: 88,
+        intensity: 0.587,
+        duration: 243,
+      },
+      {
+        youtubeId: "9XttLI0oH0I",
+        name: "리센느 · LOVE ATTACK",
+        startAt: 36,
+        endAt: 66,
+        intensity: 0.768,
+        duration: 197,
+      },
+      {
+        youtubeId: "-q_S27LbNKU",
+        name: "에이티즈 · BAD",
+        startAt: 159,
+        endAt: 189,
+        intensity: 0.761,
+        duration: 225,
+      },
+      {
+        youtubeId: "83C3TZ4Zm_o",
+        name: "에스파 · LEMONADE",
+        startAt: 78,
+        endAt: 108,
+        intensity: 0.821,
+        duration: 191,
+      },
+    ],
+  },
 ];
+
+// 둘러보기 최신순이 큐레이터별로 뭉치지 않게 시드 날짜를 퍼뜨린다. 한 번에 넣어
+// createAt이 몇 개의 시각에 몰리고, 동률이면 id(=큐레이터 순서)로 정렬돼서다.
+// 큐레이터마다 자기 클립을 (k + 0.5) / n 위치에 고르게 놓고 그 순서로 날짜를 준다 —
+// 라운드로빈은 클립 수가 다르면 끝에 같은 큐레이터가 붙는다. 결정적이라 멱등이다.
+// 범위는 시드를 처음 넣은 날부터 — 그보다 이르면 「그때부터 있었다」가 거짓이 된다.
+const SPREAD_FROM = Date.UTC(2026, 7, 25);
+const SPREAD_TO = Date.UTC(2026, 8, 24);
+
+function spreadCurator(curators: SeedCurator[]): Map<string, Date> {
+  const order = curators
+    .flatMap((curator, ci) =>
+      curator.clips.map((clip, k) => ({
+        key: `${curator.id}:${clip.youtubeId}`,
+        pos: (k + 0.5) / curator.clips.length,
+        ci,
+      })),
+    )
+    .sort((pre, post) => post.pos - pre.pos || pre.ci - post.ci);
+  const step = (SPREAD_TO - SPREAD_FROM) / Math.max(order.length - 1, 1);
+
+  return new Map(order.map((o, i) => [o.key, new Date(SPREAD_TO - i * step)]));
+}
 
 async function main() {
   const { default: client } = await import("../lib/db");
@@ -327,11 +393,13 @@ async function main() {
     deleted += count;
   };
 
+  const createAt = spreadCurator(CURATORS);
+
   for (const curator of CURATORS) {
     await client.user.upsert({
       where: { id: curator.id },
       update: { name: curator.name, description: curator.description },
-      // ⚠️ isAnonymous: false 가 필수다 — 익명이면 TTL 정리에 걸린다(`plan.md` 「시드 콘텐츠」).
+      // ⚠️ isAnonymous: false 가 필수다 — 익명이면 TTL 정리에 걸린다(`app/api/cron/cleanup/route.ts`).
       create: {
         id: curator.id,
         name: curator.name,
@@ -350,6 +418,7 @@ async function main() {
         youtubeId: clip.youtubeId,
         isPublic: true,
         duration: clip.duration,
+        createAt: createAt.get(`${curator.id}:${clip.youtubeId}`),
       };
 
       // (userId, youtubeId)에 유니크 제약이 없으므로 upsert 대신 찾아서 가른다.

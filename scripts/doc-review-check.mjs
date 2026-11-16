@@ -12,6 +12,8 @@ const local = path.join(ROOT, ".doc-review");
 const reportFile = path.join(local, "review.json");
 const receiptFile = path.join(local, "receipt.json");
 const touchFile = path.join(local, "touched.json");
+const blockFile = path.join(local, "last-block.json");
+let stopSession = null;
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const split = (value) => value.split("\0").filter(Boolean);
 const relevant = (file) => !file.startsWith(".doc-review/") &&
@@ -69,6 +71,38 @@ function verified(state) {
   return receipt.fingerprint === state.fingerprint && receipt.reportHash === hash(readFileSync(reportFile));
 }
 
+// 편집 훅 봉투에서 경로를 뽑는다. `docs-check.mjs`의 `editedPaths`와 같은 일을 하지만
+// **복제한다** — 이 파일은 doc-review-kit로 이식되므로 저장소 모듈에 의존시키지 않는다.
+function envelopePaths(hook) {
+  const raw = [];
+  const single = hook?.tool_input?.file_path;
+  if (typeof single === "string" && single) raw.push(single);
+
+  const command = hook?.tool_input?.command;
+  if (typeof command === "string") {
+    const ENVELOPE = /^\*\*\* (?:Add File|Delete File|Update File|Move to): (.+)$/gm;
+    for (const [, p] of command.matchAll(ENVELOPE)) raw.push(p.trim());
+  }
+  return raw;
+}
+
+function insideRoot(p) {
+  const rel = path.relative(ROOT, path.resolve(ROOT, p));
+  return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
+}
+
+// stdin이 TTY면 수동 실행이다 — 읽으려 들면 EOF를 기다리며 멈춘다.
+async function readHook() {
+  if (process.stdin.isTTY) return {};
+  let raw = "";
+  for await (const chunk of process.stdin) raw += chunk;
+  try {
+    return JSON.parse(raw || "{}");
+  } catch {
+    return {};
+  }
+}
+
 function checks() {
   for (const script of ["scripts/docs-check.mjs", "scripts/design-check.mjs"]) {
     const result = spawnSync(process.execPath, [path.join(ROOT, script), "--all"], {
@@ -82,6 +116,18 @@ async function main() {
   if (!["--snapshot", "--verify", "--stop", "--start", "--touch"].includes(mode)) throw new Error("사용법: node scripts/doc-review-check.mjs --snapshot|--verify|--stop|--start|--touch");
   if (mode === "--touch") {
     // 편집 훅이 남기는 표식. 이 표식이 있어야 Stop이 완료 게이트를 건다.
+    //
+    // ⚠️ **저장소 밖 편집에는 찍지 않는다**(2026-09-22에 실제로 겪음). 저장소 밖 메모리
+    // 파일을 고쳤는데 표식이 생겼고, Stop이 **남이 남긴 미검증 변경으로 턴을 막았다**.
+    // 이 세션은 저장소를 한 줄도 안 고친 상태였다 — 되돌릴 수 없어 막기만 한다.
+    //
+    // 경로를 **뽑았는데** 전부 ROOT 밖인 것과, **못 뽑은** 것은 다르다. 앞은 이 저장소의
+    // 일이 아니고, 뒤는 봉투 모양이 바뀐 것이라 표식을 찍어 게이트를 세운다(안전한 쪽).
+    const paths = envelopePaths(await readHook());
+    if (paths.length > 0 && !paths.some(insideRoot)) {
+      console.log("{}");
+      return;
+    }
     mkdirSync(local, { recursive: true });
     writeFileSync(touchFile, JSON.stringify({ at: new Date().toISOString() }));
     console.log("{}");
@@ -97,6 +143,7 @@ async function main() {
     let raw = "";
     for await (const chunk of process.stdin) raw += chunk;
     const input = JSON.parse(raw || "{}");
+    stopSession = input.session_id ?? null;
     mkdirSync(local, { recursive: true });
     writeFileSync(path.join(local, "last-stop.json"), JSON.stringify({
       at: new Date().toISOString(), event: input.hook_event_name ?? null,
@@ -139,7 +186,30 @@ async function main() {
   console.log("{}");
 }
 
+// ⚠️ Stop은 **같은 막힘을 두 번째엔 통과시킨다**(2026-09-25). 게이트는 작업 트리 전체를
+// 검사하므로 남이 작업 중인 파일의 위반으로도 막는데, 에이전트는 그걸 고칠 수 없어 재개된
+// 턴이 스무 번 넘게 같은 이유로 막혔다. 첫 막힘에서 이미 사용자에게 알렸으니 반복만 끊는다.
+// 같은 세션·같은 메시지·같은 파일 상태일 때만이다 — 파일이 하나라도 바뀌면 다시 막는다.
+function repeatedBlock(message) {
+  if (mode !== "--stop" || !stopSession) return false;
+  let fingerprint = null;
+  try { fingerprint = snapshot().fingerprint; } catch { return false; }
+  const key = hash(`${stopSession}\0${fingerprint}\0${message}`);
+  let last = null;
+  try { last = JSON.parse(readFileSync(blockFile, "utf8")).key; } catch { /* 첫 막힘 */ }
+  mkdirSync(local, { recursive: true });
+  writeFileSync(blockFile, JSON.stringify({ key, at: new Date().toISOString() }, null, 2));
+  return last === key;
+}
+
 main().catch((error) => {
-  console.error(`[문서 완료 게이트] ${error.message}\n.agents/skills/doc-review/SKILL.md를 읽고 현재 diff를 검토한 뒤 .doc-review/review.json을 작성하세요.\nnode scripts/doc-review-check.mjs --snapshot → --verify. 해결할 수 없는 실패는 숨기거나 훅을 끄지 말고 사용자에게 알려야 합니다.`);
+  const message = `[문서 완료 게이트] ${error.message}\n.agents/skills/doc-review/SKILL.md를 읽고 현재 diff를 검토한 뒤 .doc-review/review.json을 작성하세요.\nnode scripts/doc-review-check.mjs --snapshot → --verify. 해결할 수 없는 실패는 숨기거나 훅을 끄지 말고 사용자에게 알려야 합니다.`;
+  if (repeatedBlock(message)) {
+    const notice = `[문서 완료 게이트] 직전과 같은 이유로 다시 막혀 이번엔 통과시킨다 — 해결되지 않은 상태다.\n${error.message}`;
+    console.error(notice);
+    console.log(JSON.stringify({ systemMessage: notice }));
+    return;
+  }
+  console.error(message);
   process.exitCode = 2;
 });

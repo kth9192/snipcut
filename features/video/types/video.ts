@@ -72,9 +72,27 @@ export type VideoRequest = z.infer<typeof VideoRequestSchema>;
 // 공개 토글 요청
 export const VideoPatchSchema = z.object({ isPublic: z.boolean() });
 
+const ClipTitleQuery = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .optional()
+  .catch(undefined);
+
+export const SavedListQuerySchema = z.object({
+  title: ClipTitleQuery,
+  sort: z
+    .enum(["latest", "oldest", "name"])
+    .default("latest")
+    .catch("latest"),
+});
+
+export type SavedListQuery = z.infer<typeof SavedListQuerySchema>;
+
 export const ExploreQuerySchema = z.object({
   curatorId: z.string().optional().catch(undefined),
-  title: z.string().trim().min(1).max(100).optional().catch(undefined),
+  title: ClipTitleQuery,
   sort: z
     .enum(["latest", "oldest", "popular"])
     .default("latest")
@@ -108,6 +126,7 @@ export const ClipListQuerySchema = z.object({
     .catch("createAt"),
   order: z.enum(["asc", "desc"]).default("desc").catch("desc"),
   isPublic: z.stringbool().optional().catch(undefined),
+  title: ClipTitleQuery,
 });
 
 export type ClipListQuery = z.infer<typeof ClipListQuerySchema>;

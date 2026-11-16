@@ -7,8 +7,9 @@ import Link from "next/link";
 import { useBookmarkedList } from "../../api/bookmarked";
 import ClipCard from "./clip-card";
 import { GridSkeleton } from "./grid-skeleton";
+import { SavedListQuery } from "../../types/video";
 
-function BookmarkedList() {
+function BookmarkedList({ query }: { query: SavedListQuery }) {
   const {
     clips,
     isLoading,
@@ -16,7 +17,7 @@ function BookmarkedList() {
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
-  } = useBookmarkedList();
+  } = useBookmarkedList(query);
 
   if (isLoading) return <GridSkeleton />;
 
@@ -32,7 +33,18 @@ function BookmarkedList() {
   // 비공개로 돌아간 클립은 서버가 목록에서 빼므로(`isPublic` 필터), 여기 남은 건
   // 전부 눌러서 볼 수 있는 것들이다 — 카드에 「볼 수 없음」 상태를 만들 필요가 없다.
   if (clips.length === 0)
-    return (
+    return query.title !== undefined ? (
+      <EmptyState
+        icon={<Bookmark className="size-10" />}
+        title={"조건에 맞는 클립이 없어요"}
+        description="검색어를 바꾸거나 필터를 초기화해 보세요"
+        action={
+          <Button asChild variant="outline">
+            <Link href="/me/bookmarked">검색 해제</Link>
+          </Button>
+        }
+      />
+    ) : (
       <EmptyState
         icon={<Bookmark className="size-10" />}
         title={"아직 북마크가 없어요"}

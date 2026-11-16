@@ -31,7 +31,8 @@ function ClipCardList({ query }: ClipCardListProps) {
   const { clips, isLoading, error, total, isPlaceholderData } =
     useVideoClipList(query);
 
-  const isFiltered = query.isPublic !== undefined;
+  const isFiltered =
+    query.isPublic !== undefined || query.title !== undefined;
 
   const totalPage = Math.ceil((total ?? 0) / PAGE_SIZE);
   const isFirst = query.page <= 1;

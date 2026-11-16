@@ -34,7 +34,11 @@ function ClipStage({
   handleVolumeChange,
 }: ClipStageProps) {
   const playerRef = useRef<HTMLVideoElement | null>(null);
-  useVideoHotkeys({ ref: playerRef, enabled: isActive });
+  useVideoHotkeys({
+    ref: playerRef,
+    enabled: isActive,
+    onToggleMute: handleToggleMute,
+  });
 
   // 1fr…auto…1fr이 위아래 레터박스 대칭과 스테이지 세로 중앙을 동시에 낸다.
   return (

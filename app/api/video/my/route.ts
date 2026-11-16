@@ -46,6 +46,9 @@ export async function GET(req: NextRequest) {
     const where = {
       userId: session.user.id,
       ...(q.isPublic !== undefined ? { isPublic: q.isPublic } : {}),
+      ...(q.title
+        ? { name: { contains: q.title, mode: "insensitive" as const } }
+        : {}),
     };
 
     // 목록과 총 개수를 **한 트랜잭션에서** 읽는다. 따로 읽으면 그 사이의 삭제가

@@ -10,7 +10,7 @@ import { cn } from "cn";
 import { useRef, useState } from "react";
 
 export default function Home() {
-  const { session, isLoading } = useSession();
+  const { session, isLoading, loginAnonymous } = useSession();
 
   const searchInput = useRef<HTMLInputElement>(null);
   const [isFocused, setIsFocused] = useState(false);
@@ -66,7 +66,14 @@ export default function Home() {
         차례로 빠지면서 `lg:flex-row`가 의미를 잃었다(`done.md` 「홈 목록
         철거」·「시연 목록 철거」). 로그인 여부와 무관하게 한 칼럼이다. */}
         <div className="flex w-full flex-col items-center">
-          <ClipCutter isLoggedIn={session.isLoggedIn} isLoading={isLoading} />
+          <ClipCutter
+            isLoggedIn={session.isLoggedIn}
+            isLoading={isLoading}
+            ensureSession={async () => {
+              const result = await loginAnonymous();
+              if (result.error) throw new Error("anonymous sign-in failed");
+            }}
+          />
         </div>
       </div>
     </main>

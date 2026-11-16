@@ -7,6 +7,7 @@ interface useVideoHotkeysProps {
   editable?: boolean;
   enabled?: boolean;
   onOpenShortcutHelp?: () => void;
+  onToggleMute?: () => void;
 }
 
 function useVideoHotkeys({
@@ -14,6 +15,7 @@ function useVideoHotkeys({
   editable = false,
   enabled = true,
   onOpenShortcutHelp,
+  onToggleMute,
 }: useVideoHotkeysProps) {
   const { currentMin, currentMax, setCurrentMin, setCurrentMax } =
     useVideoStore();
@@ -81,6 +83,14 @@ function useVideoHotkeys({
           ref.current.currentTime = Math.max(currentMin, currentTime - 2);
         }
       }
+    },
+    { enabled },
+  );
+
+  useHotkeys(
+    "m",
+    () => {
+      onToggleMute?.();
     },
     { enabled },
   );

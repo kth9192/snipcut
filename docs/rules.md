@@ -56,7 +56,7 @@
 | [R16](rules/tooling-and-dependencies.md#r16) | 문서 규칙의 기계화 | `scripts/docs-check.mjs` | 조건부 결정·정정 — 해당 조건에서만 참고 |
 | [R17](rules/data-and-boundaries.md#r17) | 훅 종류 전환과 캐시 | `features/video/api/*.ts` | 기술 사례 — 해당 조건에서만 참고 |
 | [R18](rules/data-and-boundaries.md#r18) | 공유 DB와 마이그레이션 | `prisma/migrations/**` | 환경 제약 — 해당 조건에서만 참고 |
-| [R19](rules/tooling-and-dependencies.md#r19) | 잉여 필드·객체 리터럴 | `app/api/**/route.ts` `app/sitemap.ts` `app/clip/[id]/page.tsx` `app/curator/[id]/page.tsx` `scripts/*.ts` `features/video/api/*.ts` | 기술 관측 — 해당 조건에서만 참고 |
+| [R19](rules/tooling-and-dependencies.md#r19) | 잉여 필드·객체 리터럴 | `app/api/**/route.ts` `app/sitemap.ts` `app/(public)/clip/[id]/page.tsx` `app/(public)/curator/[id]/page.tsx` `scripts/*.ts` `features/video/api/*.ts` | 기술 관측 — 해당 조건에서만 참고 |
 | [R20](rules/data-and-boundaries.md#r20) | 응답 경계 배선 | `app/api/**/route.ts` `lib/api.ts` `features/video/api/*.ts` | 조건부 결정 — 해당 조건에서만 참고 |
 | [R21](rules/ui-and-browser.md#r21) | 선언과 배선 | `app/globals.css` | 기술 사례·정정 — 해당 조건에서만 참고 |
 | [R22](rules/data-and-boundaries.md#r22) | auth 경계와 서버 재실행 | `hooks/use-session.ts` | 조건부 결정 — 해당 조건에서만 참고 |

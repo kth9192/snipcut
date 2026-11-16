@@ -4,6 +4,7 @@ import EmptyState from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import useSession from "@/hooks/use-session";
 import { UserRound } from "lucide-react";
+import CustomSpinner from "@/components/spinner";
 import Link from "next/link";
 import React from "react";
 
@@ -18,7 +19,7 @@ function ProfileLayout({ children }: ProfileLayoutProps) {
     <main className="w-full max-w-3xl flex-1 mx-auto px-4 py-16">
       {isLoading ? (
         <div className="flex justify-center py-24">
-          <div className="size-9 animate-spin rounded-full border-4 border-secondary border-t-primary" />
+          <CustomSpinner />
         </div>
       ) : !session.isLoggedIn ? (
         <EmptyState

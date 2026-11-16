@@ -25,11 +25,11 @@ export async function GET(req: NextRequest) {
 
   const axis: Record<
     ExploreQuery["sort"],
-    Prisma.VideoOrderByWithRelationInput
+    Prisma.VideoOrderByWithRelationInput[]
   > = {
-    latest: { createAt: "desc" },
-    oldest: { createAt: "asc" },
-    popular: { likeCount: "desc" },
+    latest: [{ createAt: "desc" }],
+    oldest: [{ createAt: "asc" }],
+    popular: [{ likeCount: "desc" }, { createAt: "desc" }],
   };
 
   try {
@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
         ...(title ? { name: { contains: title, mode: "insensitive" } } : {}),
       },
       orderBy: [
-        axis[sort],
+        ...axis[sort],
         {
           id: "desc",
         },

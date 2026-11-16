@@ -69,6 +69,37 @@ function verified(state) {
   return receipt.fingerprint === state.fingerprint && receipt.reportHash === hash(readFileSync(reportFile));
 }
 
+// 편집 훅 봉투에서 경로를 뽑는다. 하네스가 주는 모양이라 **포팅해도 그대로 쓴다**.
+function envelopePaths(hook) {
+  const raw = [];
+  const single = hook?.tool_input?.file_path;
+  if (typeof single === "string" && single) raw.push(single);
+
+  const command = hook?.tool_input?.command;
+  if (typeof command === "string") {
+    const ENVELOPE = /^\*\*\* (?:Add File|Delete File|Update File|Move to): (.+)$/gm;
+    for (const [, p] of command.matchAll(ENVELOPE)) raw.push(p.trim());
+  }
+  return raw;
+}
+
+function insideRoot(p) {
+  const rel = path.relative(ROOT, path.resolve(ROOT, p));
+  return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
+}
+
+// stdin이 TTY면 수동 실행이다 — 읽으려 들면 EOF를 기다리며 멈춘다.
+async function readHook() {
+  if (process.stdin.isTTY) return {};
+  let raw = "";
+  for await (const chunk of process.stdin) raw += chunk;
+  try {
+    return JSON.parse(raw || "{}");
+  } catch {
+    return {};
+  }
+}
+
 // 이 저장소의 정적 검사. **포팅 시 여기만 채운다** — 비워 두면 게이트는 검토 기록만 본다.
 // 없는 경로는 건너뛴다. 각 스크립트는 `--all`을 받고 위반 시 0이 아닌 코드로 끝나야 한다.
 const CHECKS = [];
@@ -87,6 +118,17 @@ async function main() {
   if (!["--snapshot", "--verify", "--stop", "--start", "--touch"].includes(mode)) throw new Error("사용법: node scripts/doc-review-check.mjs --snapshot|--verify|--stop|--start|--touch");
   if (mode === "--touch") {
     // 편집 훅이 남기는 표식. 이 표식이 있어야 Stop이 완료 게이트를 건다.
+    //
+    // ⚠️ **저장소 밖 편집에는 찍지 않는다**(2026-09-22에 실제로 겪음). 저장소 밖 파일을
+    // 고쳤는데 표식이 생겼고, Stop이 **남이 남긴 미검증 변경으로 턴을 막았다**.
+    //
+    // 경로를 **뽑았는데** 전부 ROOT 밖인 것과, **못 뽑은** 것은 다르다. 앞은 이 저장소의
+    // 일이 아니고, 뒤는 봉투 모양이 바뀐 것이라 표식을 찍어 게이트를 세운다(안전한 쪽).
+    const paths = envelopePaths(await readHook());
+    if (paths.length > 0 && !paths.some(insideRoot)) {
+      console.log("{}");
+      return;
+    }
     mkdirSync(local, { recursive: true });
     writeFileSync(touchFile, JSON.stringify({ at: new Date().toISOString() }));
     console.log("{}");

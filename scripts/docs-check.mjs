@@ -155,6 +155,41 @@ function checkFileRefs() {
 
 const SCHEMA_SECTION = "## DB 스키마";
 
+// ── 검사 4의 두 번째 축 — nullable ────────────────────────────────────
+// **필드명만 보면 nullable 변경이 통째로 샌다.** `duration`을 NOT NULL로 바꾼 2026-09-10
+// 뒤 문서 코드펜스가 `Int?`로 **12일** 남았는데, `duration`이라는 단어가 절에 있으니
+// 필드명 축은 통과했다(2026-09-22 전체 대조에서 우연히 발견). 그 구멍이 여기다.
+//
+// ⚠️ **모델 블록이 있는 모델만 본다.** 필드명 축은 「절 어디에든 있나」라 느슨해도 되지만
+// nullable은 **더 센 주장**이라 같은 느슨함을 쓰면 못 쓴다 — 절 전체로 보면 `user`가
+// Like(`User?`)와 Video(`User`)에 같이 있어 한쪽이 다른 쪽을 거짓 양성으로 만든다.
+// 문서가 블록 형식을 버리면 이 축은 조용히 꺼진다. 필드명 축은 그대로 남는다.
+//
+// ⚠️ **블록에 안 적힌 필드는 건너뛴다.** 「블록에 없다」는 필드명 축이 절 전체로 보는
+// 문제라 여기서 또 말하지 않는다. 두 축이 같은 걸 두 번 외치면 어느 쪽도 안 읽힌다.
+//
+// 문서의 두 표기를 모두 받는다 — 산문형 `email?`·`ipAddress?`, prisma형 `String?`·`User?`.
+function checkNullable(name, fields, docBody) {
+  if (!docBody) return;
+
+  for (const { field, nullable } of fields) {
+    const here = new RegExp("\\b" + field + "\\b");
+    if (!here.test(docBody)) continue;
+
+    const marked = new RegExp("\\b" + field + "\\b(\\s*\\?|\\s+\\w+\\?)").test(docBody);
+    if (marked === nullable) continue;
+
+    fail(
+      "스키마 거울",
+      nullable
+        ? `prisma/schema.prisma 의 \`${name}.${field}\` 는 nullable인데 docs/research.md 「${SCHEMA_SECTION}」는 필수로 적고 있다.\n` +
+            `      문서에 \`${field}?\`(산문형) 또는 \`${field} <타입>?\`(prisma형)로 표시한다.`
+        : `docs/research.md 「${SCHEMA_SECTION}」가 \`${name}.${field}\` 를 nullable로 적었는데 스키마는 NOT NULL이다.\n` +
+            `      문서에서 \`?\`를 뗀다. 컬럼을 NOT NULL로 바꾼 마이그레이션 뒤에 이 자리가 12일 남았던 적이 있다.`,
+    );
+  }
+}
+
 function checkSchemaMirror() {
   const doc = read("docs/research.md");
   const start = doc.indexOf(SCHEMA_SECTION);
@@ -175,17 +210,30 @@ function checkSchemaMirror() {
     stubbed.add(m[1]);
   }
 
+  // nullable 축이 보는 자리. 필드명 축과 달리 **모델 블록 안에서만** 본다 — 절 전체로
+  // 넓히면 `userId`가 Like(nullable)와 Bookmark(NOT NULL)에 같이 있어 서로를 오염시킨다.
+  const docModels = new Map(
+    [...section.matchAll(/model\s+(\w+)\s*\{([^}]*)\}/g)].map((m) => [m[1], m[2]]),
+  );
+
   const schema = read("prisma/schema.prisma");
   for (const m of schema.matchAll(/model\s+(\w+)\s*\{([^}]*)\}/g)) {
     const [, name, body] = m;
     if (stubbed.has(name)) continue;
 
-    const missing = body
+    const fields = body
       .split("\n")
       .map((l) => l.trim())
       .filter((l) => l && !l.startsWith("//") && !l.startsWith("@@"))
-      .map((l) => l.split(/\s+/)[0])
+      .map((l) => l.split(/\s+/))
+      .filter(([, type]) => type)
+      .map(([field, type]) => ({ field, nullable: type.endsWith("?") }));
+
+    const missing = fields
+      .map(({ field }) => field)
       .filter((field) => !new RegExp("\\b" + field + "\\b").test(section));
+
+    checkNullable(name, fields, docModels.get(name));
 
     if (missing.length > 0) {
       fail(
@@ -493,6 +541,9 @@ async function hookInput() {
  *  개명은 `*** Move to: `로 도착지를 적는다. **경로는 항상 상대경로다.**
  *  개명에서 출발지·도착지를 둘 다 담는다 — 소비처가 문자열 대조뿐이라 해가 없고,
  *  출발지를 버리면 「그 파일이 규칙 표면이었다」는 알림(검사 7)이 사라진다. */
+// 두 번째 반환값은 **봉투에서 경로를 뽑기는 했나**다 — 뽑았는데 전부 ROOT 밖인 것과
+// 아예 못 뽑은 것을 호출부가 구분해야 한다(2026-09-22: 저장소 밖 메모리 파일을 고쳤을 뿐인데
+// 「봉투 모양이 바뀌었다」 경보가 울렸다. 늑대소년이 되면 진짜 고장 때 안 믿는다).
 function editedPaths(hook) {
   const raw = [];
   const single = hook?.tool_input?.file_path;
@@ -511,7 +562,7 @@ function editedPaths(hook) {
       .replaceAll("\\", "/");
     if (rel && !rel.startsWith("..")) out.add(rel);
   }
-  return [...out];
+  return { paths: [...out], parsed: raw.length > 0 };
 }
 
 /** ⚠️ **훅 모드에서만 stdin을 읽는다**(2026-09-08). 예전엔 모드와 무관하게 읽었는데,
@@ -543,13 +594,14 @@ const DOC_MIRRORS = ["prisma/schema.prisma"];
 // PostToolUse — 편집한 게 docs/*.md도 거울 파일도 아니면 문서 검사는 건너뛴다(거의
 // 항상 여기서 끝난다). 다만 검사 7은 **코드 파일일 때가 본무대**라 조기 반환 앞에 둔다.
 if (MODE === "--post-edit") {
-  const edited = editedPaths(input);
+  const { paths: edited, parsed } = editedPaths(input);
 
   // ⚠️ 입력이 **왔는데** 경로를 못 뽑은 것과, 입력이 **아예 없는** 것은 다르다.
   // 앞은 파서가 놓친 것(하네스가 봉투 모양을 바꾸면 여기가 먼저 조용해진다)이고,
   // 뒤는 손으로 돌린 정상 상태다. 앞만 알린다 — 조용히 건너뛰면 훅이 꺼진 걸 모른다.
   if (edited.length === 0) {
-    if (Object.keys(input).length > 0) {
+    // 경로를 뽑았는데 전부 ROOT 밖이면 이 저장소의 편집이 아니다 — 알릴 게 없다.
+    if (Object.keys(input).length > 0 && !parsed) {
       notices.push(
         `[훅 입력] 편집 후 모드가 입력에서 경로를 못 찾았다 — 이 편집은 검사를 건너뛴다.\n` +
           `      tool_name: ${input.tool_name ?? "(없음)"} · tool_input의 키: ` +

@@ -17,6 +17,7 @@ import Slider from "./slider";
 import TimeReadout from "./time-readout";
 import { useRouter } from "next/navigation";
 import { Route } from "next";
+import { useSystemStore } from "@/stores/systemStore";
 
 const Player = dynamic(() => import("@/features/video/components/player"), {
   ssr: false,
@@ -28,6 +29,7 @@ interface ClipCutterProps {
   heading?: string;
   source?: { videoUrl: string; startAt: number; endAt: number };
   savedHref?: Route;
+  ensureSession?: () => Promise<void>;
 }
 
 function ClipCutter({
@@ -36,6 +38,7 @@ function ClipCutter({
   heading,
   source,
   savedHref,
+  ensureSession,
 }: ClipCutterProps) {
   const {
     fullLeng,
@@ -59,12 +62,21 @@ function ClipCutter({
     ref: playerRef,
     editable: true,
     onOpenShortcutHelp: () => setIsShortcutHelpOpen((prev) => !prev),
+    onToggleMute: () => setIsMute((prev) => !prev),
   });
 
-  const save = (name: string) => {
-    saveClip(name, () => {
-      if (savedHref) return router.push(savedHref);
-      if (inputRef.current) inputRef.current.value = "";
+  const save = async (name: string) => {
+    await saveClip(name, {
+      onSave: () => {
+        if (savedHref) return router.push(savedHref);
+        if (inputRef.current) inputRef.current.value = "";
+      },
+      ensureSession: isLoggedIn ? undefined : ensureSession,
+    }).catch((err) => {
+      console.error(err);
+      useSystemStore
+        .getState()
+        .showToast(`저장에 실패했습니다. 다시 시도해주세요`);
     });
   };
 
@@ -174,29 +186,27 @@ function ClipCutter({
         <TimeReadout playerRef={playerRef} currentMax={currentMax} />
       </div>
 
-      {isLoading
-        ? null
-        : isLoggedIn && (
-            <div className="flex w-full items-center gap-2">
-              <Input
-                ref={inputRef}
-                placeholder="클립 이름"
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    save(event.currentTarget.value);
-                  }
-                }}
-              />
-              <Button
-                className="shrink-0 gap-1"
-                onClick={() => {
-                  if (inputRef.current) save(inputRef.current.value);
-                }}
-              >
-                저장 <Scissors className="w-4" />
-              </Button>
-            </div>
-          )}
+      {isLoading ? null : (
+        <div className="flex w-full items-center gap-2">
+          <Input
+            ref={inputRef}
+            placeholder="클립 이름"
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                save(event.currentTarget.value);
+              }
+            }}
+          />
+          <Button
+            className="shrink-0 gap-1"
+            onClick={() => {
+              if (inputRef.current) save(inputRef.current.value);
+            }}
+          >
+            저장 <Scissors className="w-4" />
+          </Button>
+        </div>
+      )}
     </section>
   );
 }
