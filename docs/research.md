@@ -31,16 +31,16 @@
 |---|---|---|
 | 앱 절대주소 | `lib/app-url.ts` | auth 서버가 같은 앱에 있으므로 인증 baseURL과 metadataBase를 일치시킨다. Vercel 도메인 값에는 코드에서 스킴을 붙인다 |
 | DB 연결 | `prisma.config.ts` · `lib/db.ts` | CLI와 런타임이 같은 DATABASE_URL을 쓴다. 개발 DB는 배포본과 공유한다(R18). 연결값을 출력해 확인하지 않는다 |
-| 빌드 | `package.json` | **문서·UI 검증용으로 build를 실행하면 DB 마이그레이션이 실행된다.** `design-check`는 빌드에 연결돼 있지만 `docs-check`는 아니다. 두 검사는 각각 `node scripts/design-check.mjs`·`node scripts/docs-check.mjs`로 직접 실행한다. 훅의 범위와 한계는 「검증 경로」 참고 |
+| 빌드 | `package.json` · `scripts/migrate-deploy.mjs` | 마이그레이션은 **Vercel Production 빌드에서만** 돈다(`VERCEL_ENV`로 판정, `.env`는 읽지 않는다). 로컬·Preview build는 건너뛰므로 검증용으로 build를 돌려도 DB를 바꾸지 않는다. `design-check`는 빌드에 연결돼 있지만 `docs-check`는 아니다. 두 검사는 각각 `node scripts/design-check.mjs`·`node scripts/docs-check.mjs`로 직접 실행한다. 훅의 범위와 한계는 「검증 경로」 참고 |
 | pnpm overrides·빌드 허용 | `pnpm-workspace.yaml` | 2026-08-03 관측에서 pnpm 11의 package.json 쪽 설정이 적용되지 않았다. 설치 버전 변경 시 실제 해석 결과로 확인한다 |
 | 모듈 경계·훅 명명 | `eslint.config.mjs` | auth/video 상호 임포트와 Zustand 훅 명명은 린트가 맡는다. 공유 관심사는 feature 밖으로 둔다 |
 | 라우트 타입 | `next.config.ts` | typedRoutes 사용. 경로 모음을 만들 때 리터럴 타입을 보존한다. 타입 검사가 화면 동작까지 보증하지는 않는다. **라우트 파일을 새로 만들면 `.next/types/routes.d.ts`의 `AppRoutes` 유니온이 따라오지 않아** tsc가 그 경로의 `<Link>`를 거부한다 — 화면은 정상 동작한다. `npx next typegen`으로 재생성한다(2026-09-21 실측, next 16.2.12, dev 실행 중) |
 
-**푸시가 곧 마이그레이션이다** — build에 `prisma migrate deploy`가 있고 DB가 배포본과 공유되므로(R18), **프로덕션 배포가 아니라 브랜치 푸시로도 스키마가 바뀐다.** 2026-09-10에 `dev`로 올린 NOT NULL 마이그레이션(`46f48e6`)이 프로덕션 배포 전에 이미 적용돼 있었다 — 적용 주체가 프리뷰 빌드라는 것은 빌드 로그를 대조하지 않아 가설이다. 마이그레이션이 든 커밋은 **푸시 시점이 승인 지점**이다.
+**`main` 배포가 곧 마이그레이션이다** — 2026-11-16부터 마이그레이션은 Production 빌드에서만 돈다. 그 전에는 build에 `prisma migrate deploy`가 박혀 있어 **브랜치 푸시(Preview 빌드)로도 공유 DB 스키마가 바뀌었다**(2026-09-10 `46f48e6`이 프로덕션 배포 전에 적용돼 있던 사례). 이제 마이그레이션이 든 커밋은 **`main` 배포 시점이 승인 지점**이다. 대가로 스키마를 바꾸는 브랜치의 Preview는 마이그레이션 전 DB에서 돌아 깨질 수 있다. 경위·검증은 [done](done/2026-11.md#migrate-prod-only).
 
 ⚠️ **마이그레이션 폴더가 둘이고 하나는 비어 있다** — `20260910070602_require_video_duration`의 내용은 `-- This is an empty migration.`인데 **DB의 `_prisma_migrations`에 적용 기록이 남아 있다.** 진짜 SQL은 `…070632` 쪽이다. 빈 쪽을 지우면 「DB엔 있고 폴더엔 없는」 드리프트가 되고, 그 상태의 `migrate dev`는 공유 DB에 리셋을 제안한다. **이름이 겹치는 채로 두는 것이 가장 싸다.**
 
-**DB 연결 제약** — 기존 운영은 unpooled 엔드포인트를 전제로 한다. pooled 연결로 교체하려면 런타임 조회뿐 아니라 마이그레이션 잠금 동작까지 별도로 검증한다. 과거 문서의 “pooled면 항상 실패”를 모든 Prisma·Neon 조합의 사실로 일반화하지 않는다.
+**DB 연결 제약** — 기존 운영은 unpooled 엔드포인트를 전제로 한다. pooled 연결로 교체하려면 런타임 조회뿐 아니라 마이그레이션 잠금 동작까지 별도로 검증한다. 과거 문서의 “pooled면 항상 실패”를 모든 Prisma·Neon 조합의 사실로 일반화하지 않는다. 2026-11-16 Vercel `DATABASE_URL` 교체 때 한 번 pooler 주소가 들어갔다가 같은 날 direct로 되돌렸다 — Neon 콘솔에서 **Connection pooling을 끈 문자열**을 넣는다. 경위는 [done](done/2026-11.md#migrate-prod-only).
 
 **배포 환경 관측(2026-08)** — 배포 주소는 snipcut-app.vercel.app을 사용했고 snipcut.vercel.app은 제3자 점유였다. 스킴 없는 BETTER_AUTH_URL이 프리렌더를 깨뜨린 적이 있어 앱 주소의 중복 설정을 피했다. Google redirect URI는 localhost:8080과 프로덕션만 등록한 상태였으며 Preview 도메인은 대응하지 않았다. 지금 대시보드 설정을 재조회한 결과는 아니다.
 
