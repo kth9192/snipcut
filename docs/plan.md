@@ -20,7 +20,7 @@
 
 | 순위 | 항목 | 상태·착수 조건 |
 |---|---|---|
-| 1 | 빌드 마이그레이션을 Production으로 한정 | **구현 — 배포 검증 대기.** Preview·Production 빌드 로그 확인 후 닫는다 |
+| 1 | 빌드 마이그레이션을 Production으로 한정 | **구현 — Production 검증 대기.** 로컬·Preview는 확인했다(2026-11-16). Production 빌드 로그 확인 후 닫는다 |
 
 ## 빌드 마이그레이션을 Production으로 한정
 
@@ -39,7 +39,11 @@
 
 **함께 바꿀 것** — README 「로컬 실행」의 「`pnpm build`는 DB에 쓴다」 경고, 「품질 장치」의 빌드 순서 문장.
 
-**검증** — 로컬 `pnpm build`에서 「건너뜀」 출력, Vercel Preview 빌드 로그에서 「건너뜀」, Production 빌드 로그에서 `migrate deploy` 실행(대기 마이그레이션 없음). `VERCEL_ENV`가 빌드 단계에 들어온다는 것은 *가설*이라 Preview 로그로 확인한다. 로컬에서 `VERCEL_ENV=production`으로 돌려보는 검증은 운영 DB에 쓰므로 하지 않는다.
+**검증** — 로컬 `pnpm build`에서 「건너뜀」 출력, Vercel Preview 빌드 로그에서 「건너뜀」, Production 빌드 로그에서 `migrate deploy` 실행(대기 마이그레이션 없음). - ✅ 로컬(2026-11-16): `VERCEL_ENV` 없음·`preview`에서 건너뜀, `pnpm build` 전체 통과 — `.env`의 `VERCEL_ENV="production"`에 끌려가지 않았다.
+- ✅ Preview(2026-11-16, `dev` `4b7dc5a`, iad1): 빌드 로그에 「건너뜀 — VERCEL_ENV=preview」, 이후 단계 전부 통과·배포 완료. **`VERCEL_ENV`는 빌드 단계에 들어온다.**
+- ⏳ Production: `main` 머지 후 「VERCEL_ENV=production — prisma migrate deploy 실행」과 대기 마이그레이션 없음을 본다.
+
+로컬에서 `VERCEL_ENV=production`으로 돌려보는 검증은 운영 DB에 쓰므로 하지 않는다.
 ## 📦 보류 (착수 미정)
 
 실행 체크리스트가 아니다. 각 항목은 **무엇이 열려 있나와 재개 조건**만 갖는다 — 처방·설계는 착수할 때 만든다. 열기 전에 잔여가 여전히 유효한지 먼저 확인한다(R6).
