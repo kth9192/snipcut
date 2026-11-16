@@ -61,7 +61,7 @@ https://snipcut-app.vercel.app/
 
 ### 환경변수
 
-`.env`(또는 `.env.local`)에 넣는다. 둘 다 `.gitignore`에 들어 있다.
+`.env`에 넣는다. 앱(Next.js)은 `.env.local`도 읽지만, Prisma CLI는 `prisma.config.ts`에서 `.env`만 읽으므로 아래 마이그레이션까지 하려면 `.env`에 있어야 한다. `vercel env pull`로 받으면 민감한 값이 `[SENSITIVE]`로 가려져 들어오니 실제 값으로 바꾼다. 둘 다 `.gitignore`에 들어 있다.
 
 | 변수 | 필요 | 설명 |
 |---|---|---|
