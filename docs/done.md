@@ -149,3 +149,4 @@
 | 기록 | 찾을 근거 |
 |---|---|
 | [🏁 빌드 마이그레이션을 Production으로 한정 (2026-11-16)](done/2026-11.md#migrate-prod-only) | Preview·로컬 빌드가 운영 DB를 마이그레이션하던 배선·P1002·기각한 대시보드/셸 조건·`.env`의 `VERCEL_ENV="production"`·`[SENSITIVE]` 자리표시자·세 환경 검증 로그·pooler로 붙었다가 direct로 되돌린 DATABASE_URL |
+| [🏁 북마크·좋아요 정렬·검색 — 관계 정렬과 id 커서 (2026-11-16~17)](done/2026-11.md#saved-list-sort-search) | 이름순(관계 필드)+북마크 id 커서의 페이지 경계 실측 20+5·DB 직접 정렬과 일치·인기순을 뺀 이유·흔적 없는 북마크 실측법·tie-break 미관측 |
