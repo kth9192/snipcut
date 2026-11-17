@@ -54,16 +54,22 @@ describe("convertIndicatorFormat", () => {
 describe("convertSliderFormat", () => {
   it("1분 미만은 초만 말한다", () => {
     expect(convertSliderFormat(0)).toBe("0초");
-    expect(convertSliderFormat(5)).toBe("05초");
+    expect(convertSliderFormat(5)).toBe("5초");
     expect(convertSliderFormat(30)).toBe("30초");
     expect(convertSliderFormat(59)).toBe("59초");
   });
 
   it("1분 이상은 분과 초 사이를 띄운다", () => {
-    expect(convertSliderFormat(60)).toBe("1분 00초");
-    expect(convertSliderFormat(3305)).toBe("55분 05초");
+    expect(convertSliderFormat(60)).toBe("1분 0초");
+    expect(convertSliderFormat(3305)).toBe("55분 5초");
     expect(convertSliderFormat(3329)).toBe("55분 29초");
     expect(convertSliderFormat(3599)).toBe("59분 59초");
+  });
+
+  it("어느 단위도 0을 채우지 않는다 — 맨 앞이든 뒤든", () => {
+    expect(convertSliderFormat(3)).toBe("3초");
+    expect(convertSliderFormat(69)).toBe("1분 9초");
+    expect(convertSliderFormat(3720)).toBe("1시간 2분");
   });
 
   it("1시간 이상은 초를 버린다", () => {
