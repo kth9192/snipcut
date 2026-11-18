@@ -18,6 +18,7 @@
 | 2026년 7월 | [플레이어·배포·큐레이터 프로필](done/2026-07.md) |
 | 2026년 8월 | [인증·데이터·디자인·프레임](done/2026-08.md) |
 | 2026년 9월 | [피드·계측·GNB·홈 시연](done/2026-09.md) |
+| 2026년 11월 | [빌드·배포](done/2026-11.md) |
 
 ### 상반기 — 초기 현대화·공유·브랜딩
 
@@ -142,3 +143,10 @@
 | [eslint 10 — 막은 건 `eslint-plugin-react`가 아니었다 (2026-09-22)](done/2026-09.md#eslint-10-probe) | react version 탐지 우회 뒤 최종 차단점은 config-next의 babel 파서였던 것·import/JSX a11y peer 헛경보·6줄 프로브로 130파일 통과·지금 올리지 않는 비용 셋·재개 조건 |
 | [🏁 킬링파트 — K-pop 시드 (2026-09-24)](done/2026-09.md#kpop-seed) | 짧아도 MV·How Sweet 구간 수정·리센느 밈 조사(패러디였던 대표 영상)·BAD 챌린지·LEMONADE와 평평했던 Supernova/Whiplash·시드 날짜 분산 B안·히트맵 유무가 조회수로 안 갈린 것·안 쓴 측정값 |
 | [🏁 계측 막대 강화 — 먼저 폭이 줄어 있었다 (2026-09-25)](done/2026-09.md#measure-bar-boost) | `mx-auto`가 stretch를 꺼 120px로 줄어 있던 것·50% 우연이 만든 「가운데 장식」 오독과 양 끝 눈금·시안 넷 중 B+C 채택과 기각한 정렬안 |
+
+### 11월 — 빌드·배포
+
+| 기록 | 찾을 근거 |
+|---|---|
+| [🏁 빌드 마이그레이션을 Production으로 한정 (2026-11-16)](done/2026-11.md#migrate-prod-only) | Preview·로컬 빌드가 운영 DB를 마이그레이션하던 배선·P1002·기각한 대시보드/셸 조건·`.env`의 `VERCEL_ENV="production"`·`[SENSITIVE]` 자리표시자·세 환경 검증 로그·pooler로 붙었다가 direct로 되돌린 DATABASE_URL |
+| [🏁 북마크·좋아요 정렬·검색 — 관계 정렬과 id 커서 (2026-11-16~17)](done/2026-11.md#saved-list-sort-search) | 이름순(관계 필드)+북마크 id 커서의 페이지 경계 실측 20+5·DB 직접 정렬과 일치·인기순을 뺀 이유·흔적 없는 북마크 실측법·tie-break 미관측 |

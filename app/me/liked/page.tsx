@@ -1,7 +1,9 @@
 import LikedList from "@/features/video/components/grid/liked-list";
 import SavedListFilter from "@/features/video/components/grid/saved-list-filter";
 import { SavedListQuerySchema } from "@/features/video/types/video";
-import React from "react";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "좋아한 클립" };
 
 async function MyLikedPage({ searchParams }: PageProps<"/me/liked">) {
   const query = SavedListQuerySchema.parse(await searchParams);

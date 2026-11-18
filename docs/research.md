@@ -31,16 +31,16 @@
 |---|---|---|
 | 앱 절대주소 | `lib/app-url.ts` | auth 서버가 같은 앱에 있으므로 인증 baseURL과 metadataBase를 일치시킨다. Vercel 도메인 값에는 코드에서 스킴을 붙인다 |
 | DB 연결 | `prisma.config.ts` · `lib/db.ts` | CLI와 런타임이 같은 DATABASE_URL을 쓴다. 개발 DB는 배포본과 공유한다(R18). 연결값을 출력해 확인하지 않는다 |
-| 빌드 | `package.json` | **문서·UI 검증용으로 build를 실행하면 DB 마이그레이션이 실행된다.** `design-check`는 빌드에 연결돼 있지만 `docs-check`는 아니다. 두 검사는 각각 `node scripts/design-check.mjs`·`node scripts/docs-check.mjs`로 직접 실행한다. 훅의 범위와 한계는 「검증 경로」 참고 |
+| 빌드 | `package.json` · `scripts/migrate-deploy.mjs` | 마이그레이션은 **Vercel Production 빌드에서만** 돈다(`VERCEL_ENV`로 판정, `.env`는 읽지 않는다). 로컬·Preview build는 건너뛰므로 검증용으로 build를 돌려도 DB를 바꾸지 않는다. `design-check`는 빌드에 연결돼 있지만 `docs-check`는 아니다. 두 검사는 각각 `node scripts/design-check.mjs`·`node scripts/docs-check.mjs`로 직접 실행한다. 훅의 범위와 한계는 「검증 경로」 참고 |
 | pnpm overrides·빌드 허용 | `pnpm-workspace.yaml` | 2026-08-03 관측에서 pnpm 11의 package.json 쪽 설정이 적용되지 않았다. 설치 버전 변경 시 실제 해석 결과로 확인한다 |
 | 모듈 경계·훅 명명 | `eslint.config.mjs` | auth/video 상호 임포트와 Zustand 훅 명명은 린트가 맡는다. 공유 관심사는 feature 밖으로 둔다 |
 | 라우트 타입 | `next.config.ts` | typedRoutes 사용. 경로 모음을 만들 때 리터럴 타입을 보존한다. 타입 검사가 화면 동작까지 보증하지는 않는다. **라우트 파일을 새로 만들면 `.next/types/routes.d.ts`의 `AppRoutes` 유니온이 따라오지 않아** tsc가 그 경로의 `<Link>`를 거부한다 — 화면은 정상 동작한다. `npx next typegen`으로 재생성한다(2026-09-21 실측, next 16.2.12, dev 실행 중) |
 
-**푸시가 곧 마이그레이션이다** — build에 `prisma migrate deploy`가 있고 DB가 배포본과 공유되므로(R18), **프로덕션 배포가 아니라 브랜치 푸시로도 스키마가 바뀐다.** 2026-09-10에 `dev`로 올린 NOT NULL 마이그레이션(`46f48e6`)이 프로덕션 배포 전에 이미 적용돼 있었다 — 적용 주체가 프리뷰 빌드라는 것은 빌드 로그를 대조하지 않아 가설이다. 마이그레이션이 든 커밋은 **푸시 시점이 승인 지점**이다.
+**`main` 배포가 곧 마이그레이션이다** — 2026-11-16부터 마이그레이션은 Production 빌드에서만 돈다. 그 전에는 build에 `prisma migrate deploy`가 박혀 있어 **브랜치 푸시(Preview 빌드)로도 공유 DB 스키마가 바뀌었다**(2026-09-10 `46f48e6`이 프로덕션 배포 전에 적용돼 있던 사례). 이제 마이그레이션이 든 커밋은 **`main` 배포 시점이 승인 지점**이다. 대가로 스키마를 바꾸는 브랜치의 Preview는 마이그레이션 전 DB에서 돌아 깨질 수 있다. 경위·검증은 [done](done/2026-11.md#migrate-prod-only).
 
 ⚠️ **마이그레이션 폴더가 둘이고 하나는 비어 있다** — `20260910070602_require_video_duration`의 내용은 `-- This is an empty migration.`인데 **DB의 `_prisma_migrations`에 적용 기록이 남아 있다.** 진짜 SQL은 `…070632` 쪽이다. 빈 쪽을 지우면 「DB엔 있고 폴더엔 없는」 드리프트가 되고, 그 상태의 `migrate dev`는 공유 DB에 리셋을 제안한다. **이름이 겹치는 채로 두는 것이 가장 싸다.**
 
-**DB 연결 제약** — 기존 운영은 unpooled 엔드포인트를 전제로 한다. pooled 연결로 교체하려면 런타임 조회뿐 아니라 마이그레이션 잠금 동작까지 별도로 검증한다. 과거 문서의 “pooled면 항상 실패”를 모든 Prisma·Neon 조합의 사실로 일반화하지 않는다.
+**DB 연결 제약** — 기존 운영은 unpooled 엔드포인트를 전제로 한다. pooled 연결로 교체하려면 런타임 조회뿐 아니라 마이그레이션 잠금 동작까지 별도로 검증한다. 과거 문서의 “pooled면 항상 실패”를 모든 Prisma·Neon 조합의 사실로 일반화하지 않는다. 2026-11-16 Vercel `DATABASE_URL` 교체 때 한 번 pooler 주소가 들어갔다가 같은 날 direct로 되돌렸다 — Neon 콘솔에서 **Connection pooling을 끈 문자열**을 넣는다. 경위는 [done](done/2026-11.md#migrate-prod-only).
 
 **배포 환경 관측(2026-08)** — 배포 주소는 snipcut-app.vercel.app을 사용했고 snipcut.vercel.app은 제3자 점유였다. 스킴 없는 BETTER_AUTH_URL이 프리렌더를 깨뜨린 적이 있어 앱 주소의 중복 설정을 피했다. Google redirect URI는 localhost:8080과 프로덕션만 등록한 상태였으며 Preview 도메인은 대응하지 않았다. 지금 대시보드 설정을 재조회한 결과는 아니다.
 
@@ -280,6 +280,7 @@ mute는 앱 컨트롤이 소유하는 controlled prop으로 두었다. 외부에
 - 무채색 지면과 레드 액센트, 라이트 단일을 유지한다. 좋아요에 별도 빨강을 추가하지 않는다. 순수 흑백·3색 그라디언트를 새로 도입하지 않으며, 기본 색은 불투명 토큰으로 정의한다(`scrim`은 미디어 오버레이 예외). 상태 표현에 토큰의 투명도를 쓰는 것은 별개다.
 - 레드 액센트는 `--primary`이고 CSS `--accent`는 회색이다. `--stage`는 본문색과 값이 같아도 감상용 프레임을 독립적으로 조정하기 위한 토큰이다. 홈의 편집용 영상 면과 감상용 프레임을 같은 용도로 취급하지 않는다.
 - Pretendard 단일 서체를 쓴다. 검토했던 디스플레이 서체는 라틴 전용이어서 한글 헤딩에 폴백이 생겼다. 시간·개수·길이·비율에는 별도 mono 서체 대신 `tabular-nums`를 쓴다.
+- 본문 폰트는 변수 woff2 통파일(약 2MB)을 유지한다(2026-11-18). 첫 방문 전송량의 85%를 차지하지만, PageSpeed Insights 모바일로 홈을 재 보니 성능 95·LCP 0.9초였고 폰트는 중요 경로에 없었다. 폰트 교체로 생긴 화면 흔들림도 0이었다(`display: swap`과 `next/font`의 대체 글꼴 보정). 공식 배포본에는 변수 폰트용 정적 서브셋이 없다. 그래서 줄이려면 92조각짜리 동적 서브셋을 쓰거나(`next/font` 이점을 잃음) 직접 2,350자 서브셋을 만들어야 한다(드문 글자는 다른 글꼴로 보임). 측정 수치가 바뀌면 그때 다시 본다.
 - 타입 크기·간격은 Tailwind 기본 스케일을 재사용한다. 일부 `--text-*`만 덮어 크기 순서가 뒤집힌 전례가 있어 재정의하지 않는다. 병행 `--space-*` 체계나 쓰이지 않는 공통 이징·지속시간 토큰도 만들지 않는다.
 - 카드의 같은 경계를 사방 테두리와 그림자로 중복 강조하지 않는다. 시트의 한 변 테두리와 떠 있음을 나타내는 그림자는 허용한다. blur는 깊이·미디어 위 가독성에 기여하는지 화면으로 판단한다. 클립 카드 정보층의 `backdrop-blur-md`는 판정을 거쳐 유지한다(2026-09-18) — 끄면 썸네일 하단의 굵은 글자가 제목과 겹치고 scrim 그라데이션만으로는 분리되지 않았다.
 - 공개 상태 표시처럼 같은 정보를 중복하는 표식은 줄인다. 표식 유무로 자식 수가 변하는 행은 `justify-between` 때문에 다른 요소가 이동하지 않도록 정렬을 고정한다. 모든 이진 상태의 라벨을 생략하라는 규칙은 아니다.

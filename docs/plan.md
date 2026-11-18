@@ -18,28 +18,8 @@
 
 순위는 제품 작업의 기존 순서다. 실제 착수 가능 여부는 각 항목의 상태·조건을 따른다.
 
-| 순위 | 항목 | 상태·착수 조건 |
-|---|---|---|
-| 1 | 빌드 마이그레이션을 Production으로 한정 | **구현 — 배포 검증 대기.** Preview·Production 빌드 로그 확인 후 닫는다 |
+지금 열린 작업은 없다. 마지막으로 닫은 것은 「빌드 마이그레이션을 Production으로 한정」(2026-11-16) — 경위·검증은 [done](done/2026-11.md#migrate-prod-only).
 
-## 빌드 마이그레이션을 Production으로 한정
-
-**왜** — `pnpm build`가 `prisma migrate deploy`를 포함해서, **Preview 빌드와 로컬 `pnpm build`도 운영 DB에 마이그레이션을 건다**(로컬·Preview·운영이 같은 Neon DB — R18). 2026-11-16에 빌드 두 개가 겹쳐 `P1002`(advisory lock 10초 초과)로 배포가 실패했다. R18의 2026-08 사고(배포본보다 앞선 컬럼 개명으로 공개 API 18일간 500)와 같은 유형 — 운영이 아닌 경로가 운영 스키마를 먼저 바꾸는 것 — 도 이 배선이 열어 둔다.
-
-**사용자 합의** — 2026-11-16 「마이그레이션을 Production 빌드에서만 돌리게 하기」 수행 지시, 이어 A안을 「승인, 네가 작성」(구현 주체: 에이전트).
-
-**설계안**
-
-- **A (채택)** — `scripts/migrate-deploy.mjs`를 두고 `build`의 `prisma migrate deploy`를 이것으로 바꾼다. `VERCEL_ENV === "production"`이면 `prisma migrate deploy`를 실행해 종료 코드를 그대로 전파하고, 아니면 「건너뜀」을 출력하고 0으로 끝낸다.
-  - ⚠️ 스크립트는 `.env`를 **읽지 않는다.** 로컬 `.env`는 `vercel env pull` 산출물이라 `VERCEL_ENV="production"`이 들어 있다(2026-11-16 관측) — 읽으면 로컬 빌드가 운영 DB에 마이그레이션을 건다. 실행 환경에 실제로 설정된 값만 본다.
-- B (기각) — Vercel 대시보드에서 환경별 Build Command를 나눈다. 동작은 같지만 저장소에 안 남아 다음 사람이 모른다.
-- C (기각) — `package.json` 한 줄 셸 조건. Windows 로컬(cmd)에서 깨지고, 흔한 `|| true` 꼴은 운영 마이그레이션 실패까지 삼킨다.
-
-**감수할 것** — 스키마를 바꾸는 브랜치의 Preview는 마이그레이션 전 DB에서 돌아 깨질 수 있다. 공유 DB에서 Preview가 운영 스키마를 먼저 바꾸는 쪽보다 낫다고 본다. Production 빌드끼리 겹치는 경우의 `P1002`는 남는다.
-
-**함께 바꿀 것** — README 「로컬 실행」의 「`pnpm build`는 DB에 쓴다」 경고, 「품질 장치」의 빌드 순서 문장.
-
-**검증** — 로컬 `pnpm build`에서 「건너뜀」 출력, Vercel Preview 빌드 로그에서 「건너뜀」, Production 빌드 로그에서 `migrate deploy` 실행(대기 마이그레이션 없음). `VERCEL_ENV`가 빌드 단계에 들어온다는 것은 *가설*이라 Preview 로그로 확인한다. 로컬에서 `VERCEL_ENV=production`으로 돌려보는 검증은 운영 DB에 쓰므로 하지 않는다.
 ## 📦 보류 (착수 미정)
 
 실행 체크리스트가 아니다. 각 항목은 **무엇이 열려 있나와 재개 조건**만 갖는다 — 처방·설계는 착수할 때 만든다. 열기 전에 잔여가 여전히 유효한지 먼저 확인한다(R6).
@@ -61,7 +41,6 @@
 | M → N (집계 히트맵 → 시맨틱 검색) | 클립 축적이 선행한다. 재평가 기준은 `product.md` |
 | 커스텀 도메인 | 변경 요구가 나오면. `metadataBase` 자동 도출이라 시급하지 않다 |
 | 홈 — `t=` 주소면 다녀올 때 끝 핸들이 영상 끝으로 돌아간다 | 플레이어가 다시 마운트되며 `handleDuration`의 `t` 분기가 `setCurrentMax(duration)`을 또 부른다(2026-09-18 관측, 기존 동작). 사용자 불편이 나오면. `clipId` 가드는 2026-09-21 스토어 정리에서 제거했다(쓰는 쪽이 0이라 항상 참이었다). 재개하면 억제 수단을 새로 만든다 |
-| `convertSliderFormat` zero-pad — 1분 이상과 미만이 다르다 | Claude 조사에서 썸 라벨 `03초`를 화면 관측([인계 기록](done/2026-09.md#slider-focus-observation)). 변경 시 계측 주석·슬라이더 라벨·`test/time.test.ts` 기대값을 함께 본다 |
 | override 재점검 | `pnpm audit`이 **이미 override가 있는 패키지**를 다시 들고 올 때. **버전을 올리기 전에 그 줄이 아직 필요한지부터 본다** — 비우고 `pnpm install --lockfile-only` → `pnpm audit`이면 드러난다(2026-09-21에 18줄 중 13줄이 불필요했다). 현재 5줄이며 메이저 넘김은 `deepmerge-ts` 하나다 |
 | eslint 9 → 10 | 아래 중 하나면 착수: eslint 9(`maintenance`)에 패치되지 않는 보안 권고가 발생(`pnpm audit`이 신호), 필요한 룰·플러그인이 eslint 10 전용, `eslint-config-next`가 `eslint-plugin-react` 의존을 떼거나 eslint peer 하한을 10으로 올림. 방법은 확정됐다 — 2026-09-22 격리 프로브에서 설정 6줄로 `eslint .` exit 0(130파일). 세 번째면 해킹 없이 간다. 크래시·peer 정정과 지금 올리지 않는 이유는 [프로브 기록](done/2026-09.md#eslint-10-probe) |
 | `font-mono` 재발 감시 | 금지 클래스 검사가 이걸 안 본다 — 재발하면 수동 확인 |

@@ -42,7 +42,7 @@ export default function Home() {
             type="text"
             aria-label="주소를 입력해 보세요!"
             className="w-full bg-transparent border-none focus:outline-none focus:ring-0 text-base md:text-sm"
-            placeholder="유튜브 주소를 붙여넣어 보세요"
+            placeholder="유튜브 주소 붙여넣기"
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
             onKeyDown={(event) => {

@@ -55,6 +55,8 @@ function VolumeSlider({ value, onChange, isMuted }: VolumeSliderProps) {
         <div
           key={key}
           {...thumbProps}
+          // react-range는 0~1 값을 그대로 aria-valuenow로 낸다 — 「0.7」이 아니라 퍼센트로 읽힌다.
+          aria-valuetext={`${Math.round(value * 100)}%${isMuted ? ", 음소거" : ""}`}
           className="size-3 rounded-full bg-on-media"
           style={thumbProps.style}
         />
