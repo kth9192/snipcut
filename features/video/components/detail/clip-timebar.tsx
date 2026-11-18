@@ -166,6 +166,8 @@ function ClipTimebar({
       aria-valuemin={0}
       aria-valuemax={span}
       aria-valuenow={0}
+      // 재생 전 첫 상태의 값 문장. 이후는 `paint`가 초 단위로 직접 갱신한다.
+      aria-valuetext={`${convertIndicatorFormat(0)} / ${convertIndicatorFormat(span)}`}
       tabIndex={0}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}

@@ -31,7 +31,7 @@ function CustomSpinner({ className }: CustomSpinnerProps) {
           strokeLinecap="round"
         />
       </svg>
-      <span className="sr-only">Loading...</span>
+      <span className="sr-only">불러오는 중</span>
     </div>
   );
 }
