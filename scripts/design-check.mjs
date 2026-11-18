@@ -338,8 +338,10 @@ const H1_TRIPLE = [
   ["tracking-tight", /\btracking-tight\b/],
 ];
 
-// ⚠️ **예외가 없다.** 하나 있었는데 2026-09-14에 원인이 닫혀 지웠다 —
-// `shortcut-help-dialog`가 `DialogTitle` 대신 raw `<h1>`을 쓰던 자리다.
+// ⚠️ **예외는 `sr-only` 하나다.** 화면에 그려지지 않는 제목은 타이포 규약의 대상이
+// 아니다 — `/clip/[id]`는 피드라 보이는 제목이 슬라이드마다 `h2`이고, 페이지 구조용
+// `h1`만 화면 밖에 둔다(2026-11-18). 셋을 붙여 통과시키는 건 검사를 속이는 것이라 택하지 않았다.
+// 옛 예외(`shortcut-help-dialog`의 raw `<h1>`)는 2026-09-14에 원인이 닫혀 지웠다 —
 // 다이얼로그 제목은 `DialogTitle`이 `<h2>`를 내므로 애초에 이 검사의 대상이 아니다.
 
 function checkPageTitle() {
@@ -350,6 +352,7 @@ function checkPageTitle() {
       .forEach((line, i) => {
         if (!H1_LINE.test(line) || !line.includes("className=")) return;
         seen += 1;
+        if (/\bsr-only\b/.test(line)) return;
         const missing = H1_TRIPLE.filter(([, re]) => !re.test(line)).map(
           ([name]) => `\`${name}\``,
         );

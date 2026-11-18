@@ -1,6 +1,9 @@
 import ClipListFilter from "@/features/video/components/grid/clip-list-filter";
 import ExploreList from "@/features/video/components/grid/explore-list";
 import { ExploreQuerySchema } from "@/features/video/types/video";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "둘러보기" };
 
 async function ExplorePage({ searchParams }: PageProps<"/explore">) {
   const parsed = ExploreQuerySchema.parse(await searchParams);

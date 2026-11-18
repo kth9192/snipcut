@@ -1,6 +1,9 @@
 import BookmarkedList from "@/features/video/components/grid/bookmarked-list";
 import SavedListFilter from "@/features/video/components/grid/saved-list-filter";
 import { SavedListQuerySchema } from "@/features/video/types/video";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "북마크" };
 
 async function BookmarkPage({ searchParams }: PageProps<"/me/bookmarked">) {
   const query = SavedListQuerySchema.parse(await searchParams);

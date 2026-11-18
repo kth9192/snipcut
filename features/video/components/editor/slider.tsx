@@ -62,6 +62,10 @@ function Slider({ max, values, onChange, loop = true }: InputRangeProps) {
             <div
               key={key}
               {...thumbProps}
+              // react-range의 `label` 기본값은 두 썸 모두 "Accessibility label"이다
+              // (1.10.0). 썸마다 이름을 다르게 주고, 값은 화면 라벨과 같은 말로 읽힌다.
+              aria-label={key === 0 ? "구간 시작" : "구간 끝"}
+              aria-valuetext={convertSliderFormat(values[key as number])}
               className="flex justify-center items-center size-5 bg-primary rounded-full"
               style={{
                 ...thumbProps.style,

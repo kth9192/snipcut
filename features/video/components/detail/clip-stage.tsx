@@ -49,7 +49,9 @@ function ClipStage({
     >
       {/* 상단 레터박스 */}
       <div className="flex flex-col justify-center gap-2 text-on-media px-6">
-        <span className="truncate">{clip.name}</span>
+        {/* 피드는 슬라이드가 여럿이라 h1이 아니라 h2다 — 페이지의 h1은 진입 클립 이름을
+          `/clip/[id]`가 화면 밖에 둔다. preflight가 제목 크기·굵기를 지워서 보이는 건 같다. */}
+        <h2 className="truncate">{clip.name}</h2>
         <Link
           href={`/curator/${clip.user.id}`}
           className="inline-flex items-center gap-2"

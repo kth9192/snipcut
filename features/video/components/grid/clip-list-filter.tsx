@@ -30,6 +30,7 @@ function ClipListFilter({ query }: ClipListFilterProps) {
         name="title"
         defaultValue={query.title ?? ""}
         placeholder="클립 제목으로 검색"
+        aria-label="클립 제목으로 검색"
         className="max-w-xs"
       />
       <Button type="submit">검색</Button>

@@ -111,6 +111,7 @@ async function ClipPage({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <main className="flex h-[calc(100dvh-var(--gnb-h))] flex-col">
+      <h1 className="sr-only">{clipInfo.clip.name}</h1>
       <ClipFeed
         entryClip={clipInfo.clip}
         isLoggedIn={Boolean(clipInfo.viewerId)}
