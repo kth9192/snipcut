@@ -15,6 +15,7 @@ import PlayheadMarker from "./playhead-marker";
 import ShortcutHelpDialog from "./shortcut-help-dialog";
 import Slider from "./slider";
 import TimeReadout from "./time-readout";
+import VolumeSlider from "../detail/volume-slider";
 import { useRouter } from "next/navigation";
 import { Route } from "next";
 import { useSystemStore } from "@/stores/systemStore";
@@ -56,13 +57,27 @@ function ClipCutter({
 
   const [loopEnabled, setLoopEnabled] = useState(true);
   const [isMute, setIsMute] = useState(true);
+  // 기본 1은 볼륨 조절이 생기기 전 편집기 소리와 같은 값이다(플레이어 기본값).
+  const [volume, setVolume] = useState(1);
+
+  // 상세(`clip-feed.tsx`)와 같은 묶음 — 볼륨과 음소거는 독립 축이라, 올렸는데
+  // 음소거면 안 들리고 해제했는데 볼륨이 0이어도 안 들린다.
+  const handleVolumeChange = (v: number) => {
+    setVolume(v);
+    if (v > 0) setIsMute(false);
+  };
+
+  const handleToggleMute = () => {
+    if (isMute && volume === 0) setVolume(0.5);
+    setIsMute((prev) => !prev);
+  };
 
   const { handleDuration, saveClip } = useVideoControl();
   useVideoHotkeys({
     ref: playerRef,
     editable: true,
     onOpenShortcutHelp: () => setIsShortcutHelpOpen((prev) => !prev),
-    onToggleMute: () => setIsMute((prev) => !prev),
+    onToggleMute: handleToggleMute,
   });
 
   const save = async (name: string) => {
@@ -129,29 +144,39 @@ function ClipCutter({
           playerRef={playerRef}
           loop={loopEnabled}
           mute={isMute}
+          volume={volume}
         />
       ) : (
         <div className="aspect-video w-full rounded-lg border border-border bg-muted" />
       )}
 
-      <div className="flex gap-2">
-        <Button
-          variant={isMute ? "outline" : "default"}
-          size="icon-sm"
-          onClick={() => setIsMute((prev) => !prev)}
-          className={cn(
-            "rounded-sm cursor-pointer",
-            isMute && "border border-border",
-          )}
-          aria-label={isMute ? "음소거 해제" : "음소거"}
-          aria-pressed={isMute}
-        >
-          {isMute ? (
-            <VolumeX className="size-4" />
-          ) : (
-            <Volume2 className="size-4" />
-          )}
-        </Button>
+      {/* gap-4: 볼륨 썸은 100%에서 트랙 끝 밖으로 반(6px)이 튀어나와, gap-2면 「구간 반복」에 붙었다 */}
+      <div className="flex gap-4">
+        <div className="flex items-center gap-2">
+          <Button
+            variant={isMute ? "outline" : "default"}
+            size="icon-sm"
+            onClick={handleToggleMute}
+            className={cn(
+              "rounded-sm cursor-pointer",
+              isMute && "border border-border",
+            )}
+            aria-label={isMute ? "음소거 해제" : "음소거"}
+            aria-pressed={isMute}
+          >
+            {isMute ? (
+              <VolumeX className="size-4" />
+            ) : (
+              <Volume2 className="size-4" />
+            )}
+          </Button>
+          <VolumeSlider
+            value={volume}
+            onChange={handleVolumeChange}
+            isMuted={isMute}
+            tone="surface"
+          />
+        </div>
         <div className="flex  items-center gap-2 mx-auto">
           <Label htmlFor="loop-switch" className="mr-2">
             구간 반복
