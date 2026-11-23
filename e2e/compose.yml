@@ -1,0 +1,30 @@
+# E2E 전용 로컬 DB — 운영 DB 공유(R18)를 피한다. docs/research.md 「E2E의 DB 경계」
+# wsproxy 포트 8081과 서비스 주소 postgres:5432는 lib/db.ts의 wsProxy와 짝이다.
+name: snipcut-e2e
+
+services:
+  postgres:
+    image: postgres:17@sha256:b60e90042aa6b8dbecd58e224b3e36114dbf8ad754465264c2476ad58a86e45c
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: snipcut_e2e
+    ports:
+      - "127.0.0.1:5432:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  wsproxy:
+    image: ghcr.io/neondatabase/wsproxy@sha256:7f2e2149aa6a57ba382a140102fba44f5053f3e44389ccc18adcecf896054efb
+    environment:
+      ALLOW_ADDR_REGEX: "^postgres:5432$"
+    ports:
+      - "127.0.0.1:8081:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
