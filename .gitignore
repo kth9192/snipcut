@@ -58,3 +58,7 @@ next-env.d.ts
 
 # 문서 검토 기록은 현재 작업본에만 유효하다.
 /.doc-review/
+
+# Playwright 산출물(pnpm e2e).
+/e2e/test-results/
+/e2e/playwright-report/
