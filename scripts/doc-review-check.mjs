@@ -239,7 +239,7 @@ function repeatedBlock(message) {
 }
 
 main().catch((error) => {
-  const message = `[문서 완료 게이트] ${error.message}\n.agents/skills/doc-review/SKILL.md를 읽고 현재 diff를 검토한 뒤 검토 기록을 남기세요.\nnode scripts/doc-review-check.mjs --record < 검토 기록 JSON.해결할 수 없는 실패는 숨기거나 훅을 끄지 말고 사용자에게 알려야 합니다.`;
+  const message = `[문서 완료 게이트] ${error.message}\n.agents/skills/doc-review/SKILL.md를 읽고 현재 diff를 검토한 뒤 검토 기록을 남기세요.\nnode scripts/doc-review-check.mjs --record < 검토 기록 JSON. 해결할 수 없는 실패는 숨기거나 훅을 끄지 말고 사용자에게 알려야 합니다.`;
   if (repeatedBlock(message)) {
     const notice = `[문서 완료 게이트] 직전과 같은 이유로 다시 막혀 이번엔 통과시킨다 — 해결되지 않은 상태다.\n${error.message}`;
     console.error(notice);
