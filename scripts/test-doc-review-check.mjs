@@ -96,6 +96,32 @@ test("Stop requires a current review and passing checks, including on continuati
     assert.equal(run("--verify").status, 0);
     assert.equal(run("--stop").status, 0);
 
+    // --record는 fingerprint를 스스로 채울 뿐, 근거 필드·files 대조·정적 검사는 --verify와 같다.
+    const fields = {
+      scope: "isolated fixture", evidence: "fixture content", authorization: "test",
+      duplication: "fixture only", limitations: "static checker stubs",
+    };
+    const changedNow = () => JSON.parse(run("--snapshot").stdout).changed;
+    write("docs/renamed.md", "## Recorded\n");
+    let changed = changedNow();
+    const partial = run("--record", { ...fields, files: changed.slice(1) });
+    assert.equal(partial.status, 2, "record still compares files");
+    assert.ok(partial.stderr.includes(`빠짐: ${JSON.stringify([changed[0]])}`), partial.stderr);
+    assert.equal(run("--record", { files: changed }).status, 2, "record still requires review fields");
+    assert.equal(run("--record", ["not", "an", "object"]).status, 2, "record rejects non-object input");
+    assert.equal(run("--stop").status, 2, "failed record leaves the gate up");
+    write("scripts/docs-check.mjs", "console.error('fixture violation'); process.exit(2);\n");
+    const checkFailed = run("--record", { ...fields, files: changedNow() });
+    assert.equal(checkFailed.status, 2);
+    assert.match(checkFailed.stderr, /fixture violation/, "record runs static checks");
+    write("scripts/docs-check.mjs", "process.exit(0);\n");
+    changed = changedNow();
+    const recorded = run("--record", { ...fields, fingerprint: "ignored", files: changed });
+    assert.equal(recorded.status, 0, recorded.stderr);
+    assert.equal(touched(), false, "record lowers the gate");
+    assert.equal(run("--stop").status, 0);
+    assert.equal(run("--verify").status, 0, "record writes a report that --verify accepts");
+
     // 저장소 밖 편집은 이 저장소의 일이 아니다. 표식이 서면 Stop이 **남의 미검증 변경으로**
     // 턴을 막는다 — 2026-09-22에 실제로 겪었고(메모리 파일 편집), 그 자리가 여기다.
     // 직전 --verify가 표식을 내렸다. 여기서 저장소 파일을 고치되 표식은 찍지 않는다.

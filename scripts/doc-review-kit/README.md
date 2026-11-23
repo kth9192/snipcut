@@ -27,7 +27,7 @@ snipcut에서 추렸다. 그쪽의 `docs-check.mjs`(28KB)·`design-check.mjs`(20
 
    ```
    **문서·코드 변경 후 완료 전** `.agents/skills/doc-review/SKILL.md`로 변경된 주장·주석을
-   검토하고 `node scripts/doc-review-check.mjs --verify`를 실행한다.
+   검토하고 검토 기록 JSON을 `node scripts/doc-review-check.mjs --record`에 표준 입력으로 넘긴다.
    ```
 
 4. 그 저장소에 정적 검사가 있으면 `doc-review-check.mjs`의 `CHECKS` 배열에 경로를 넣는다.
@@ -48,6 +48,9 @@ snipcut에서 추렸다. 그쪽의 `docs-check.mjs`(28KB)·`design-check.mjs`(20
 | 편집 후 검토 기록 없이 `--stop` | **exit 2로 차단** |
 | 필드를 안 채운 템플릿으로 `--verify` | **거부** — 빈 `scope`에서 멈춘다 |
 | 채운 기록으로 `--verify` → `--stop` | 통과. receipt 생성 |
+| 근거 필드 없이 `--record` | **거부** — 빈 `scope`에서 멈춘다 |
+| `files`를 빠뜨리고 `--record` | **거부** — `빠짐: ["a.md"]`처럼 고칠 목록을 보여 준다 |
+| 채운 기록으로 `--record` → `--stop` | 통과. review.json·receipt를 한 번에 생성 (2026-11-23) |
 | 검증 뒤 파일을 또 고치고 `--stop` | 알림만 (아래 한계) |
 
 ## 한계

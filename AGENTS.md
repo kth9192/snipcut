@@ -74,7 +74,7 @@
 
 디자인 스킬은 `frontend-design`·`shadcn` 둘이다. 정본은 `skills-lock.json`이고, 설치는 `npx skills add <source> --skill <name> --copy`에 **Claude Code를 대상 에이전트로 지정**해 스킬마다 친다 — 그래야 `.agents/skills/`와 `.claude/skills/` 양쪽에 실물 사본이 생긴다. 대상을 안 주면 `.agents/`에만 깔려 Claude Code가 못 읽는다(2026-11-12 관측, lock v2 CLI). lock만 읽는 `experimental_install`도 `.claude/skills/`를 안 만든다(2026-08-26 관측). 둘 다 gitignore 산출물이라 `design-check` 검사 I가 lock과 대조한다. Claude Code는 `.claude/skills/`에서 자동 로드하고(2026-09-23 확인, 2026-11-12 사본으로 재확인), 그 밖의 에이전트는 `.agents/skills/<name>/SKILL.md`를 경로로 읽는다. `frontend-design`은 **새 면을 뽑을 때만** 쓴다 — 서체·타입 스케일·팔레트의 정본은 `research.md` 「스타일 시스템」이고, 디스플레이 서체와 `--text-*` 재정의는 이미 기각됐다.
 
-**문서·코드 변경 후 완료 전** `.agents/skills/doc-review/SKILL.md`로 변경된 주장·주석을 검토하고 `node scripts/doc-review-check.mjs --verify`를 실행한다. Stop 게이트는 현재 내용과 검토·검증 기록이 다르면 완료를 막는다. 코드 변경도 주석 검토 대상이며, 내용 판정의 정확성까지 자동 보증하는 것은 아니다. 로컬 기록은 `.doc-review/`에 두고 커밋하지 않는다. 훅이 로드되지 않은 환경에서는 편집·커밋 전에 `--start`를 직접 실행한다(게이트 동작은 `research.md` 「문서 검토 게이트」).
+**문서·코드 변경 후 완료 전** `.agents/skills/doc-review/SKILL.md`로 변경된 주장·주석을 검토하고 검토 기록 JSON을 `node scripts/doc-review-check.mjs --record`에 표준 입력으로 넘긴다. Stop 게이트는 현재 내용과 검토·검증 기록이 다르면 완료를 막는다. 코드 변경도 주석 검토 대상이며, 내용 판정의 정확성까지 자동 보증하는 것은 아니다. 로컬 기록은 `.doc-review/`에 두고 커밋하지 않는다. 훅이 로드되지 않은 환경에서는 편집·커밋 전에 `--start`를 직접 실행한다(게이트 동작은 `research.md` 「문서 검토 게이트」).
 
 `rules.md` 색인에서 **해당 영역을 건드릴 때** 관련 R항목을 골라 연결된 본문만 읽는다 — plan 작성 의식에 묶지 않는다(묶여 있으면 계획서를 건너뛸 때 함께 꺼진다).
 
