@@ -14,4 +14,8 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./", import.meta.url)),
     },
   },
+  // 기본 include는 *.spec.ts도 집어 가 e2e/(Playwright)까지 돌린다 — build의 pnpm test가 깨진다.
+  test: {
+    include: ["test/**/*.test.ts"],
+  },
 });

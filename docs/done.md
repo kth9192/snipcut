@@ -18,7 +18,7 @@
 | 2026년 7월 | [플레이어·배포·큐레이터 프로필](done/2026-07.md) |
 | 2026년 8월 | [인증·데이터·디자인·프레임](done/2026-08.md) |
 | 2026년 9월 | [피드·계측·GNB·홈 시연](done/2026-09.md) |
-| 2026년 11월 | [빌드·배포](done/2026-11.md) |
+| 2026년 11월 | [빌드·배포·E2E 준비](done/2026-11.md) |
 
 ### 상반기 — 초기 현대화·공유·브랜딩
 
@@ -144,9 +144,11 @@
 | [🏁 킬링파트 — K-pop 시드 (2026-09-24)](done/2026-09.md#kpop-seed) | 짧아도 MV·How Sweet 구간 수정·리센느 밈 조사(패러디였던 대표 영상)·BAD 챌린지·LEMONADE와 평평했던 Supernova/Whiplash·시드 날짜 분산 B안·히트맵 유무가 조회수로 안 갈린 것·안 쓴 측정값 |
 | [🏁 계측 막대 강화 — 먼저 폭이 줄어 있었다 (2026-09-25)](done/2026-09.md#measure-bar-boost) | `mx-auto`가 stretch를 꺼 120px로 줄어 있던 것·50% 우연이 만든 「가운데 장식」 오독과 양 끝 눈금·시안 넷 중 B+C 채택과 기각한 정렬안 |
 
-### 11월 — 빌드·배포
+### 11월 — 빌드·배포·E2E 준비
 
 | 기록 | 찾을 근거 |
 |---|---|
 | [🏁 빌드 마이그레이션을 Production으로 한정 (2026-11-16)](done/2026-11.md#migrate-prod-only) | Preview·로컬 빌드가 운영 DB를 마이그레이션하던 배선·P1002·기각한 대시보드/셸 조건·`.env`의 `VERCEL_ENV="production"`·`[SENSITIVE]` 자리표시자·세 환경 검증 로그·pooler로 붙었다가 direct로 되돌린 DATABASE_URL |
+| [🔬 E2E용 로컬 DB 프로브 (2026-11-20)](done/2026-11.md#e2e-local-db-probe) | 운영 DB 대신 compose Postgres + 공식 wsproxy·Neon 가이드의 개인 프록시 이미지·`/v1` 경로와 드라이버 설정 셋·환경변수 우선순위 실측·기각한 Neon 브랜치/adapter-pg·WSL 손상과 가상 머신 플랫폼 |
+| [🏁 E2E 골격과 시나리오 S1~S6 (2026-11-23)](done/2026-11.md#e2e-scenarios) | `pnpm e2e` 구성·S1~S6 판정·망가뜨리기 M1~M4 결과·soft 404 발견과 loading.tsx 원인 실험·test-results 기본 위치·webServer/globalSetup 순서 미규정 |
 | [🏁 북마크·좋아요 정렬·검색 — 관계 정렬과 id 커서 (2026-11-16~17)](done/2026-11.md#saved-list-sort-search) | 이름순(관계 필드)+북마크 id 커서의 페이지 경계 실측 20+5·DB 직접 정렬과 일치·인기순을 뺀 이유·흔적 없는 북마크 실측법·tie-break 미관측 |

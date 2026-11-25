@@ -65,11 +65,15 @@
 
 ⚠️ **인증 실패 경로는 페이지 안에서 못 만든다.** better-auth 클라이언트가 모듈 로드 시점의 `fetch` 참조를 잡아, 나중에 `window.fetch`를 패치해도 `sign-in` 요청을 가로채지 못한다(2026-09-22 실측, 인터셉터 호출 0건). **dev 서버를 내려서 재현한다.** 모르고 패치한 채 누르면 요청이 그대로 나가는데, DB가 배포본과 공유되므로(R18) 실제 쓰기가 된다 — 실제로 한 번 발생했다. 경위는 `done.md` 「비로그인 저장」.
 
+#### E2E의 DB 경계
+
+E2E는 **로컬 compose의 Postgres에만 쓴다** — 운영 DB 공유(R18) 때문이다. 앱이 쓰는 Neon 드라이버는 WebSocket 프록시로만 붙으므로 공식 `neondatabase/wsproxy`를 함께 띄우고, `DATABASE_URL` 호스트가 `localhost`일 때만 드라이버를 그쪽으로 돌린다(공식 wsproxy는 `/v1`만 받는다). 로컬 주소는 `.env` 파일이 아니라 **프로세스 환경변수로** 넘긴다 — Prisma CLI(`process.loadEnvFile`)와 Next dev(`@next/env`) 모두 기존 환경변수를 덮어쓰지 않는다(2026-11-20 실측). 그래도 E2E는 시작할 때 호스트가 `localhost`가 아니면 중단한다. 설정값·기각한 안(Neon 브랜치·`adapter-pg` 분기·가이드의 개인 프록시 이미지)·실측은 `done.md` 「E2E용 로컬 DB 프로브」. 구현 여부는 코드가 답한다.
+
 #### 문서 검토 게이트
 
 문서 완료 게이트는 `scripts/doc-review-check.mjs`이며 Codex·Claude의 Stop 설정에 연결한다. 변경된 문서·코드와 주석은 `.agents/skills/doc-review/SKILL.md`로 검토한다. 코드 주석만 추출하는 파서 대신 코드 변경 전체를 검토 대상으로 삼는다.
 
-`--snapshot`으로 검토 범위와 fingerprint를 얻고, `.doc-review/review.json`에 근거·승인 범위·중복 점검·한계를 기록한 뒤 `--verify`한다. 게이트가 두 정적 검사를 직접 실행하며, 파일 내용·HEAD·스테이징 또는 검토 기록이 바뀌면 이전 검증은 무효다. Stop은 재개된 턴에서도 우회하지 않는다. 검토 기록의 존재와 최신성을 검사할 뿐 내용의 진위까지 보증하지 않는다.
+`--snapshot`으로 검토 범위를 얻고, 근거·승인 범위·중복 점검·한계를 담은 검토 기록 JSON을 `--record`에 표준 입력으로 넘긴다. `--record`가 fingerprint를 그 시점 snapshot으로 채워 `.doc-review/review.json`과 receipt를 함께 쓴다 — `review.json`을 직접 쓰고 `--verify`하는 기존 경로도 남아 있다. `--record`는 2026-11-23 portfolio-visualizer-tanstack에서 먼저 넣었다. 그쪽 세션 기록(2026-11-06~23)에서 검토 한 번이 snapshot → 기록 작성 → verify로 보통 3~5회 호출이었고, verify 실패 7회 중 6회가 fingerprint·files를 옮겨 적는 단계에서 났다. 대가로 fingerprint는 "검토한 그 내용"이 아니라 기록 시점 내용을 증명한다 — files 목록 대조는 그대로이고, 어긋나면 빠짐·남음 목록을 보여 준다. 게이트가 두 정적 검사를 직접 실행하며, 파일 내용·HEAD·스테이징 또는 검토 기록이 바뀌면 이전 검증은 무효다. Stop은 재개된 턴에서도 우회하지 않는다. 검토 기록의 존재와 최신성을 검사할 뿐 내용의 진위까지 보증하지 않는다.
 
 SessionStart는 `node scripts/doc-review-check.mjs --start`로 최초 기준을 초기화한다. 기존 기준은 덮어쓰지 않으며, 훅이 로드되지 않은 환경에서는 편집·커밋 전에 직접 실행한다. 이후에는 마지막 검증 커밋을 기준으로 보므로, 완료 전에 커밋해도 변경이 사라진 것으로 취급하지 않는다. 로컬 기준·검토·실행 기록은 `.doc-review/`에 두며 삭제하면 재초기화가 필요하다.
 

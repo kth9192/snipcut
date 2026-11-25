@@ -87,6 +87,8 @@ pnpm dev
 
 `pnpm dev`는 http://localhost:8080 에서 뜬다. 커밋 전 검사는 `pnpm check`(tsc·eslint·테스트)다.
 
+E2E는 `pnpm e2e`다. Docker Desktop이 떠 있어야 하고, 처음 한 번 `pnpm exec playwright install chromium`으로 브라우저를 받는다. 운영 DB가 아니라 `e2e/compose.yml`의 로컬 DB를 띄워 쓰고, 끝나면 내린다.
+
 > ⚠️ **마이그레이션과 시드 스크립트는 `DATABASE_URL`이 가리키는 DB에 쓴다.** `pnpm prisma migrate deploy`는 스키마를 바꾸고, `npx tsx scripts/seed-content.ts`는 공개 클립을 넣는다. 운영 DB를 가리키는 상태라면 실행 전에 확인한다. `pnpm build`는 Vercel Production 빌드에서만 마이그레이션을 돌리고, 로컬과 Preview에서는 건너뛴다(`scripts/migrate-deploy.mjs`).
 
 ## 품질 장치
