@@ -1,17 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { CircleCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { authClient } from "@/lib/auth-client";
 import { useSystemStore } from "@/stores/systemStore";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-
-const MIN = 2;
-const MAX = 20;
-const MAX_BIO = 160;
+import { CircleCheck } from "lucide-react";
+import { useState } from "react";
+import {
+  BIO_MAX,
+  NAME_MAX,
+  NAME_MIN,
+  ProfileUpdateSchema,
+} from "../types/profile";
 
 interface NicknameFormProps {
   name: string;
@@ -30,24 +32,19 @@ export default function ProfileForm({
   const [isPending, setIsPending] = useState(false);
 
   const handleSave = async () => {
-    const trimmed = value.trim();
-    const trimmedBio = bio.trim();
-    if (trimmed.length < MIN || trimmed.length > MAX) {
-      setError(`닉네임은 ${MIN}~${MAX}자로 입력해주세요`);
-      return;
-    }
+    const parsed = ProfileUpdateSchema.safeParse({
+      name: value,
+      description: bio,
+    });
 
-    if (trimmedBio.length > MAX_BIO) {
-      setError(`소개는 ${MAX_BIO}자 이내로 입력해주세요`);
+    if (!parsed.success) {
+      setError(parsed.error.issues[0].message);
       return;
     }
 
     setIsPending(true);
     setError(null);
-    const { error: updateError } = await authClient.updateUser({
-      name: trimmed,
-      description: trimmedBio,
-    });
+    const { error: updateError } = await authClient.updateUser(parsed.data);
     setIsPending(false);
 
     if (updateError) {
@@ -81,10 +78,10 @@ export default function ProfileForm({
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder="닉네임을 입력하세요"
-        maxLength={MAX}
+        maxLength={NAME_MAX}
       />
       <p className="text-xs text-muted-foreground">
-        공개 클립에 표시되는 이름이에요. {MIN}~{MAX}자.
+        공개 클립에 표시되는 이름이에요. {NAME_MIN}~{NAME_MAX}자.
       </p>
 
       <Label htmlFor="description" className="text-sm font-medium">
@@ -95,11 +92,11 @@ export default function ProfileForm({
         value={bio}
         onChange={(e) => setBio(e.target.value)}
         placeholder="소개를 입력하세요"
-        maxLength={MAX_BIO}
+        maxLength={BIO_MAX}
         rows={3}
       />
       <p className="text-xs text-muted-foreground">
-        프로필에 표시돼요. {MAX_BIO}자 이내.
+        프로필에 표시돼요. {BIO_MAX}자 이내.
       </p>
       {error && <p className="text-sm text-destructive">{error}</p>}
 

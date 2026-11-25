@@ -3,6 +3,8 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { anonymous } from "better-auth/plugins";
 import { APP_URL } from "./app-url";
 import client from "./db";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { ProfileUpdateSchema } from "@/features/auth/types/profile";
 
 // 랜덤 사용자 이름 생성
 const generateAnonName = () =>
@@ -23,6 +25,21 @@ export const auth = betterAuth({
       "/sign-in/anonymous": { window: 60, max: 5 },
       "/update-user": { window: 60, max: 10 },
     },
+  },
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/update-user") return;
+
+      const result = ProfileUpdateSchema.safeParse(ctx.body);
+
+      if (!result.success) {
+        throw APIError.fromStatus("BAD_REQUEST", {
+          message: result.error.issues[0]?.message ?? "입력값을 확인해주세요",
+        });
+      }
+
+      return { context: { body: result.data } };
+    }),
   },
   user: {
     // 기본 유저 객체에  추가필드 생성

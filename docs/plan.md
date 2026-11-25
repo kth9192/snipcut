@@ -18,7 +18,50 @@
 
 순위는 제품 작업의 기존 순서다. 실제 착수 가능 여부는 각 항목의 상태·조건을 따른다.
 
-지금 열린 작업은 없다. 마지막으로 닫은 것은 「인증 속도 제한 켜기」(2026-11-25) — 경위·검증은 [done](done/2026-11.md#auth-rate-limit).
+| 순위 | 항목 | 상태·착수 조건 |
+|---|---|---|
+| 1 | 프로필 서버 검증 | **구현 중.** 2026-11-25 「착수 허가」. 운영 검증까지 마치면 닫는다 |
+
+마지막으로 닫은 것은 「인증 속도 제한 켜기」(2026-11-25) — 경위·검증은 [done](done/2026-11.md#auth-rate-limit).
+
+## 프로필 서버 검증
+
+**왜**
+- 닉네임 2~20자와 소개 160자 제한은 `features/auth/components/profile-form.tsx`, 즉 브라우저에만 있다.
+- better-auth `/update-user`는 body를 `z.record(string, any)`로 받아 값을 검사하지 않는다(`node_modules/better-auth/dist/api/routes/update-user.mjs` 13·54행, 1.7.20). 길이도 타입도 보지 않는다.
+- 그래서 이름 하나를 크게 저장해 두면, 공개 피드(`GET /api/video/public`)가 행마다 작성자 이름을 실어 20행을 보낼 때 응답이 그만큼 불어난다.
+- 2026-11-24 보안 감사가 확인 필요로 남긴 단서 「프로필 이름 길이 무제한 → 공개 피드 증폭」이다. 「인증 속도 제한 켜기」로 `/update-user`가 60초 10회로 묶였지만, 한 번에 저장할 수 있는 크기는 여전히 무제한이다.
+- 앱이 쓰지 않는 `image`도 같은 경로로 아무 값이나 저장된다.
+
+**사용자 합의** — 2026-11-25, 감사의 다음 항목으로 「프로필 검증기 설계」를 골랐다. 설계안을 본 뒤 「거부로 plan.md 쓰기」라고 했다. 즉 아래 설계에서 `image`를 거부하는 쪽을 택했다. 이어서 「착수 허가」를 받았다. 구현은 사용자가 친다(페어 방식).
+
+**설계안**
+
+1. **공용 스키마 하나를 둔다.** 새 파일 features/auth/types/profile.ts에 둔다(`features/video/types/video.ts`와 같은 패턴).
+   - 이름은 `z.string().trim().min(2).max(20)`, 소개는 `z.string().trim().max(160)`이고 둘 다 생략할 수 있다.
+   - 객체는 `.strict()`라서 다른 키가 오면 실패한다. `image`도 여기서 거부된다.
+   - 오류 메시지는 지금 폼과 같은 한국어로 스키마에 둔다.
+2. **서버는 `lib/auth.ts`의 `hooks.before`에서 검사한다.** `createAuthMiddleware`로 만든다.
+   - `ctx.path === "/update-user"`일 때만 위 스키마로 `safeParse`한다.
+   - 실패하면 `APIError("BAD_REQUEST")`를 던진다.
+   - 성공하면 trim한 값을 `{ context: { body } }`로 돌려준다. before 훅이 돌려준 context는 원래 context에 합쳐진다(`node_modules/better-auth/dist/api/dispatch.mjs` 94~102행).
+   - 사용자 입력 경계에서만 검사하므로, 익명 계정 병합 같은 내부 갱신에는 걸리지 않는다.
+3. **클라이언트(`profile-form.tsx`)도 같은 스키마로 검사한다.** `MIN`·`MAX`·`MAX_BIO` 상수와 if 검사를 없애, 한도 숫자의 출처를 하나로 만든다.
+
+**기각한 안**
+- **`description`에만 `additionalFields`의 `validator.input`을 다는 안.** `name`과 `image`는 기본 필드라 검증기를 붙일 수 없다(`node_modules/better-auth/dist/db/schema.mjs` 81행). 그래서 이름은 어차피 훅에서 검사해야 하고, 검사하는 곳이 둘로 갈린다.
+- **`databaseHooks.user.update.before`에서 검사하는 안.** 내부 갱신에도 걸리고, 그 단계에서는 사용자 입력과 시스템 갱신을 구분할 수 없다.
+
+**감수할 것** — 기존 데이터는 건드리지 않는다. 운영 DB에 이미 20자를 넘는 이름이나 160자를 넘는 소개가 있는지는 확인하지 않았다. 그런 계정이 이후 프로필을 고치면, 한도 안으로 줄이기 전까지는 저장이 거부된다.
+
+**검증**
+- **단위 테스트(vitest):**
+  - 실패해야 하는 입력: 21자 이름, 1자 이름, 161자 소개, `image`가 든 객체.
+  - 앞뒤 공백은 잘려야 한다.
+  - ✅ 2026-11-25 `test/profile-schema.test.ts` 16개 포함 전체 54개 통과. `.strict()`가 없던 첫 구현에서는 허용하지 않는 키 3개가 실패했다. 그때 zod는 `image`를 결과에서 빼기만 하는데, before 훅이 돌려준 body는 원래 body 위에 합쳐지므로 `image`가 그대로 저장될 뻔했다.
+- **E2E:** `e2e/account.spec.ts`에 「21자 이름으로 `/update-user`를 보내면 400」을 추가한다. 로컬 DB에서 돈다.
+  - ✅ 2026-11-25 S7 추가. 21자 이름 400, `image` 400, `"  새 닉네임  "` 200이고, DB에는 `"새 닉네임"`과 `image` null로 저장됐다. `pnpm e2e` 7개 통과(26.4초).
+- **운영:** 일회용 익명 계정으로 정상 저장, 21자 이름 거부, `image` 거부를 한 번씩 확인한다. 프리뷰는 `INVALID_ORIGIN` 때문에 인증을 시험할 수 없다(done 「인증 속도 제한 켜기」).
 
 ## 📦 보류 (착수 미정)
 
