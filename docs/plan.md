@@ -18,41 +18,7 @@
 
 순위는 제품 작업의 기존 순서다. 실제 착수 가능 여부는 각 항목의 상태·조건을 따른다.
 
-| 순위 | 항목 | 상태·착수 조건 |
-|---|---|---|
-| 1 | 인증 속도 제한 켜기 | **구현 중.** 2026-11-24 「착수 허가」. 프리뷰 검증까지 마치면 닫는다 |
-
-## 인증 속도 제한 켜기
-
-**왜** — `lib/auth.ts`의 `advanced.ipAddress.disableIpTracking: true` 때문에 better-auth 속도 제한 전체가 꺼져 있다. 1.7.20 소스 기준으로 `getIP`가 이 옵션을 보면 null을 돌려주고(`@better-auth/core/dist/utils/ip.mjs`), IP가 null이고 추적도 꺼져 있으면 속도 제한은 판정 없이 통과시킨다(`node_modules/better-auth/dist/api/rate-limiter/index.mjs`). 그래서 익명 가입(`/sign-in/anonymous`)과 `/update-user`에 횟수 제한이 없다. 2026-11-24 보안 감사(quick, 소스만 읽음, 저장소 밖 기록)에서 탐색 에이전트 4명 중 3명이 따로 지적했다. 이 감사에서 확인이 필요하다고 남긴 단서 「프로필 이름 길이 무제한 → 공개 피드 증폭」도 이 무제한을 전제로 한다.
-
-**사용자 합의** — 2026-11-24, 감사 결과에서 「속도 제한부터」 수정안 설계를 골랐고, 설계안을 본 뒤 「plan.md에 쓰기」라고 했다. E2E에서 끄는 신호는 「명시 플래그로」 정했다(아래 4번). 이어서 「착수 허가」를 받았다. 구현은 사용자가 친다(페어 방식).
-
-**설계안**
-
-1. **IP는 속도 제한에만 쓰고 저장하지 않는다.**
-   - `disableIpTracking`을 빼고 `ipAddressHeaders: ["x-vercel-forwarded-for", "x-forwarded-for"]`를 지정한다.
-   - 이 옵션은 세션의 `ipAddress` 저장도 함께 끄고 있었으므로, `databaseHooks.session.create.before`에서 `ipAddress: ""`를 돌려주게 한다. 세션 IP를 쓰는 곳은 `internal-adapter.mjs`의 세션 생성 하나뿐이고, `create.before`가 돌려준 `data`는 저장 직전에 병합된다(`node_modules/better-auth/dist/db/with-hooks.mjs`). 이렇게 하면 개인정보 페이지의 「접속 IP 주소는 저장하지 않습니다」가 계속 참으로 남는다.
-2. **저장소는 기본값 memory를 쓴다.**
-   - DB 저장소는 `rateLimit` 테이블 마이그레이션이 필요하고(공유 운영 DB — R18), 테이블 키가 `IP|경로`라 IP가 DB에 남는다. 그래서 택하지 않았다.
-   - Upstash 같은 secondary storage도 외부 처리자를 새로 들이는 일이라 택하지 않았다.
-3. **규칙을 명시한다.** 아래 수치는 제안값이다.
-   - `/sign-in/anonymous`: 60초에 5회. 기본값은 `/sign-in/*` 10초에 3회다.
-   - `/update-user`: 60초에 10회. 기본값은 10초에 100회다.
-4. **E2E에서는 끈다.** E2E는 `next start`(운영 모드)로 돌고, 로컬 요청에는 IP 헤더가 없다. 이때 IP를 못 찾은 요청은 경로마다 하나의 공용 버킷(`no-trusted-ip`)을 같이 쓴다. 시나리오들이 `e2e/helpers.ts`의 `signInAnonymously`로 익명 로그인을 여러 번 하므로, 10초 안에 4번째 요청이 오면 429로 실패한다. 실제로 몇 번째에서 걸리는지는 돌려 보지 않았다. `e2e/run.mjs`가 꺼짐 표시용 환경 변수를 넣고, `rateLimit.enabled`가 그 값을 본다. 변수 이름은 구현할 때 정한다.
-   - 기각: `enabled: process.env.VERCEL === "1"`. 로컬 `.env`가 `vercel env pull` 결과물이라 `VERCEL="1"`이 들어 있다(2026-11-24 확인). Next는 `.env`를 `process.env`에 올리므로, 이 조건으로는 E2E와 로컬 start에서도 속도 제한이 켜진다.
-
-**감수할 것**
-- memory 카운터는 함수 인스턴스마다 따로라서 속도를 늦추는 수준이지 완전히 막지는 못한다. Vercel 문서는 인스턴스끼리 메모리를 공유하는지 밝히지 않는다(2026-11-24 확인).
-- IP는 제한 시간 동안 프로세스 메모리에만 남는다.
-- 운영에서 IP 헤더가 빠지면 공용 버킷으로 떨어진다. 이 경우 better-auth가 한 번 경고를 남긴다.
-
-**함께 바꿀 것** — `research.md` 인증 절의 「IP 추적을 끈 설정과 별개로」 문장.
-
-**검증**
-- **프리뷰 배포에서 한 번:** 같은 클라이언트에서 `x-vercel-forwarded-for` 위조 값을 매번 바꿔 가며 익명 로그인을 6번 보낸다. 6번째가 429면 그 헤더는 위조할 수 없다. Vercel 문서는 클라이언트가 보낸 값을 항상 덮어쓴다고 명시하지 않으므로 이 판정은 *가설*이다(R10). 공유 DB라 테스트 계정이 남으니, 끝나면 정리한다.
-- **세션 행:** 새 세션의 `ipAddress`가 빈 문자열인지 본다.
-- **E2E:** S1~S6이 통과하는지 본다. ✅ 2026-11-25 `pnpm e2e` 6 passed. 플래그 없이도 실패하는지는 돌려 보지 않았으므로, 이 결과는 플래그가 실제로 필요하다는 증명이 아니다.
+지금 열린 작업은 없다. 마지막으로 닫은 것은 「인증 속도 제한 켜기」(2026-11-25) — 경위·검증은 [done](done/2026-11.md#auth-rate-limit).
 
 ## 📦 보류 (착수 미정)
 
