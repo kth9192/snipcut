@@ -15,6 +15,7 @@ const compose = ["compose", "-f", "e2e/compose.yml"];
 // 포트 5432·3100은 e2e/compose.yml·e2e/playwright.config.ts와 짝이다.
 process.env.DATABASE_URL = "postgres://postgres:postgres@localhost:5432/snipcut_e2e";
 process.env.NEXT_PUBLIC_APP_URL = "http://localhost:3100";
+process.env.DISABLED_RATE_LIMIT = "1";
 
 function run(cmd, args) {
   // Windows에서 pnpm은 .cmd라 셸을 거쳐야 실행된다.

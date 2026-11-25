@@ -13,7 +13,17 @@ export const auth = betterAuth({
   // 그대로 두면 **정체성이 정책보다 23일 먼저 죽는다**(쿠키가 사라지면 익명은
   // 그 계정으로 못 돌아온다). 30일 쪽으로 맞춘다. `INACTIVE_DAYS`와 같은 값이지만
   // 서로 다른 것을 재는 수치라(세션 수명 vs 계정 미활동) 상수를 공유하지 않는다.
+
   session: { expiresIn: 60 * 60 * 24 * 30 },
+  rateLimit: {
+    enabled:
+      process.env.NODE_ENV === "production" &&
+      process.env.DISABLED_RATE_LIMIT !== "1",
+    customRules: {
+      "/sign-in/anonymous": { window: 60, max: 5 },
+      "/update-user": { window: 60, max: 10 },
+    },
+  },
   user: {
     // 기본 유저 객체에  추가필드 생성
     additionalFields: {
@@ -35,6 +45,15 @@ export const auth = betterAuth({
   database: prismaAdapter(client, {
     provider: "postgresql",
   }),
+  databaseHooks: {
+    session: {
+      create: {
+        before: async (session) => ({
+          data: { ...session, ipAddress: "" },
+        }),
+      },
+    },
+  },
   plugins: [
     anonymous({
       generateName: generateAnonName,
@@ -115,7 +134,7 @@ export const auth = betterAuth({
   baseURL: APP_URL,
   advanced: {
     ipAddress: {
-      disableIpTracking: true,
+      ipAddressHeaders: ["x-vercel-forwarded-for", "x-forwarded-for"],
     },
   },
 });
