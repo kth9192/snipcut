@@ -18,7 +18,70 @@
 
 순위는 제품 작업의 기존 순서다. 실제 착수 가능 여부는 각 항목의 상태·조건을 따른다.
 
-지금 열린 작업은 없다. 마지막으로 닫은 것은 「프로필 서버 검증」(2026-11-25) — 경위·검증은 [done](done/2026-11.md#profile-server-validation).
+| 순위 | 항목 | 상태·착수 조건 |
+|---|---|---|
+| 1 | 하드닝 묶음 — 크론 정기 실행 확인 | **운영 배포 완료, 크론 확인 대기.** 2026-11-27 03:00 UTC 정기 실행 로그를 본 뒤 done으로 닫는다 |
+| 2 | 안 쓰는 계정 엔드포인트 차단·OAuth 토큰 암호화 | **구현 중.** 2026-11-26 「착수 허가」. 운영 검증까지 마치면 닫는다 |
+
+마지막으로 닫은 것은 「프로필 서버 검증」(2026-11-25) — 경위·검증은 [done](done/2026-11.md#profile-server-validation).
+
+## 하드닝 묶음 — 크론 정기 실행 확인
+
+**사용자 합의** — 2026-11-26, 보안 감사 하드닝 항목 중 네 가지를 이번 묶음으로 정하고 「이 범위로 진행」이라고 했다. 이어 「이번건 니가 해주라」로 구현을 에이전트에게 맡겼다. 크론 확인은 수동 실행 대신 「다음 정기 실행 로그로」 하기로 했다. 무엇을 바꿨는지는 커밋 `21fd2d8`에 있고, main 반영은 `f9623e6`이다.
+
+**남은 확인 하나** — 크론 시크릿 비교를 sha256+`timingSafeEqual`로 바꾸고, trim 뒤 32자보다 짧은 시크릿은 거부하게 했다.
+- 로컬 `.env`(vercel env pull)의 `CRON_SECRET`은 64자였다. 다만 Vercel의 실제 값은 직접 보지 않았다.
+- 그래서 2026-11-27 03:00 UTC(한국 시간 정오)의 정기 실행에서 `/api/cron/cleanup`이 401이 아니라 200인지 Vercel 로그로 확인한다.
+- 401이면 운영 시크릿이 하한보다 짧거나 다르다는 뜻이다. 이 경우 30일 정리 크론이 멈춘 것이다.
+
+**검증 — 끝난 것**
+- `pnpm check` 통과(vitest 77개). `pnpm e2e` 9개 통과(S9 추가).
+- 운영(2026-11-26):
+  - `public?cursor=3000000000`은 200·20건이다. 예전엔 500이었고, 이제 잘못된 커서는 무시한다.
+  - `curatorId` 65자는 200이다.
+  - `GET /api/video/abc`와 `GET /api/video/3000000000`은 404다.
+  - 남의 비공개 클립(119)에 보낸 `DELETE`·`PATCH`는 404이고, 그 뒤에도 비공개 그대로다.
+  - `DELETE abc`는 404, `my?page=99999`는 200, 잘못된 토큰으로 부른 크론은 401이다.
+
+**이번 묶음에서 뺀 것** — 아래 항목은 이번 묶음에 넣지 않았다. done으로 닫을 때 보류 표로 옮길지 정한다.
+- `startAt`·`endAt` 정수 검사: 클라이언트가 소수를 보낼 수 있는지 먼저 관측해야 한다.
+- `/api/auth/clean`의 세션 쿠키 정리: 재개 조건은 cookieCache를 켤 때다.
+- 커스텀 라우트의 Origin 검사: 재개 조건은 커스텀 도메인으로 옮길 때다.
+- `CRON_SECRET` 누락 알림, 생성 쿼터, 인기순 부풀리기.
+
+## 안 쓰는 계정 엔드포인트 차단·OAuth 토큰 암호화
+
+**왜** — 2026-11-24 보안 감사가 점검하지 못하고 남긴 단위 「better-auth 계정·토큰 엔드포인트」를 2026-11-26에 better-auth 1.7.20 소스로 점검했다. 취약점은 없었고, 아래는 하드닝이다.
+- **소유자 확인: 바인딩됨.**
+  - `/get-access-token`·`/refresh-token`·`/account-info`는 `resolveUserId`를 먼저 거친다. HTTP 요청은 세션이 필수이고, 본문의 `userId`보다 세션 사용자가 우선한다.
+  - 그다음 `findAccounts(세션 사용자)` 안에서만 `accountId`를 찾는다.
+  - `/list-accounts`·`/unlink-account`도 세션 사용자의 계정 안에서만 동작한다. `/list-accounts`는 응답에서 토큰 필드를 뺀다.
+  - 근거: `node_modules/better-auth/dist/api/routes/account.mjs`, `node_modules/better-auth/dist/db/schema.mjs`의 `parseAccountOutput`.
+- **토큰 평문 저장: 사실이지만 영향은 작다.**
+  - `encryptOAuthTokens`가 꺼져 있다.
+  - Google 설정에 `accessType`이 없어 오프라인 접근을 요청하지 않으므로, 리프레시 토큰은 저장되지 않을 가능성이 크다(운영 DB는 직접 보지 않았다).
+  - scope가 `openid`·`email`뿐이라, 액세스 토큰이 새도 할 수 있는 일은 이메일 조회 정도다.
+- **앱은 이 엔드포인트를 쓰지 않는다.**
+  - 클라이언트는 `signIn.social`만 부른다(`hooks/use-session.ts`).
+  - 익명 사용자가 `/link-social`을 직접 부르면 Google 계정이 익명 계정에 붙고 `isAnonymous`는 true로 남는다. 익명 병합 훅이 이 경로에 걸리지 않기 때문이다. 영향은 본인 계정에 그친다.
+
+**사용자 합의** — 2026-11-26, 점검 결과를 보고 「plan.md에 올리기」라고 했다. 이어서 「착수 허가」를 받았다. 구현 주체는 따로 정하지 않았으므로 페어 방식(사용자가 친다)이다.
+
+**설계안** — 둘 다 `lib/auth.ts` 설정 한 줄씩이다(1.7.20 타입 정의에 있다).
+1. **`disabledPaths`로 끈다.** 대상: `/link-social`, `/unlink-account`, `/get-access-token`, `/refresh-token`, `/account-info`, `/list-accounts`. 위의 익명 `/link-social` 엇갈림도 같이 사라진다.
+2. **`account.encryptOAuthTokens: true`를 켠다.**
+   - 쓸 때는 `setTokenUtil`이 암호화한다.
+   - 읽을 때 `decryptOAuthToken`은 암호화되지 않은 값을 그대로 돌려준다(`isLikelyEncrypted`, `node_modules/better-auth/dist/oauth2/utils.mjs`). 그래서 기존 평문 토큰이 있어도 로그인이 깨지지 않는다고 본다. 이 판단은 소스로만 확인했다.
+
+**감수할 것**
+- 나중에 Google 토큰을 쓰는 기능(예: YouTube API)을 들이면 차단한 경로를 다시 열어야 한다.
+- 암호화 키는 `BETTER_AUTH_SECRET`이다. 시크릿을 바꾸면 기존 암호화 토큰을 읽지 못한다. 다만 앱이 토큰을 쓰지 않으므로 로그인에는 영향이 없다고 본다(*가설*).
+
+**검증**
+- **E2E:** 차단한 경로 6개가 404인지 확인한다. 익명 로그인 흐름(S1~S9)은 그대로 통과해야 한다.
+- **운영:**
+  - 차단한 경로 6개가 404인지 확인한다.
+  - Google 로그인을 한 번 하고, 새 `Account` 행의 `accessToken`이 암호화된 형태인지 확인한다. 운영 DB를 읽는 방법은 착수할 때 정한다.
 
 ## 📦 보류 (착수 미정)
 
