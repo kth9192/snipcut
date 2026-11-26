@@ -21,6 +21,7 @@
 | 순위 | 항목 | 상태·착수 조건 |
 |---|---|---|
 | 1 | 하드닝 묶음 — 크론 정기 실행 확인 | **운영 배포 완료, 크론 확인 대기.** 2026-11-27 03:00 UTC 정기 실행 로그를 본 뒤 done으로 닫는다 |
+| 2 | 안 쓰는 계정 엔드포인트 차단·OAuth 토큰 암호화 | **구현 중.** 2026-11-26 「착수 허가」. 운영 검증까지 마치면 닫는다 |
 
 마지막으로 닫은 것은 「프로필 서버 검증」(2026-11-25) — 경위·검증은 [done](done/2026-11.md#profile-server-validation).
 
@@ -47,6 +48,40 @@
 - `/api/auth/clean`의 세션 쿠키 정리: 재개 조건은 cookieCache를 켤 때다.
 - 커스텀 라우트의 Origin 검사: 재개 조건은 커스텀 도메인으로 옮길 때다.
 - `CRON_SECRET` 누락 알림, 생성 쿼터, 인기순 부풀리기.
+
+## 안 쓰는 계정 엔드포인트 차단·OAuth 토큰 암호화
+
+**왜** — 2026-11-24 보안 감사가 점검하지 못하고 남긴 단위 「better-auth 계정·토큰 엔드포인트」를 2026-11-26에 better-auth 1.7.20 소스로 점검했다. 취약점은 없었고, 아래는 하드닝이다.
+- **소유자 확인: 바인딩됨.**
+  - `/get-access-token`·`/refresh-token`·`/account-info`는 `resolveUserId`를 먼저 거친다. HTTP 요청은 세션이 필수이고, 본문의 `userId`보다 세션 사용자가 우선한다.
+  - 그다음 `findAccounts(세션 사용자)` 안에서만 `accountId`를 찾는다.
+  - `/list-accounts`·`/unlink-account`도 세션 사용자의 계정 안에서만 동작한다. `/list-accounts`는 응답에서 토큰 필드를 뺀다.
+  - 근거: `node_modules/better-auth/dist/api/routes/account.mjs`, `node_modules/better-auth/dist/db/schema.mjs`의 `parseAccountOutput`.
+- **토큰 평문 저장: 사실이지만 영향은 작다.**
+  - `encryptOAuthTokens`가 꺼져 있다.
+  - Google 설정에 `accessType`이 없어 오프라인 접근을 요청하지 않으므로, 리프레시 토큰은 저장되지 않을 가능성이 크다(운영 DB는 직접 보지 않았다).
+  - scope가 `openid`·`email`뿐이라, 액세스 토큰이 새도 할 수 있는 일은 이메일 조회 정도다.
+- **앱은 이 엔드포인트를 쓰지 않는다.**
+  - 클라이언트는 `signIn.social`만 부른다(`hooks/use-session.ts`).
+  - 익명 사용자가 `/link-social`을 직접 부르면 Google 계정이 익명 계정에 붙고 `isAnonymous`는 true로 남는다. 익명 병합 훅이 이 경로에 걸리지 않기 때문이다. 영향은 본인 계정에 그친다.
+
+**사용자 합의** — 2026-11-26, 점검 결과를 보고 「plan.md에 올리기」라고 했다. 이어서 「착수 허가」를 받았다. 구현 주체는 따로 정하지 않았으므로 페어 방식(사용자가 친다)이다.
+
+**설계안** — 둘 다 `lib/auth.ts` 설정 한 줄씩이다(1.7.20 타입 정의에 있다).
+1. **`disabledPaths`로 끈다.** 대상: `/link-social`, `/unlink-account`, `/get-access-token`, `/refresh-token`, `/account-info`, `/list-accounts`. 위의 익명 `/link-social` 엇갈림도 같이 사라진다.
+2. **`account.encryptOAuthTokens: true`를 켠다.**
+   - 쓸 때는 `setTokenUtil`이 암호화한다.
+   - 읽을 때 `decryptOAuthToken`은 암호화되지 않은 값을 그대로 돌려준다(`isLikelyEncrypted`, `node_modules/better-auth/dist/oauth2/utils.mjs`). 그래서 기존 평문 토큰이 있어도 로그인이 깨지지 않는다고 본다. 이 판단은 소스로만 확인했다.
+
+**감수할 것**
+- 나중에 Google 토큰을 쓰는 기능(예: YouTube API)을 들이면 차단한 경로를 다시 열어야 한다.
+- 암호화 키는 `BETTER_AUTH_SECRET`이다. 시크릿을 바꾸면 기존 암호화 토큰을 읽지 못한다. 다만 앱이 토큰을 쓰지 않으므로 로그인에는 영향이 없다고 본다(*가설*).
+
+**검증**
+- **E2E:** 차단한 경로 6개가 404인지 확인한다. 익명 로그인 흐름(S1~S9)은 그대로 통과해야 한다.
+- **운영:**
+  - 차단한 경로 6개가 404인지 확인한다.
+  - Google 로그인을 한 번 하고, 새 `Account` 행의 `accessToken`이 암호화된 형태인지 확인한다. 운영 DB를 읽는 방법은 착수할 때 정한다.
 
 ## 📦 보류 (착수 미정)
 

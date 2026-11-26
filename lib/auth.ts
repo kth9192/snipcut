@@ -26,6 +26,15 @@ export const auth = betterAuth({
       "/update-user": { window: 60, max: 10 },
     },
   },
+  disabledPaths: [
+    "/link-social",
+    "/unlink-account",
+    "/get-access-token",
+    "/refresh-token",
+    "/account-info",
+    "/list-accounts",
+  ],
+  account: { encryptOAuthTokens: true },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/update-user") return;
