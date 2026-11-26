@@ -7,7 +7,12 @@ import {
 import { ApiError, ApiListResponse } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import client from "@/lib/db";
-import { cursorArgs, paginate, readCursor } from "@/lib/pagination";
+import {
+  cursorArgs,
+  paginate,
+  readCursor,
+  scopedCursor,
+} from "@/lib/pagination";
 import { Prisma } from "@prisma/client";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
@@ -33,19 +38,41 @@ export async function GET(req: NextRequest) {
     name: [{ video: { name: "asc" } }, { id: "desc" }],
   };
 
+  const where: Prisma.BookmarkWhereInput = {
+    userId,
+    video: {
+      isPublic: true,
+      ...(title
+        ? {
+            name: { contains: title, mode: "insensitive" as const },
+          }
+        : {}),
+    },
+  };
+
   try {
+    const cursor = await scopedCursor(
+      readCursor(req.nextUrl.searchParams),
+      (id) =>
+        client.bookmark.findFirst({
+          where: {
+            ...where,
+            id,
+          },
+          select: {
+            id: true,
+          },
+        }),
+    );
+
+    if (cursor === null)
+      return NextResponse.json<ApiListResponse<PublicClip[]>>({
+        result: [],
+        meta: { nextCursor: null },
+      });
+
     const bookmarks = await client.bookmark.findMany({
-      where: {
-        userId,
-        video: {
-          isPublic: true,
-          ...(title
-            ? {
-                name: { contains: title, mode: "insensitive" as const },
-              }
-            : {}),
-        },
-      },
+      where,
       orderBy: axis[sort],
       include: {
         video: {
@@ -55,7 +82,7 @@ export async function GET(req: NextRequest) {
           },
         },
       },
-      ...cursorArgs(readCursor(req.nextUrl.searchParams)),
+      ...cursorArgs(cursor),
     });
 
     const { page, nextCursor } = paginate(bookmarks);

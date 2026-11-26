@@ -7,7 +7,12 @@ import {
 import { ApiError, ApiListResponse } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import client from "@/lib/db";
-import { cursorArgs, paginate, readCursor } from "@/lib/pagination";
+import {
+  cursorArgs,
+  paginate,
+  readCursor,
+  scopedCursor,
+} from "@/lib/pagination";
 import { Prisma } from "@prisma/client";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
@@ -33,22 +38,42 @@ export async function GET(req: NextRequest) {
     name: [{ video: { name: "asc" } }, { id: "desc" }],
   };
 
+  const where: Prisma.LikeWhereInput = {
+    userId,
+    video: {
+      isPublic: true,
+      ...(title
+        ? {
+            name: { contains: title, mode: "insensitive" as const },
+          }
+        : {}),
+    },
+  };
+
   try {
+    const cursor = await scopedCursor(
+      readCursor(req.nextUrl.searchParams),
+      (id) =>
+        client.like.findFirst({
+          where: {
+            ...where,
+            id,
+          },
+          select: { id: true },
+        }),
+    );
+
+    if (cursor === null)
+      return NextResponse.json<ApiListResponse<PublicClip[]>>({
+        result: [],
+        meta: { nextCursor: null },
+      });
+
     // ⚠️ `bookmarked` 라우트와 달리 **`likes` 조인이 없다** — 여기 나오는 행은
     // 전부 내가 누른 좋아요라 `isLiked`가 상수 `true`다. 담아둔 클립을 좋아했는지
     // 알 수 없는 북마크 쪽과 사정이 다르다. 나란히 놓고 「빠뜨렸나」로 읽지 말 것.
     const likes = await client.like.findMany({
-      where: {
-        userId,
-        video: {
-          isPublic: true,
-          ...(title
-            ? {
-                name: { contains: title, mode: "insensitive" as const },
-              }
-            : {}),
-        },
-      },
+      where,
       orderBy: axis[sort],
       include: {
         video: {
@@ -58,7 +83,7 @@ export async function GET(req: NextRequest) {
           },
         },
       },
-      ...cursorArgs(readCursor(req.nextUrl.searchParams)),
+      ...cursorArgs(cursor),
     });
 
     const { page, nextCursor } = paginate(likes);

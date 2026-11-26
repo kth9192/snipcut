@@ -6,7 +6,12 @@ import {
 import { ApiError, ApiListResponse } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import client from "@/lib/db";
-import { cursorArgs, paginate, readCursor } from "@/lib/pagination";
+import {
+  cursorArgs,
+  paginate,
+  readCursor,
+  scopedCursor,
+} from "@/lib/pagination";
 import { Prisma } from "@prisma/client";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
@@ -32,13 +37,33 @@ export async function GET(req: NextRequest) {
     popular: [{ likeCount: "desc" }, { createAt: "desc" }],
   };
 
+  const where: Prisma.VideoWhereInput = {
+    isPublic: true,
+    ...(curatorId ? { userId: curatorId } : {}),
+    ...(title ? { name: { contains: title, mode: "insensitive" } } : {}),
+  };
+
   try {
+    const cursor = await scopedCursor(readCursor(searchParams), (id) =>
+      client.video.findFirst({
+        where: {
+          ...where,
+          id,
+        },
+        select: {
+          id: true,
+        },
+      }),
+    );
+
+    if (cursor === null)
+      return NextResponse.json<ApiListResponse<PublicClip[]>>({
+        result: [],
+        meta: { nextCursor: null },
+      });
+
     const videos = await client.video.findMany({
-      where: {
-        isPublic: true,
-        ...(curatorId ? { userId: curatorId } : {}),
-        ...(title ? { name: { contains: title, mode: "insensitive" } } : {}),
-      },
+      where,
       orderBy: [
         ...axis[sort],
         {
@@ -56,7 +81,7 @@ export async function GET(req: NextRequest) {
           ? { where: { userId: viewerId }, select: { id: true } }
           : false,
       },
-      ...cursorArgs(readCursor(searchParams)),
+      ...cursorArgs(cursor),
     });
 
     const { page, nextCursor } = paginate(videos);
