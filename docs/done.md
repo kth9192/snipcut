@@ -155,3 +155,4 @@
 | [🏁 인증 속도 제한 켜기 (2026-11-24~25)](done/2026-11.md#auth-rate-limit) | `disableIpTracking`이 속도 제한까지 끄던 것·기각한 DB 저장소/Upstash/`VERCEL` 조건·프리뷰 `INVALID_ORIGIN`·운영 세션 IP 빈 문자열과 헤더 위조 6회 429 실측·남은 테스트 익명 계정 |
 | [🏁 프로필 서버 검증 (2026-11-25)](done/2026-11.md#profile-server-validation) | `/update-user`가 body를 안 보던 것·기각한 `validator.input`/DB 훅·`image` 거부 결정·before 훅 body 병합 때문에 `.strict()`가 필요한 이유·Windows curl 한글 인코딩·운영 400/200 실측 |
 | [🏁 목록 밖 행을 커서로 받지 않는다 (2026-11-26)](done/2026-11.md#cursor-scope) | Prisma 7.10 커서 서브쿼리가 where를 안 보는 SQL·공개 피드 비공개 존재 오라클·좋아요 이름순 제목 위치 오라클·`skip: 1` 부작용·기각한 keyset·E2E S8이 잡은 빠진 bookmarked·운영 0건 실측 |
+| [🏁 안 쓰는 계정 엔드포인트 차단·OAuth 토큰 암호화 (2026-11-26)](done/2026-11.md#account-endpoints) | 계정·토큰 엔드포인트 소유자 바인딩 점검·익명 `/link-social` 엇갈림·`disabledPaths`의 앞 `/` 정확 비교·`encryptOAuthTokens`가 idToken은 안 덮는 것·Neon 콘솔로 토큰 형태만 본 운영 확인 |
