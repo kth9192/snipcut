@@ -153,3 +153,4 @@
 | [🏁 E2E 골격과 시나리오 S1~S6 (2026-11-23)](done/2026-11.md#e2e-scenarios) | `pnpm e2e` 구성·S1~S6 판정·망가뜨리기 M1~M4 결과·soft 404 발견과 loading.tsx 원인 실험·test-results 기본 위치·webServer/globalSetup 순서 미규정 |
 | [🏁 북마크·좋아요 정렬·검색 — 관계 정렬과 id 커서 (2026-11-16~17)](done/2026-11.md#saved-list-sort-search) | 이름순(관계 필드)+북마크 id 커서의 페이지 경계 실측 20+5·DB 직접 정렬과 일치·인기순을 뺀 이유·흔적 없는 북마크 실측법·tie-break 미관측 |
 | [🏁 인증 속도 제한 켜기 (2026-11-24~25)](done/2026-11.md#auth-rate-limit) | `disableIpTracking`이 속도 제한까지 끄던 것·기각한 DB 저장소/Upstash/`VERCEL` 조건·프리뷰 `INVALID_ORIGIN`·운영 세션 IP 빈 문자열과 헤더 위조 6회 429 실측·남은 테스트 익명 계정 |
+| [🏁 프로필 서버 검증 (2026-11-25)](done/2026-11.md#profile-server-validation) | `/update-user`가 body를 안 보던 것·기각한 `validator.input`/DB 훅·`image` 거부 결정·before 훅 body 병합 때문에 `.strict()`가 필요한 이유·Windows curl 한글 인코딩·운영 400/200 실측 |

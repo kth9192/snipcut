@@ -23,3 +23,12 @@ export const cursorArgs = (cursor?: number) => ({
   take: PAGE_SIZE + 1,
   ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
 });
+
+export const scopedCursor = async (
+  cursor: number | undefined,
+  exists: (id: number) => Promise<unknown>,
+) => {
+  if (!cursor) return undefined;
+
+  return (await exists(cursor)) ? cursor : null;
+};
