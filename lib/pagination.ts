@@ -1,13 +1,9 @@
+import { parsePositiveInt4 } from "./int4";
+
 export const PAGE_SIZE = 20;
 
-export const readCursor = (params: URLSearchParams) => {
-  const cursorParam = params.get("cursor");
-  if (!cursorParam) return undefined;
-
-  const cursor = Number(cursorParam);
-
-  return Number.isInteger(cursor) && cursor > 0 ? cursor : undefined;
-};
+export const readCursor = (params: URLSearchParams) =>
+  parsePositiveInt4(params.get("cursor"));
 
 export const paginate = <T extends { id: number }>(rows: T[]) => {
   const hasNext = rows.length > PAGE_SIZE;

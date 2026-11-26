@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  ClipListQuerySchema,
+  ExploreQuerySchema,
   SavedListQuerySchema,
   VideoRequestSchema,
 } from "../features/video/types/video";
@@ -145,5 +147,21 @@ describe("목록 쿼리 — title", () => {
 describe("목록 쿼리 — sort", () => {
   it("모르는 값은 최신순으로 떨어진다", () => {
     expect(SavedListQuerySchema.parse({ sort: "hack" }).sort).toBe("latest");
+  });
+});
+
+// 바깥에서 온 쿼리가 길이·크기 제한 없이 where·skip까지 가지 않게 한다(2026-11-26).
+describe("목록 쿼리 — 크기 제한", () => {
+  it("curatorId는 64자까지, 넘으면 필터 없이 떨어진다", () => {
+    const ok = "a".repeat(64);
+    expect(ExploreQuerySchema.parse({ curatorId: ok }).curatorId).toBe(ok);
+    expect(
+      ExploreQuerySchema.parse({ curatorId: "a".repeat(65) }).curatorId,
+    ).toBeUndefined();
+  });
+
+  it("내 클립 page는 10000까지, 넘으면 1페이지로 떨어진다", () => {
+    expect(ClipListQuerySchema.parse({ page: "10000" }).page).toBe(10000);
+    expect(ClipListQuerySchema.parse({ page: "10001" }).page).toBe(1);
   });
 });

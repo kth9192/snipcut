@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { isAuthorizedCron } from "../lib/cron-help";
+import { CRON_SECRET_MIN_LENGTH, isAuthorizedCron } from "../lib/cron-help";
 
-const SECRET = "s3cret-value";
+const SECRET = "s3cret-value-".padEnd(CRON_SECRET_MIN_LENGTH, "x");
 
 describe("isAuthorizedCron", () => {
   it("정확한 Bearer 토큰만 통과한다", () => {
@@ -45,5 +45,22 @@ describe("isAuthorizedCron", () => {
 
   it("Authorization 헤더가 없으면 거부한다", () => {
     expect(isAuthorizedCron(null, SECRET)).toBe(false);
+  });
+
+  // 짧거나 공백뿐인 시크릿은 설정 실수다 — 맞는 토큰을 보내도 열지 않는다.
+  it(`시크릿이 ${CRON_SECRET_MIN_LENGTH}자보다 짧으면 맞는 토큰이어도 거부한다`, () => {
+    const short = "x".repeat(CRON_SECRET_MIN_LENGTH - 1);
+    expect(isAuthorizedCron(`Bearer ${short}`, short)).toBe(false);
+  });
+
+  it("공백뿐인 시크릿은 길어도 거부한다", () => {
+    const blank = " ".repeat(CRON_SECRET_MIN_LENGTH * 2);
+    expect(isAuthorizedCron(`Bearer ${blank}`, blank)).toBe(false);
+  });
+
+  it("길이가 다른 헤더도 예외 없이 거부한다", () => {
+    const tooLong = `Bearer ${SECRET}${"y".repeat(500)}`;
+    expect(isAuthorizedCron("Bearer x", SECRET)).toBe(false);
+    expect(isAuthorizedCron(tooLong, SECRET)).toBe(false);
   });
 });
