@@ -37,4 +37,9 @@ describe("readCursor", () => {
     expect(read("cursor=1.5")).toBeUndefined();
     expect(read("cursor=abc")).toBeUndefined();
   });
+
+  it("int4를 넘는 커서는 무시한다 — 그대로 넘기면 Prisma가 500을 냈다", () => {
+    expect(read("cursor=2147483647")).toBe(2147483647);
+    expect(read("cursor=3000000000")).toBeUndefined();
+  });
 });

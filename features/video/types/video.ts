@@ -91,7 +91,8 @@ export const SavedListQuerySchema = z.object({
 export type SavedListQuery = z.infer<typeof SavedListQuerySchema>;
 
 export const ExploreQuerySchema = z.object({
-  curatorId: z.string().optional().catch(undefined),
+  // better-auth 사용자 id는 32자다. 길이 제한이 없으면 아무 길이의 문자열이 where까지 간다.
+  curatorId: z.string().max(64).optional().catch(undefined),
   title: ClipTitleQuery,
   sort: z
     .enum(["latest", "oldest", "popular"])
@@ -119,7 +120,8 @@ export const VideoBookmarkRequestSchema = z.object({
 });
 
 export const ClipListQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1).catch(1),
+  // 상한이 없으면 아주 큰 page가 Prisma skip까지 그대로 간다. 넘으면 1페이지로 떨어진다.
+  page: z.coerce.number().int().min(1).max(10_000).default(1).catch(1),
   sort: z
     .enum(["createAt", "name", "duration", "likeCount"])
     .default("createAt")

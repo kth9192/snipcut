@@ -154,3 +154,4 @@
 | [🏁 북마크·좋아요 정렬·검색 — 관계 정렬과 id 커서 (2026-11-16~17)](done/2026-11.md#saved-list-sort-search) | 이름순(관계 필드)+북마크 id 커서의 페이지 경계 실측 20+5·DB 직접 정렬과 일치·인기순을 뺀 이유·흔적 없는 북마크 실측법·tie-break 미관측 |
 | [🏁 인증 속도 제한 켜기 (2026-11-24~25)](done/2026-11.md#auth-rate-limit) | `disableIpTracking`이 속도 제한까지 끄던 것·기각한 DB 저장소/Upstash/`VERCEL` 조건·프리뷰 `INVALID_ORIGIN`·운영 세션 IP 빈 문자열과 헤더 위조 6회 429 실측·남은 테스트 익명 계정 |
 | [🏁 프로필 서버 검증 (2026-11-25)](done/2026-11.md#profile-server-validation) | `/update-user`가 body를 안 보던 것·기각한 `validator.input`/DB 훅·`image` 거부 결정·before 훅 body 병합 때문에 `.strict()`가 필요한 이유·Windows curl 한글 인코딩·운영 400/200 실측 |
+| [🏁 목록 밖 행을 커서로 받지 않는다 (2026-11-26)](done/2026-11.md#cursor-scope) | Prisma 7.10 커서 서브쿼리가 where를 안 보는 SQL·공개 피드 비공개 존재 오라클·좋아요 이름순 제목 위치 오라클·`skip: 1` 부작용·기각한 keyset·E2E S8이 잡은 빠진 bookmarked·운영 0건 실측 |
